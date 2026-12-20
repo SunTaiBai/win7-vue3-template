@@ -403,7 +403,7 @@ watch(show, (v) => {
         >
           <NButton
             size="small"
-            quaternary
+            class="pick-button"
             title="从页面选取配置区域"
             aria-label="从页面选取配置区域"
             @click="pick"
@@ -454,9 +454,16 @@ watch(show, (v) => {
     v-if="can('theme')"
     v-model:show="theme"
     preset="card"
+    draggable
+    :unstable-show-mask="false"
+    :mask-closable="false"
+    :close-on-esc="false"
+    :trap-focus="false"
+    :block-scroll="false"
+    :overlay-style="{ pointerEvents: 'none' }"
     title="主题设置"
-    style="width: min(440px, 94vw); max-height: 90vh; overflow: auto"
-    :content-style="{ padding: 0 }"
+    style="width: min(480px, 94vw); pointer-events: auto"
+    :content-style="{ padding: 0, maxHeight: 'calc(90vh - 72px)', overflow: 'auto' }"
   >
     <ThemePanel embedded />
   </NModal>
