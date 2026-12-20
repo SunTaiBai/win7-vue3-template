@@ -11,7 +11,11 @@ import { layerFields, regions, statusFields } from './fields'
 import SettingField from './SettingField.vue'
 
 import type { LayoutConfig } from '../types'
-const props = defineProps<{ config: LayoutConfig; can: (key: string) => boolean }>()
+const props = defineProps<{
+  config: LayoutConfig
+  available: string[]
+  can: (key: string) => boolean
+}>()
 const emit = defineEmits<{ change: [config: LayoutConfig] }>()
 const region = defineModel<string>('region', { required: true })
 const state = ref(0),
@@ -23,15 +27,17 @@ const path = computed(() =>
     : (regions[region.value] ?? ''),
 )
 const peers = computed(() =>
-  statePaths.includes(path.value) ? statePaths : sidePaths.includes(path.value) ? sidePaths : [],
+  statePaths.includes(path.value)
+    ? statePaths
+    : sidePaths.includes(path.value) &&
+        props.available.includes('左侧菜单组') &&
+        props.available.includes('右侧菜单组')
+      ? sidePaths
+      : [],
 )
 const base = computed(() => (path.value ? `${path.value}.background` : 'background'))
 const layers = computed(() => layersAt(props.config, path.value))
-const choices = computed(() =>
-  Object.keys(regions)
-    .filter((name) => name !== '页脚' || props.config.footer?.enabled)
-    .map((label) => ({ label, value: label })),
-)
+const choices = computed(() => props.available.map((label) => ({ label, value: label })))
 const options = computed(() =>
   Array.from({ length: Math.max(1, layers.value.length) }, (_, i) => ({
     label: `图层 ${i + 1}`,
@@ -132,6 +138,12 @@ function file(event: Event) {
       help="新增图层叠在现有图层上方。移除仅作用于当前区域和当前状态。"
     />
   </h3>
+  <p
+    v-if="region === '菜单项' && current.image"
+    class="hint"
+  >
+    图片保留透明轮廓。需要底色时，请在下方另加纯色图层。
+  </p>
   <div class="layers">
     <NSelect
       v-model:value="index"
@@ -174,7 +186,9 @@ function file(event: Event) {
     点击链条同步{{ region === '菜单项' ? '四种状态' : '左右菜单组' }}的同一属性。再次点击解除联动。
   </p>
   <SettingField
-    v-for="f in layerFields"
+    v-for="f in layerFields.filter(
+      (field) => !(region === '菜单项' && current.image && field.key === 'color'),
+    )"
     :key="f.key"
     :field="f"
     :value="readValue(current, f.key)"

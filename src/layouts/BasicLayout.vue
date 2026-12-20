@@ -165,6 +165,8 @@ function select(key: string) {
     :draft="draft"
     :policy="policy"
     :target="root?.$el"
+    :menus="menus"
+    :maximized="maximized"
     :saved="saved"
     @update="update"
   />

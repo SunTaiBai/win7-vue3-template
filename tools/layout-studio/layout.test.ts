@@ -3,10 +3,16 @@ import test from 'node:test'
 
 import { mergeLayoutConfig } from '@/layouts/config'
 import { resolveLayout } from '@/layouts/modes'
-import { splitMenus, trail } from '@/layouts/navigation'
+import { hasMenuImage, splitMenus, trail } from '@/layouts/navigation'
 import { access, displayConfig } from '@/layouts/preferences/access'
-import { layersAt, sidePaths, statePaths, updateLayer } from '@/layouts/preferences/background'
-import { readImport, readValue, updateValue } from '@/layouts/preferences/editor'
+import {
+  layersAt,
+  sidePaths,
+  statePaths,
+  updateLayer,
+  visibleRegions,
+} from '@/layouts/preferences/background'
+import { positionGroup, readImport, readValue, updateValue } from '@/layouts/preferences/editor'
 import { routeMenus } from '@/layouts/routes'
 
 import type { Draft } from '@/layouts/preferences/access'
@@ -80,6 +86,35 @@ void test('导入配置补全默认值，拒绝不支持的模式和无效分组
 })
 
 const menus = ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => ({ key, title: key }))
+void test('工业模式的图片轮廓、负间距和可见区域', () => {
+  const c = resolveLayout({
+    mode: 'industrial',
+    navigation: { gap: -16, split: 0 },
+    brand: { enabled: false },
+  })
+  assert.equal(c.navigation?.gap, -16)
+  assert.deepEqual(visibleRegions(c, menus), [
+    '布局',
+    '顶部导航',
+    '右侧菜单组',
+    '菜单项',
+    '内容区域',
+  ])
+  assert.deepEqual(visibleRegions({ ...c, header: { enabled: false } }, menus), [
+    '布局',
+    '内容区域',
+  ])
+  assert.deepEqual(visibleRegions({ mode: 'sidebar' }, menus), [])
+  assert.equal(hasMenuImage(c.menu?.item), false)
+  assert.equal(hasMenuImage({ active: { background: [{ image: 'test.svg' }] } }), true)
+})
+void test('左右定位仅同步被修改的属性，水平反向垂直同向', () => {
+  const a = positionGroup({}, 'navigation.left.offsetX', '12%')
+  const b = positionGroup(a, 'navigation.right.offsetY', -4)
+  assert.equal(b.navigation?.right?.offsetX, '-12%')
+  assert.equal(b.navigation?.left?.offsetY, -4)
+  assert.equal(a.navigation?.left?.offsetY, undefined)
+})
 void test('平分可见菜单，奇数多项可以指定方向', () => {
   assert.deepEqual(
     splitMenus(menus).map((g) => g.length),

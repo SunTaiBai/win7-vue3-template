@@ -8,6 +8,7 @@ export interface Field {
   max?: number
   step?: number
   fallback?: string | number | boolean
+  unit?: string
   choices?: Record<string, string>
 }
 const toggle = (key: string, label: string, help: string, fallback = true): Field => ({
@@ -25,7 +26,21 @@ const number = (
   max = 4096,
   fallback = 0,
   step = 1,
-): Field => ({ key, label, help, kind: 'number', min, max, step, fallback })
+): Field => ({
+  key,
+  label,
+  help,
+  kind: 'number',
+  min,
+  max,
+  step,
+  fallback,
+  unit:
+    /\.(height|fontSize|iconSize|contentGap|letterSpacing|padding[A-Z]\w*)$/.test(key) &&
+    key.startsWith('menu.')
+      ? 'px'
+      : undefined,
+})
 const length = (key: string, label: string, help: string, fallback?: string | number): Field => ({
   key,
   label,
@@ -103,7 +118,10 @@ export const navigation = [
     { left: '左侧', right: '右侧' },
     'left',
   ),
-  number('navigation.split', '左侧数量', '指定标题前的菜单数量，清空恢复自动平分。', 0, 100),
+  {
+    ...number('navigation.split', '左侧数量', '指定标题前的菜单数量，清空恢复自动平分。', 0, 100),
+    fallback: undefined,
+  },
 ]
 export const menu = [
   select(
@@ -124,9 +142,33 @@ export const menu = [
     '自定义裁剪',
     '填写 CSS clip-path，例如 polygon(0 0,100% 0,90% 100%,0 100%)。',
   ),
-  length('menu.item.width', '菜单宽度', '顶部菜单的单项宽度，清空后随内容变化。'),
+  { ...length('menu.item.width', '菜单宽度', '顶部菜单的单项宽度，清空后随内容变化。'), min: 1 },
   number('menu.item.height', '菜单高度', '每个菜单按钮的像素高度。', 24, 160, 42),
-  color('menu.item.color', '文字颜色', '默认菜单文字颜色，清空后跟随主题。'),
+  select('menu.item.align', '内容对齐', '文字、图标和展开箭头作为整体对齐。', {
+    start: '靠左',
+    center: '居中',
+    end: '靠右',
+  }),
+  {
+    ...number('menu.item.contentGap', '元素间距', '控制图标、文字和箭头之间的距离。', 0, 64),
+    fallback: undefined,
+  },
+  toggle('menu.item.showIcon', '显示图标', '隐藏菜单图标，折叠侧栏仍保留图标。'),
+  number('menu.item.iconSize', '图标大小', '菜单图标的宽高。', 8, 72, 16),
+]
+export const paddingFields = [
+  number('menu.item.paddingTop', '上内边距', '增加上方留白，将内容向下移动。', 0, 120),
+  number('menu.item.paddingRight', '右内边距', '调整内容距离右边缘的距离。', 0, 320),
+  number('menu.item.paddingBottom', '下内边距', '增加下方留白，将内容向上移动。', 0, 120),
+  number('menu.item.paddingLeft', '左内边距', '调整内容距离左边缘的距离。', 0, 320),
+]
+export const typography = [
+  text('menu.item.fontFamily', '字体', '填写本机字体名，例如 Microsoft YaHei，清空后跟随主题。'),
+  number('menu.item.fontSize', '菜单字号', '菜单文字的像素大小。', 10, 72, 14),
+  number('menu.item.fontWeight', '字重', '从细体到粗体，实际效果取决于字体。', 100, 900, 400, 100),
+  number('menu.item.letterSpacing', '字间距', '调整相邻文字间的距离。', -5, 32, 0, 0.5),
+  toggle('menu.item.italic', '斜体', '对菜单文字使用倾斜字形。', false),
+  color('menu.item.color', '文字颜色', '菜单默认文字颜色。'),
 ]
 export const group = (side: 'left' | 'right') => [
   select(

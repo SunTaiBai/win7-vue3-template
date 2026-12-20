@@ -5,7 +5,7 @@ import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
 import LayoutBrand from './LayoutBrand.vue'
 import LayoutMenu from './LayoutMenu.vue'
-import { elements, splitMenus } from './navigation'
+import { elements, menuGroups } from './navigation'
 
 import type { Brand, LayoutConfig, LayoutMenuItem, Navigation } from './types'
 const props = defineProps<{
@@ -17,18 +17,12 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [key: string] }>()
 const nav = computed(() => props.navigation ?? {})
-const position = computed(() => {
-  if (props.brand?.enabled === false) return false
-  const value = props.brand?.position
-  if (value === 'sidebar') return 'start'
-  return value ?? (nav.value.split !== undefined ? 'center' : 'start')
-})
-const centered = computed(() => !!props.brand && position.value === 'center' && !nav.value.items)
+const layout = computed(() => menuGroups(props.menus, nav.value, props.brand))
+const position = computed(() => layout.value.position)
+const centered = computed(() => layout.value.centered)
 const groups = computed(() => {
-  const n = nav.value,
-    p = position.value
-  const [a, b] = splitMenus(props.menus, n, p)
-  const divided = centered.value || typeof p === 'number' || n.split !== undefined
+  const n = nav.value
+  const { divided } = layout.value
   return (['left', 'right'] as const).map((side, i) => {
     const group = n[side]
     const align = group?.align ?? n.align ?? (divided ? 'inner' : 'outer')
@@ -44,7 +38,7 @@ const groups = computed(() => {
       side,
       group,
       mirror: !!i && n.mirrorBackground,
-      menus: divided ? (i ? b : a) : i ? [] : props.menus,
+      menus: layout.value[side],
       style: {
         '--jsj-align': justifyContent,
         left: lengthCss(group?.offsetX),
@@ -58,7 +52,10 @@ const groups = computed(() => {
   <nav
     class="jsj-navigation"
     :class="{ 'jsj-centered': centered, 'jsj-flow': typeof position === 'number' || !!nav.items }"
-    :style="{ '--jsj-gap': lengthCss(nav.gap) }"
+    :style="{
+      '--jsj-gap': lengthCss(Math.max(0, nav.gap ?? 6)),
+      '--jsj-overlap': lengthCss(Math.min(0, nav.gap ?? 0)),
+    }"
   >
     <LayoutBackground :background="nav.background" />
     <template v-if="nav.items">
@@ -73,7 +70,17 @@ const groups = computed(() => {
           :menu="menu"
           :active-key="activeKey"
           @select="emit('select', $event)"
-        />
+        >
+          <template
+            v-if="$slots.icon"
+            #icon="scope"
+          >
+            <slot
+              name="icon"
+              v-bind="scope"
+            />
+          </template>
+        </LayoutMenu>
         <LayoutBrand
           v-else-if="item.type === 'brand' && brand"
           :brand="brand"
@@ -161,6 +168,9 @@ const groups = computed(() => {
 }
 .jsj-navigation {
   white-space: nowrap;
+}
+.jsj-flow > :deep(.jsj-menu + .jsj-menu) {
+  margin-inline-start: var(--jsj-overlap);
 }
 .jsj-flow {
   overflow-x: auto;

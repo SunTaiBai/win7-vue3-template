@@ -65,6 +65,32 @@ function changeNumber(value: number | null, suffix = unit.value) {
         :value="!!display"
         @update:value="emit('change', $event)"
       />
+      <div
+        v-else-if="field.key === 'menu.item.align'"
+        class="segments align"
+      >
+        <button
+          v-for="(option, i) in options"
+          :key="option.value"
+          type="button"
+          :title="option.label"
+          :aria-label="option.label"
+          :aria-pressed="display === option.value"
+          @click="emit('change', option.value)"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          >
+            <path d="M2 3h12M2 9h12" />
+            <path :d="'M' + (2 + i * 2.5) + ' 6h7m-7 6h7'" />
+          </svg>
+        </button>
+      </div>
       <NSelect
         v-else-if="field.kind === 'select'"
         :aria-label="field.label"
@@ -89,12 +115,19 @@ function changeNumber(value: number | null, suffix = unit.value) {
         <button
           v-if="field.kind === 'length'"
           class="unit"
+          type="button"
           :aria-label="field.label + '单位'"
           title="切换像素和百分比"
           @click="changeNumber(numeric ?? 0, unit === 'px' ? '%' : 'px')"
         >
           {{ unit }}
         </button>
+        <span
+          v-else-if="field.unit"
+          class="unit"
+        >
+          {{ field.unit }}
+        </span>
       </template>
       <template v-else>
         <NColorPicker
@@ -145,6 +178,14 @@ function changeNumber(value: number | null, suffix = unit.value) {
   min-width: 0;
   width: 56%;
 }
+.align {
+  width: 165px;
+  max-width: 100%;
+}
+.align button {
+  display: grid;
+  place-items: center;
+}
 .control-box :deep(.n-input-number) {
   width: 165px;
   min-width: 0;
@@ -173,11 +214,12 @@ function changeNumber(value: number | null, suffix = unit.value) {
   height: 26px;
   flex: none;
   border-radius: 6px;
-  color: rgb(var(--color-secondary));
+  color: rgb(var(--color-foreground));
+  background: rgb(var(--color-foreground) / 0.055);
   font-size: 12px;
 }
 .link-icon:hover,
-.unit:hover,
+button.unit:hover,
 .link-icon[aria-pressed='true'] {
   color: rgb(var(--color-accent));
   background: rgb(var(--color-primary) / 0.12);

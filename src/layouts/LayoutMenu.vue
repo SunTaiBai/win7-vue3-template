@@ -4,7 +4,7 @@ import { computed, inject, nextTick, type Ref, ref, watch } from 'vue'
 
 import { lengthCss, mergeLayoutConfig } from './config'
 import LayoutBackground from './LayoutBackground.vue'
-import { trail } from './navigation'
+import { hasMenuImage, trail } from './navigation'
 
 import type { ItemStyle, LayoutConfig, LayoutMenuItem } from './types'
 const props = defineProps<{
@@ -90,7 +90,10 @@ function appearance(m: LayoutMenuItem) {
       : hover.value === m.key || focus.value === m.key
         ? item.hover
         : undefined
-  const shape = item.shape ?? 'rounded'
+  const shape =
+    props.horizontal && industrial?.value && hasMenuImage(item)
+      ? 'rectangle'
+      : (item.shape ?? 'rounded')
   const background = state?.background ?? item.background
   // 菱形等透明素材由图片决定轮廓。独立添加的纯色图层仍按原顺序保留。
   const imageMenu =
@@ -102,7 +105,20 @@ function appearance(m: LayoutMenuItem) {
     active,
     background,
     imageMenu,
+    showIcon: item.showIcon !== false || props.collapsed,
     style: {
+      fontFamily: item.fontFamily,
+      fontWeight: item.fontWeight,
+      fontSize: lengthCss(item.fontSize),
+      letterSpacing: lengthCss(item.letterSpacing),
+      fontStyle: item.italic ? 'italic' : undefined,
+      '--icon-size': lengthCss(item.iconSize),
+      gap: lengthCss(item.contentGap),
+      justifyContent: props.collapsed ? undefined : item.align,
+      paddingLeft: props.collapsed ? undefined : lengthCss(item.paddingLeft),
+      paddingRight: props.collapsed ? undefined : lengthCss(item.paddingRight),
+      paddingTop: lengthCss(item.paddingTop),
+      paddingBottom: lengthCss(item.paddingBottom),
       width: props.horizontal ? lengthCss(item.width) : '100%',
       height: lengthCss(item.height ?? 40),
       color: state?.color ?? item.color,
@@ -128,7 +144,7 @@ const rows = computed(() => props.menus.map(appearance))
     @keydown.esc="escape"
   >
     <div
-      v-for="{ m, active, background, style, imageMenu } in rows"
+      v-for="{ m, active, background, style, imageMenu, showIcon } in rows"
       :key="m.key"
     >
       <button
@@ -150,7 +166,10 @@ const rows = computed(() => props.menus.map(appearance))
           :mirror="mirror"
           :transparent-image="imageMenu"
         />
-        <span class="jsj-glyph">
+        <span
+          v-if="showIcon"
+          class="jsj-glyph"
+        >
           <slot
             name="icon"
             :item="m"
@@ -223,6 +242,15 @@ const rows = computed(() => props.menus.map(appearance))
   justify-content: var(--jsj-align, flex-start);
   flex: 1 0 auto;
 }
+.jsj-row > div + div {
+  margin-inline-start: var(--jsj-overlap, 0px);
+}
+.jsj-row > div {
+  flex: none;
+}
+.jsj-row > div > button > svg {
+  margin-left: 0;
+}
 button {
   overflow: hidden;
   position: relative;
@@ -262,7 +290,7 @@ button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-svg {
+button > svg {
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -318,14 +346,15 @@ svg {
   display: grid;
   grid-template-rows: 1fr;
 }
-.jsj-plain .jsj-glyph {
-  width: 16px;
-  height: 16px;
+.jsj-glyph {
+  font-size: var(--icon-size, 16px);
+  width: var(--icon-size, 16px);
+  height: var(--icon-size, 16px);
   transition: transform 0.25s;
 }
-.jsj-plain .jsj-glyph :deep(svg) {
-  width: 16px;
-  height: 16px;
+.jsj-glyph :deep(svg) {
+  width: 100%;
+  height: 100%;
 }
 .jsj-plain button:not(:disabled):hover .jsj-glyph {
   transform: scale(1.2);

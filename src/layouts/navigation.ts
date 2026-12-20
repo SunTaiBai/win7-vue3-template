@@ -1,4 +1,4 @@
-import type { Brand, ElementSpec, LayoutMenuItem, Navigation } from './types'
+import type { Brand, ElementSpec, ItemStyle, LayoutMenuItem, Navigation } from './types'
 export function splitMenus(
   menus: LayoutMenuItem[],
   nav: Navigation = {},
@@ -40,4 +40,20 @@ export function elements(items: ElementSpec[], menus: LayoutMenuItem[]) {
     item,
     menu: item.type === 'menu' ? menus.find((m) => m.key === item.key) : undefined,
   }))
+}
+export function hasMenuImage(item?: ItemStyle) {
+  return [item, item?.hover, item?.active, item?.disabled].some((state) => {
+    const bg = state?.background
+    return Array.isArray(bg) ? bg.some((layer) => !!layer.image) : !!bg?.image
+  })
+}
+
+export function menuGroups(menus: LayoutMenuItem[], nav: Navigation, brand?: Brand) {
+  const pos = brand?.enabled === false ? false : brand?.position
+  const position =
+    pos === 'sidebar' ? 'start' : (pos ?? (nav.split !== undefined ? 'center' : 'start'))
+  const centered = !!brand && position === 'center' && !nav.items
+  const divided = centered || typeof position === 'number' || nav.split !== undefined
+  const [left, right] = divided ? splitMenus(menus, nav, position) : [menus, []]
+  return { position, centered, divided, left, right }
 }

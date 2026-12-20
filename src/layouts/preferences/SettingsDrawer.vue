@@ -6,18 +6,31 @@ import { NButton, NDrawer, NModal, NTooltip } from 'naive-ui'
 
 import HelpTip from '@/components/HelpTip.vue'
 
-import { readValue } from './editor'
-import { brand, dimensions, group, menu, navigation, visibility } from './fields'
+import { hasMenuImage, menuGroups } from '../navigation'
+import { visibleRegions } from './background'
+import { oppositeGroup, positionGroup, readValue } from './editor'
+import {
+  brand,
+  dimensions,
+  group,
+  menu,
+  navigation,
+  paddingFields,
+  typography,
+  visibility,
+} from './fields'
 import LayoutModes from './LayoutModes.vue'
 import SettingField from './SettingField.vue'
 import { useEditor } from './useEditor'
 import { usePicker } from './usePicker'
 
-import type { LayoutConfig } from '../types'
+import type { LayoutConfig, LayoutMenuItem } from '../types'
 import type { access, Draft } from './access'
 import type { Field } from './fields'
 const props = defineProps<{
   target?: HTMLElement
+  menus: LayoutMenuItem[]
+  maximized: boolean
   policy: ReturnType<typeof access>
   config: LayoutConfig
   draft: Draft
@@ -59,6 +72,19 @@ const {
   () => (tab.value = '高级'),
 )
 const industrial = computed(() => mode.value === 'industrial')
+const available = computed(() => visibleRegions(props.config, props.menus, props.maximized))
+watch(
+  available,
+  (names) => {
+    if (!names.includes(region.value))
+      region.value = names.includes('顶部导航') ? '顶部导航' : (names[0] ?? '')
+  },
+  { immediate: true },
+)
+const parts = computed(() =>
+  menuGroups(props.menus, props.config.navigation ?? {}, props.config.brand),
+)
+const imageShape = computed(() => industrial.value && hasMenuImage(props.config.menu?.item))
 const get = (key: string) => readValue(props.config, key)
 function visible(field: Field) {
   const key = field.key
@@ -67,8 +93,23 @@ function visible(field: Field) {
   if (key.startsWith('sidebar.')) return ['sidebar', 'mixed'].includes(mode.value)
   if (key === 'breadcrumb.enabled') return mode.value === 'sidebar'
   if (key === 'content.maxCache') return !!props.config.content?.keepAlive
+  if (key.startsWith('menu.') && industrial.value && !available.value.includes('菜单项'))
+    return false
+  if (imageShape.value && ['menu.item.shape', 'menu.item.clipPath'].includes(key)) return false
+  if (key === 'menu.item.color' && industrial.value && can('background')) return false
   if (key === 'menu.item.clipPath') return get('menu.item.shape') === 'custom'
-  if (key === 'menu.item.width' || key === 'brand.position' || key.startsWith('navigation.'))
+  if (key.startsWith('navigation.') && props.config.header?.enabled === false) return false
+  if (key.startsWith('navigation.left.') || key.startsWith('navigation.right.')) {
+    const name = key.startsWith('navigation.left.') ? 'left' : 'right'
+    return (
+      (industrial.value || mode.value === 'horizontal') &&
+      !props.config.navigation?.items &&
+      parts.value[name].length > 0
+    )
+  }
+  if (key === 'menu.item.width' || key === 'navigation.gap')
+    return ['horizontal', 'mixed', 'industrial'].includes(mode.value)
+  if (key === 'brand.position' || key.startsWith('navigation.'))
     return industrial.value || mode.value === 'horizontal'
   return true
 }
@@ -82,17 +123,62 @@ const positionField: Field = {
   help: '标题放在第几个菜单后，0 表示放在最前面。',
 }
 const sides = computed(() => (['left', 'right'] as const).filter((s) => group(s).some(visible)))
+const unlinked = ref(new Set<string>())
+const linkId = (key: string) => `${mode.value}:${key.split('.').at(-1)}`
+function linkable(key: string) {
+  const other = oppositeGroup(key)
+  return other !== key && sides.value.length === 2 && can(other)
+}
+function editField(field: Field, value: unknown) {
+  if (linkable(field.key) && !unlinked.value.has(linkId(field.key)))
+    replace(positionGroup(props.config, field.key, value))
+  else change(field, value)
+}
+function toggleLink(field: Field) {
+  const id = linkId(field.key)
+  if (unlinked.value.delete(id)) editField(field, get(field.key) ?? field.fallback)
+  else unlinked.value.add(id)
+}
+function fieldDisplay(field: Field) {
+  const value = get(field.key)
+  if (field.key === 'menu.item.align')
+    return value ?? (mode.value === 'sidebar' ? 'start' : 'center')
+  if (field.key === 'menu.item.paddingLeft' || field.key === 'menu.item.paddingRight') {
+    if (industrial.value) return value ?? 14
+    if (mode.value === 'sidebar') return value ?? (field.key.endsWith('Left') ? 8 : 12)
+    return value ?? 10
+  }
+  if (field.key === 'brand.position' && typeof value === 'number') return 'index'
+  if (field.key === 'navigation.split' && typeof value !== 'number') return undefined
+  if (field.key.endsWith('.align') && field.key.startsWith('navigation.'))
+    return value ?? props.config.navigation?.align ?? (parts.value.divided ? 'inner' : 'outer')
+  return value
+}
 const groups = computed(() => {
   const layout = [
     { title: '显示区域', fields: visibility },
     { title: '尺寸与间距', fields: dimensions },
   ]
   const nav = [
-    { title: '分组与排列', fields: navigation },
-    { title: '菜单样式', fields: menu },
+    {
+      title: '分组与排列',
+      fields: navigation.map((f) =>
+        f.key === 'navigation.gap'
+          ? {
+              ...f,
+              min: industrial.value ? -240 : 0,
+              unit: 'px',
+              help: industrial.value ? '负值让相邻斜边重叠。建议从菜单宽度的负 10% 开始。' : f.help,
+            }
+          : f,
+      ),
+    },
+    { title: '菜单尺寸与对齐', fields: menu },
+    { title: '内边距', fields: paddingFields },
+    { title: '导航字体', fields: typography },
     {
       title: '菜单组定位',
-      fields: group(sides.value[0] && sides.value.length === 1 ? sides.value[0] : side.value),
+      fields: group(sides.value.length === 1 ? (sides.value[0] ?? side.value) : side.value),
     },
   ]
   const title = [
@@ -286,6 +372,18 @@ watch(show, (v) => {
           :key="g.title"
         >
           <h3>{{ g.title }}</h3>
+          <p
+            v-if="g.title === '菜单尺寸与对齐' && imageShape"
+            class="hint"
+          >
+            菜单轮廓由图片决定。移除所有状态的图片后，可重新设置形状。
+          </p>
+          <p
+            v-if="g.title === '菜单组定位' && sides.length === 2"
+            class="hint"
+          >
+            联动时左右水平偏移相反，垂直偏移和排列同步。点击链条可单独调整。
+          </p>
           <div
             v-if="g.title === '菜单组定位' && sides.length > 1"
             class="segments"
@@ -307,9 +405,20 @@ watch(show, (v) => {
             v-for="f in g.fields"
             :key="f.label"
             :field="f"
-            :value="f.kind === 'select' && typeof get(f.key) === 'number' ? 'index' : get(f.key)"
-            @change="change(f, $event)"
+            :value="fieldDisplay(f)"
+            :linkable="linkable(f.key)"
+            :linked="!unlinked.has(linkId(f.key))"
+            @link="toggleLink(f)"
+            @change="editField(f, $event)"
           />
+          <NButton
+            v-if="g.title === '导航字体' && showBackground && available.includes('菜单项')"
+            block
+            secondary
+            @click="background('菜单项')"
+          >
+            状态文字颜色与背景 →
+          </NButton>
         </section>
         <template v-if="tab === '标题'">
           <label
@@ -330,24 +439,17 @@ watch(show, (v) => {
             />
           </label>
           <NButton
-            v-if="showBackground"
+            v-if="showBackground && available.includes('系统标题')"
             block
             @click="background('系统标题')"
           >
             设置标题背景
           </NButton>
         </template>
-        <template v-if="tab === '导航' && showBackground">
-          <NButton
-            block
-            @click="background('菜单项')"
-          >
-            设置菜单背景
-          </NButton>
-        </template>
         <BackgroundPanel
           v-if="tab === '背景' && showBackground"
           v-model:region="region"
+          :available="available"
           :config="config"
           :can="can"
           @change="replace"

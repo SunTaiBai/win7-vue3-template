@@ -46,3 +46,21 @@ export function readImport(json: string): LayoutConfig {
     throw Error('菜单数据无效')
   return resolveLayout(mergeLayoutConfig(source))
 }
+
+export function oppositeGroup(key: string) {
+  return key.replace(/^navigation\.(left|right)\./, (_, side: string) =>
+    side === 'left' ? 'navigation.right.' : 'navigation.left.',
+  )
+}
+
+export function positionGroup(config: LayoutConfig, key: string, value: unknown) {
+  const opposite = oppositeGroup(key)
+  if (opposite === key) return updateValue(config, key, value)
+  let mirrored = value
+  if (key.endsWith('.offsetX')) {
+    if (typeof value === 'number') mirrored = -value
+    else if (typeof value === 'string')
+      mirrored = value.startsWith('-') ? value.slice(1) : `-${value}`
+  }
+  return updateValue(updateValue(config, key, value), opposite, mirrored)
+}

@@ -1,6 +1,8 @@
+import { menuGroups } from '../navigation'
 import { readValue, updateValue } from './editor'
+import { regions } from './fields'
 
-import type { Layer, LayoutConfig } from '../types'
+import type { Layer, LayoutConfig, LayoutMenuItem } from '../types'
 export const states = ['', 'hover', 'active', 'disabled']
 export const statusNames = ['普通', '悬浮', '选中', '禁用']
 export const statePaths = states.map((s) => (s ? `menu.item.${s}` : 'menu.item'))
@@ -30,4 +32,31 @@ export function updateLayer(
     result = updateValue(result, path ? `${path}.background` : 'background', layers)
   }
   return result
+}
+export function visibleRegions(config: LayoutConfig, menus: LayoutMenuItem[], maximized = false) {
+  if (config.mode !== 'industrial') return []
+  const nav = config.navigation ?? {},
+    brand = config.brand
+  const header = !maximized && config.header?.enabled !== false
+  const groups = menuGroups(menus, nav, brand)
+  const visible: Record<string, boolean> = {
+    '': true,
+    content: true,
+    header,
+    tabbar: config.tabbar?.enabled !== false,
+    footer: !maximized && !!config.footer?.enabled,
+    brand:
+      header &&
+      !!brand &&
+      groups.position !== false &&
+      (!nav.items || nav.items.some((item) => item.type === 'brand')),
+    'navigation.left': header && !nav.items && !!groups.left.length,
+    'navigation.right': header && !nav.items && !!groups.right.length,
+    'menu.item':
+      header &&
+      (nav.items
+        ? nav.items.some((item) => item.type === 'menu' && menus.some((m) => m.key === item.key))
+        : menus.length > 0),
+  }
+  return Object.keys(regions).filter((label) => visible[regions[label] ?? ''])
 }

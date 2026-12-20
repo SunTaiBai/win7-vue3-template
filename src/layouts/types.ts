@@ -72,6 +72,19 @@ export interface Appearance {
   opacity?: number
 }
 export interface ItemStyle extends Appearance {
+  fontFamily?: string
+  fontSize?: number
+  fontWeight?: number
+  letterSpacing?: number
+  italic?: boolean
+  iconSize?: number
+  showIcon?: boolean
+  contentGap?: number
+  align?: 'start' | 'center' | 'end'
+  paddingLeft?: number
+  paddingRight?: number
+  paddingTop?: number
+  paddingBottom?: number
   width?: Length
   height?: number
   shape?: 'rectangle' | 'rounded' | 'parallelogram' | 'trapezoid' | 'custom'
