@@ -6,3 +6,43 @@ import type { RouteRecordRaw } from 'vue-router'
 export const routes: RouteRecordRaw[] = [
   { path: '/', component: () => import('@/views/home/index.vue'), meta: { title } },
 ]
+
+// 仅开发环境注册演示。业务接入时，在 routes 中添加同样的父子结构即可。
+if (import.meta.env.DEV) {
+  routes.push({
+    path: '/layout-demo',
+    component: () => import('@/views/layout-demo/DemoLayout.vue'),
+    redirect: '/layout-demo/overview',
+    children: [
+      {
+        path: 'overview',
+        component: () => import('@/views/layout-demo/OverviewPage.vue'),
+        meta: { title: '运行概览', icon: 'layers', affix: true },
+      },
+      {
+        path: 'devices',
+        meta: { title: '设备管理', icon: 'system' },
+        redirect: '/layout-demo/devices/list',
+        children: [
+          {
+            path: 'list',
+            component: () => import('@/views/layout-demo/DevicePage.vue'),
+            meta: { title: '设备列表' },
+          },
+          {
+            path: 'maintenance',
+            component: () => import('@/views/layout-demo/DevicePage.vue'),
+            props: { maintenance: true },
+            meta: { title: '检修记录' },
+          },
+        ],
+      },
+      {
+        path: 'guide',
+        component: () => import('@/views/layout-demo/GuidePage.vue'),
+        meta: { title: '接入说明', icon: 'light' },
+      },
+      { path: 'home', redirect: '/', meta: { title: '返回首页', icon: 'open' } },
+    ],
+  })
+}

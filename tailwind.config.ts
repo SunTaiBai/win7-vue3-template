@@ -6,6 +6,7 @@ export default {
     './index.html',
     './src/**/*.{vue,ts,tsx,js,jsx}',
     '!./src/{layouts,layout-presets}/**/*',
+    '!./src/views/layout-demo/**/*',
   ],
   theme: {
     extend: {

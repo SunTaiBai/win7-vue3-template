@@ -1,0 +1,41 @@
+<script setup lang="ts">
+const example = `{
+  path: '/admin',
+  component: () => import('@/layouts/BasicLayout.vue'),
+  redirect: '/admin/home',
+  children: [
+    {
+      path: 'home',
+      component: () => import('@/views/home/index.vue'),
+      meta: { title: '首页' },
+    },
+  ],
+}`
+</script>
+<template>
+  <section class="demo-page">
+    <h1>接入说明</h1>
+    <article>
+      <h2>1. 给功能区添加父路由</h2>
+      <p>
+        在 src/router/index.ts 的 routes 数组中追加下面的配置。访问 /admin 时会跳到
+        /admin/home，原来的 / 仍然独立显示。
+      </p>
+      <pre><code>{{example}}</code></pre>
+    </article>
+    <article>
+      <h2>2. 添加菜单和子页面</h2>
+      <p>
+        在 children 中增加一项，填写 path、component 和 meta.title。多级菜单可以参考本演示的 devices
+        分组。详情页可设置 meta.hideInMenu 和 meta.activeMenu，隐藏入口并保留对应菜单高亮。
+      </p>
+    </article>
+    <article>
+      <h2>3. 选择布局</h2>
+      <p>
+        默认后台直接使用 BasicLayout。自定义布局可参考 src/views/layout-demo/DemoLayout.vue，给
+        BasicLayout 传入 config。运行 npm run layout:studio 可以编辑并导出配置。
+      </p>
+    </article>
+  </section>
+</template>
