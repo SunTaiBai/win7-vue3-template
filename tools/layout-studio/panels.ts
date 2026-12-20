@@ -8,6 +8,7 @@ export const areas: Record<string, string> = {
   菜单项: 'menu.item',
   侧边栏: 'sidebar',
   标签页: 'tabbar',
+  页脚: 'footer',
   内容区域: 'content',
 }
 const toggle: Field = ['显示', 'enabled', ['显示', '隐藏']]
@@ -18,14 +19,11 @@ const group: Field[] = [
   ['垂直偏移', 'offsetY'],
 ]
 export const fields: Record<string, Field[]> = {
-  '': [
-    ['布局模式', 'mode', ['sidebar', 'horizontal', 'mixed']],
+  navigation: [
     ['菜单间距', 'navigation.gap'],
     ['左右镜像', 'navigation.mirrorBackground', ['开启', '关闭']],
     ['奇数多一项', 'navigation.extraSide', ['left', 'right']],
-    ['缓存页面', 'content.keepAlive', ['开启', '关闭']],
   ],
-  header: [toggle, height],
   brand: [
     toggle,
     ['系统名称', 'title'],
@@ -49,9 +47,6 @@ export const fields: Record<string, Field[]> = {
     height,
     ['文字颜色', 'color'],
   ],
-  sidebar: [toggle, ['宽度', 'width'], ['折叠宽度', 'collapsedWidth']],
-  tabbar: [toggle, height],
-  content: [['内边距', 'padding']],
 }
 export const labels: Record<string, string> = {
   sidebar: '侧边栏',
@@ -70,9 +65,14 @@ export const labels: Record<string, string> = {
   parallelogram: '平行四边形',
   trapezoid: '梯形',
   custom: '自定义',
+  'no-repeat': '不平铺',
+  repeat: '平铺',
+  'repeat-x': '横向平铺',
+  'repeat-y': '纵向平铺',
 }
 export const bgFields: Field[] = [
   ['图片地址', 'image'],
+  ['平铺方式', 'repeat', ['no-repeat', 'repeat', 'repeat-x', 'repeat-y']],
   ['底色', 'color'],
   ['填充方式', 'size'],
   ['对齐位置', 'position'],

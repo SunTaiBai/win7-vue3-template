@@ -34,7 +34,8 @@ const example = `{
       <h2>3. 选择布局</h2>
       <p>
         默认后台直接使用 BasicLayout。自定义布局可参考 src/views/layout-demo/DemoLayout.vue，给
-        BasicLayout 传入 config。运行 npm run layout:studio 可以编辑并导出配置。
+        BasicLayout 传入 config。点击齿轮或按 Alt + 逗号打开偏好设置，修改后可直接导出配置。
+        业务页面只需引用 BasicLayout 和导出的配置，无需引入抽屉组件。
       </p>
     </article>
   </section>

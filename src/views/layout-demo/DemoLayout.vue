@@ -2,86 +2,97 @@
 import './demo.css'
 
 import { useEventListener } from '@vueuse/core'
-import { onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, RouterLink, useRoute, useRouter } from 'vue-router'
+import { computed, defineAsyncComponent, ref } from 'vue'
 
 import BaseIcon from '@/core/components/BaseIcon.vue'
 import BasicLayout from '@/layouts/BasicLayout.vue'
 
-import { config, createConfig, embedded, preset, presetNames } from './workspace'
+import SettingsTrigger from './SettingsTrigger.vue'
+import { initialConfig, useDemoConfig } from './workspace'
 
 import type { LayoutMenuItem } from '@/layouts/types'
+import type { Component } from 'vue'
 
+// 只有实验室负责组合设置工具、配置和业务布局。移除工具目录后仍可使用演示。
+const [loadDrawer] = Object.values(
+  import.meta.glob<Component>('../../../tools/layout-studio/SettingsDrawer.vue', {
+    import: 'default',
+  }),
+)
+const SettingsDrawer = loadDrawer ? defineAsyncComponent(loadDrawer) : undefined
+const preview = window.parent !== window && window.name === 'jsj-size-preview'
+const { config, preset, saved, clear } = useDemoConfig(!!SettingsDrawer)
+const root = ref<HTMLElement>()
+const opened = ref(false)
+const loaded = ref(false)
+const floating = computed(
+  () => config.value.header?.enabled === false || config.value.mode !== 'sidebar',
+)
+function toggle() {
+  loaded.value = true
+  opened.value = !opened.value
+}
+if (SettingsDrawer && !preview) {
+  useEventListener('keydown', (e) => {
+    if (e.altKey && e.code === 'Comma' && !e.repeat) {
+      e.preventDefault()
+      toggle()
+    }
+  })
+}
 function iconName({ item }: { item?: LayoutMenuItem }) {
   const icon = item?.icon
   return icon === 'system' || icon === 'light' || icon === 'open' ? icon : 'layers'
 }
-
-const route = useRoute(),
-  router = useRouter()
-const previewStyle = ref({})
-if (embedded) {
-  const send = (type: string) => parent.postMessage({ type, path: route.path }, location.origin)
-  useEventListener('message', (event: MessageEvent) => {
-    if (
-      event.origin !== location.origin ||
-      event.source !== parent ||
-      event.data?.type !== 'layout-config'
-    )
-      return
-    config.value = event.data.config
-    previewStyle.value = event.data.style
-  })
-  onMounted(() => send('ready'))
-  watch(
-    () => route.path,
-    () => send('navigate'),
-  )
-  onBeforeRouteLeave((to) => {
-    if (to.path === '/') {
-      send('home')
-      return false
-    }
-    return true
-  })
-}
 </script>
 <template>
   <div
+    ref="root"
     class="demo-layout"
-    :class="{ 'demo-standalone': !embedded }"
-    :style="previewStyle"
   >
-    <nav
-      v-if="!embedded"
-      class="demo-tools"
+    <BasicLayout
+      :config="config"
+      track-hidden-tabs
     >
-      <RouterLink to="/">← 工作台</RouterLink>
-      <strong>布局演示</strong>
-      <select
-        v-model="preset"
-        aria-label="切换布局预设"
-        @change="config = createConfig()"
+      <template #icon="scope"><BaseIcon :name="iconName(scope)" /></template>
+      <template
+        v-if="SettingsDrawer && !preview && !floating"
+        #toolbar
       >
-        <option
-          v-for="name in presetNames"
-          :key="name"
-        >
-          {{ name }}
-        </option>
-      </select>
-      <RouterLink
-        v-if="router.hasRoute('layout-studio')"
-        class="demo-button"
-        :to="{ name: 'layout-studio', query: { page: route.path } }"
+        <SettingsTrigger
+          :opened="opened"
+          @click="toggle"
+        />
+      </template>
+      <template
+        v-if="config.footer?.enabled"
+        #footer
       >
-        编辑当前布局
-      </RouterLink>
-    </nav>
-    <BasicLayout :config="config">
-      <template #icon="scope">
-        <BaseIcon :name="iconName(scope)" />
+        <div class="lab-footer">{{ config.brand?.title }} · 演示数据</div>
       </template>
     </BasicLayout>
+    <SettingsTrigger
+      v-if="SettingsDrawer && !preview && floating"
+      floating
+      :opened="opened"
+      @click="toggle"
+    />
+    <SettingsDrawer
+      v-if="loaded && SettingsDrawer"
+      v-model:show="opened"
+      v-model:config="config"
+      v-model:preset="preset"
+      :base="initialConfig()"
+      :target="root"
+      :saved="saved"
+      @clear="clear"
+    />
   </div>
 </template>
+<style scoped>
+.lab-footer {
+  text-align: center;
+  padding: 10px;
+  color: rgb(var(--color-secondary));
+}
+</style>

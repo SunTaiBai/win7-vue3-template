@@ -5,6 +5,26 @@ import { mergeLayoutConfig } from '@/layouts/config'
 import { splitMenus, trail } from '@/layouts/navigation'
 import { routeMenus } from '@/layouts/routes'
 
+import { presetConfig, readImport, readValue, updateValue } from './editor'
+
+void test('编辑背景图层时保留撤销快照及预设原值', () => {
+  const preset = { brand: { background: [{ offsetX: 3 }, { offsetX: 5 }] } }
+  const original = presetConfig(preset, { brand: { title: '园区' } })
+  const next = updateValue(original, 'brand.background.1.offsetX', -12)
+  assert.equal(readValue(next, 'brand.background.1.offsetX'), -12)
+  assert.equal(readValue(original, 'brand.background.1.offsetX'), 5)
+  assert.equal(preset.brand.background[1]?.offsetX, 5)
+  assert.equal(next.brand?.title, '园区')
+  assert.throws(() => updateValue(next, '__proto__.x', 1))
+})
+void test('导入配置补全默认值，拒绝不支持的模式和无效分组', () => {
+  const result = readImport('{"mode":"mixed","tabbar":{"enabled":false}}')
+  assert.equal(result.tabbar?.enabled, false)
+  assert.equal(result.header?.height, 50)
+  assert.throws(() => readImport('{"mode":"invalid"}'))
+  assert.throws(() => readImport('{"navigation":{"split":{"left":[]}}}'))
+})
+
 const menus = ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => ({ key, title: key }))
 void test('平分可见菜单，奇数多项可以指定方向', () => {
   assert.deepEqual(

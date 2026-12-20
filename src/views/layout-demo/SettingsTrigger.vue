@@ -1,0 +1,57 @@
+<script setup lang="ts">
+defineProps<{ floating?: boolean; opened: boolean }>()
+</script>
+<template>
+  <button
+    type="button"
+    :class="{ 'lab-floating': floating }"
+    title="偏好设置 (Alt + ,)"
+    aria-label="偏好设置"
+    :aria-expanded="opened"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path
+        d="M10 2h4l.6 2.7 2.2 1.2 2.6-.8 2 3.5-2 1.9v3l2 1.9-2 3.5-2.6-.8-2.2 1.2L14 22h-4l-.6-2.7-2.2-1.2-2.6.8-2-3.5 2-1.9v-3l-2-1.9 2-3.5 2.6.8 2.2-1.2Z"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="3.3"
+      />
+    </svg>
+  </button>
+</template>
+<style scoped>
+button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  flex: none;
+}
+button:hover {
+  background: rgb(var(--color-hover));
+}
+button.lab-floating {
+  position: fixed;
+  right: 0;
+  top: 45%;
+  width: 40px;
+  height: 44px;
+  z-index: 50;
+  border-radius: 9px 0 0 9px;
+  background: rgb(var(--color-primary));
+  color: rgb(var(--color-on-primary));
+  box-shadow: 0 3px 12px #06174526;
+}
+</style>

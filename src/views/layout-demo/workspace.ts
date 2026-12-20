@@ -4,52 +4,52 @@ import { defaults, mergeLayoutConfig } from '@/layouts/config'
 
 import type { LayoutConfig } from '@/layouts/types'
 
-// 仅供开发工作台和演示路由使用。业务 Layout 不依赖此模块。
-export const embedded = window.parent !== window && window.name === 'jsj-layout-preview'
-const presets: Record<string, LayoutConfig> = { 默认后台: {} }
-const names: Record<string, string> = {
-  industrial: '工业布局',
-  horizontal: '顶部导航',
-  mixed: '混合导航',
-  screen: '全屏内容',
-}
-const modules = import.meta.glob<Record<string, LayoutConfig>>('../../layout-presets/*.ts', {
-  eager: true,
-})
-for (const module of Object.values(modules)) {
-  for (const [name, value] of Object.entries(module)) presets[names[name] ?? name] = value
-}
-export const presetNames = Object.keys(presets)
 const key = 'jsj:layout-demo:v1'
-function readDraft(): { preset: string; config: LayoutConfig } | undefined {
-  try {
-    const draft = JSON.parse(sessionStorage.getItem(key) ?? 'null')
-    if (draft?.config && presetNames.includes(draft.preset)) return draft
-  } catch {
-    /* 浏览器可能禁用存储 */
-  }
-  return undefined
-}
-const initial = readDraft()
-export const preset = ref(initial?.preset ?? '默认后台')
-export function createConfig() {
-  return mergeLayoutConfig(defaults, presets[preset.value] ?? {}, {
+export function initialConfig() {
+  return mergeLayoutConfig(defaults, {
     brand: { title: '园区运维中心' },
     content: { keepAlive: true },
+    footer: { enabled: false },
   })
 }
-export const config = ref<LayoutConfig>(initial?.config ?? createConfig())
-export const saved = ref(true)
-if (!embedded)
-  watch(
-    config,
-    () => {
-      try {
-        sessionStorage.setItem(key, JSON.stringify({ preset: preset.value, config: config.value }))
-        saved.value = true
-      } catch {
-        saved.value = false
+export function useDemoConfig(enabled: boolean) {
+  const config = ref<LayoutConfig>(initialConfig())
+  const preset = ref('默认后台')
+  const saved = ref(true)
+  if (enabled) {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+      if (draft?.config && typeof draft.config === 'object') {
+        config.value = mergeLayoutConfig(initialConfig(), draft.config)
+        preset.value = draft.preset ?? '默认后台'
       }
-    },
-    { deep: true },
-  )
+    } catch {
+      saved.value = false
+    }
+    watch(
+      config,
+      () => {
+        try {
+          sessionStorage.setItem(
+            key,
+            JSON.stringify({ config: config.value, preset: preset.value }),
+          )
+          saved.value = true
+        } catch {
+          saved.value = false
+        }
+      },
+      { flush: 'sync' },
+    )
+  }
+  function clear() {
+    preset.value = '默认后台'
+    config.value = initialConfig()
+    try {
+      sessionStorage.removeItem(key)
+    } catch {
+      saved.value = false
+    }
+  }
+  return { config, preset, saved, clear }
+}

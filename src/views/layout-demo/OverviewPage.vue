@@ -14,7 +14,7 @@ const count = devices.length
       </div>
       <RouterLink
         class="demo-button"
-        to="/layout-demo/guide"
+        to="/layout/guide"
       >
         查看接入说明 →
       </RouterLink>
@@ -38,7 +38,7 @@ const count = devices.length
     <article>
       <header>
         <h2>检修任务</h2>
-        <RouterLink to="/layout-demo/devices/maintenance">检修记录 →</RouterLink>
+        <RouterLink to="/layout/devices/maintenance">检修记录 →</RouterLink>
       </header>
       <div
         v-for="d in maintenance"
@@ -56,7 +56,7 @@ const count = devices.length
       <p>
         打开设备列表，输入“水泵”筛选设备。切回运行概览后再打开设备列表，筛选条件会保留。右键标签选择“刷新页面”可重置筛选。
       </p>
-      <RouterLink to="/layout-demo/devices/list">打开设备列表 →</RouterLink>
+      <RouterLink to="/layout/devices/list">打开设备列表 →</RouterLink>
     </article>
   </section>
 </template>

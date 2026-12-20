@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 
 import BaseIcon from '@/core/components/BaseIcon.vue'
 import { useTheme } from '@/core/composables/useTheme'
-const router = useRouter()
 const { dark, setMode } = useTheme()
 const links = [
   {
@@ -12,19 +11,15 @@ const links = [
     description: '调整配色、圆角和密度，查看组件效果。',
     art: 'palette',
   },
-  {
-    path: '/layout-studio',
-    title: '布局工作台',
-    description: '调整导航、标题和背景，实时查看页面变化。',
+]
+if (import.meta.env.DEV) {
+  links.push({
+    path: '/layout',
+    title: '布局实验室',
+    description: '体验菜单和标签页，打开偏好设置实时调整布局。',
     art: 'studio',
-  },
-  {
-    path: '/layout-demo',
-    title: '布局演示',
-    description: '体验当前布局，切换菜单和多标签页。',
-    art: 'demo',
-  },
-].filter((item) => router.getRoutes().some((r) => r.path === item.path))
+  })
+}
 </script>
 <template>
   <div class="portal">
@@ -79,10 +74,7 @@ const links = [
                 <b />
                 <b />
               </div>
-              <div
-                v-if="link.art === 'studio'"
-                class="sliders"
-              >
+              <div class="sliders">
                 <b />
                 <b />
                 <b />
@@ -98,14 +90,6 @@ const links = [
           </section>
         </RouterLink>
       </nav>
-      <RouterLink
-        v-if="links.some((l) => l.art === 'demo')"
-        class="guide"
-        to="/layout-demo/guide"
-      >
-        <BaseIcon name="open" />
-        了解如何接入布局和子路由
-      </RouterLink>
     </main>
   </div>
 </template>
@@ -124,8 +108,7 @@ header {
 }
 header .wrap,
 strong,
-button,
-.guide {
+button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -138,7 +121,6 @@ strong {
   font-size: 18px;
 }
 strong svg,
-.guide,
 h2 span {
   color: rgb(var(--color-accent));
 }
@@ -191,10 +173,6 @@ p {
   color: rgb(var(--color-secondary));
   margin-top: 8px;
   line-height: 1.8;
-}
-.guide {
-  width: fit-content;
-  margin-top: 30px;
 }
 .art {
   height: 194px;
@@ -285,26 +263,5 @@ b {
 }
 .sliders b:nth-child(2):after {
   left: 70%;
-}
-.demo {
-  background: #def4ef;
-  --paint: #13786e;
-}
-.demo .window {
-  position: relative;
-  padding-top: 32px;
-}
-.demo .window:before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 23px;
-  background: #134b55;
-}
-.demo .rail {
-  background: #b6e5df;
-}
-.demo .sheet b:nth-child(2) {
-  background: #d6f5ef;
 }
 </style>
