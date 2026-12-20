@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import { inject, type Ref } from 'vue'
+
 import { lengthCss } from './config'
 
 import type { Background, Layer } from './types'
 const props = defineProps<{ background?: Background; mirror?: boolean }>()
+const images = inject<Ref<boolean> | undefined>('jsj-layout-images', undefined)
 function style(layer: Layer) {
   const scale = layer.scale ?? 1
   return {
     backgroundColor: layer.color,
-    backgroundImage: layer.image ? `url(${JSON.stringify(layer.image)})` : undefined,
+    backgroundImage:
+      images?.value !== false && layer.image ? `url(${JSON.stringify(layer.image)})` : undefined,
     backgroundSize: layer.size ?? '100% 100%',
     backgroundPosition: layer.position ?? 'center',
     backgroundRepeat: layer.repeat ?? 'no-repeat',

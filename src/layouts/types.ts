@@ -80,8 +80,9 @@ export interface ItemStyle extends Appearance {
   active?: Appearance
   disabled?: Appearance
 }
+export type LayoutMode = 'sidebar' | 'horizontal' | 'mixed' | 'industrial' | 'screen'
 export interface LayoutConfig {
-  mode?: 'sidebar' | 'horizontal' | 'mixed'
+  mode?: LayoutMode
   background?: Background
   brand?: Brand
   navigation?: Navigation

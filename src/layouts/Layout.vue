@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 
-import { defaults, lengthCss, mergeLayoutConfig } from './config'
+import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
 import LayoutBrand from './LayoutBrand.vue'
 import LayoutMenu from './LayoutMenu.vue'
 import LayoutNavigation from './LayoutNavigation.vue'
+import { resolveLayout } from './modes'
 import { trail } from './navigation'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
 defineOptions({ name: 'JsjLayout' })
 const props = defineProps<{ config?: LayoutConfig; menus?: LayoutMenuItem[]; activeKey?: string }>()
 const emit = defineEmits<{ select: [key: string] }>()
-const c = computed(() => mergeLayoutConfig(defaults, props.config ?? {}))
+const c = computed(() => resolveLayout(props.config))
+provide(
+  'jsj-layout-images',
+  computed(() => c.value.mode === 'industrial'),
+)
 const menus = computed(() => props.menus ?? [])
 const path = computed(() => trail(menus.value, props.activeKey))
 const mixed = computed(() => c.value.mode === 'mixed')
@@ -22,11 +27,13 @@ const top = computed(() =>
     ? menus.value.map(({ key, title, icon, disabled }) => ({ key, title, icon, disabled }))
     : menus.value,
 )
-const side = computed(() => (mixed.value ? (path.value[0]?.children ?? []) : menus.value))
+const side = computed(() => {
+  if (!mixed.value) return menus.value
+  const root = path.value[0]
+  return root?.children?.length ? root.children : root ? [root] : []
+})
 const hasSide = computed(
-  () =>
-    c.value.sidebar?.enabled !== false &&
-    (mixed.value ? side.value.length > 0 : c.value.mode === 'sidebar'),
+  () => c.value.sidebar?.enabled !== false && (mixed.value || c.value.mode === 'sidebar'),
 )
 const isSmall = useMediaQuery('(max-width: 760px)')
 const drawer = ref(false),
@@ -96,7 +103,7 @@ function chooseTop(key: string) {
           <LayoutMenu
             :menus="side"
             :active-key="activeKey"
-            :menu="mixed ? undefined : c.menu"
+            :menu="c.menu"
             :collapsed="collapsed"
             @select="choose"
           >
