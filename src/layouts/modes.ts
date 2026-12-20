@@ -3,6 +3,7 @@ import { defaults, mergeLayoutConfig } from './config'
 import type { LayoutConfig, LayoutMode } from './types'
 export const industrial = {
   mode: 'industrial',
+  content: { padding: 16 },
   header: { height: 84, background: { color: '#0a2042' } },
   brand: {
     title: '智能综合管理系统',

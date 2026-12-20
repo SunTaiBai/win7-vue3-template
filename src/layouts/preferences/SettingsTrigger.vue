@@ -39,6 +39,16 @@ button {
   border-radius: 7px;
   flex: none;
 }
+.jsj-standard button:not(.lab-floating) {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transition: background-color 0.15s;
+}
+.jsj-standard button:not(.lab-floating) svg {
+  width: 16px;
+  height: 16px;
+}
 button:hover {
   background: rgb(var(--color-hover));
 }

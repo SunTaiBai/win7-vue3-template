@@ -298,6 +298,7 @@ svg {
   gap: var(--jsj-gap, 2px);
 }
 .jsj-plain > div > button {
+  color: rgb(var(--color-foreground, 30 41 59) / 80%);
   gap: 8px;
   padding: 0 12px 0 calc(8px + var(--jsj-indent));
   font-size: 14px;
@@ -334,6 +335,7 @@ svg {
 }
 .jsj-plain button:not(:disabled):hover {
   background: var(--jsj-hover);
+  color: var(--jsj-active-text);
 }
 .jsj-plain button.jsj-current {
   background: var(--jsj-active);

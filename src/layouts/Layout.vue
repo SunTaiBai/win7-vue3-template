@@ -176,7 +176,7 @@ function chooseTop(key: string) {
             viewBox="0 0 20 20"
             :style="{ transform: collapsed ? 'rotate(180deg)' : undefined }"
           >
-            <path d="M3 5h9M3 10h5M3 15h9m5-10-5 5 5 5" />
+            <path d="m10 5-5 5 5 5m6-10-5 5 5 5" />
           </svg>
         </button>
         <button
@@ -221,7 +221,8 @@ function chooseTop(key: string) {
               stroke-width="1.5"
             >
               <path
-                d="M3 5h14M3 10h14M3 15h14"
+                d="M2 4h16M9 10h9M2 16h16M6 8l-3 2 3 2"
+                :transform="collapsed ? 'translate(20 0) scale(-1 1)' : undefined"
                 stroke-linecap="round"
               />
             </svg>
@@ -241,7 +242,7 @@ function chooseTop(key: string) {
                   :key="m.key"
                 >
                   <slot
-                    v-if="m.icon"
+                    v-if="m.icon || $slots.icon"
                     name="icon"
                     :item="m"
                   >
@@ -372,7 +373,7 @@ header {
   white-space: nowrap;
 }
 .jsj-crumb span:not(:last-child) {
-  opacity: 0.6;
+  color: rgb(var(--color-accent));
 }
 .jsj-tabs {
   z-index: 2;
@@ -388,14 +389,16 @@ main {
   inset: 0 auto 0 0;
 }
 .jsj-standard {
-  --line: rgb(var(--color-default, 229 231 235));
+  --line: rgb(var(--color-foreground, 30 41 59) / 10%);
+  --jsj-tab-inset: 3px;
+  --jsj-single-tab-end: 32px;
   --jsj-menu-radius: 8px;
   --jsj-active: rgb(var(--color-primary, 37 99 235) / 15%);
   --jsj-active-text: rgb(var(--color-accent, 37 99 235));
   --jsj-hover: rgb(var(--color-foreground, 30 41 59) / 6%);
 }
 :global(.dark .jsj-standard) {
-  --jsj-active: rgb(var(--color-foreground, 255 255 255) / 10%);
+  --jsj-active: rgb(var(--color-foreground, 255 255 255) / 8%);
   --jsj-active-text: rgb(var(--color-foreground, 255 255 255));
 }
 .jsj-standard aside {
@@ -406,13 +409,13 @@ main {
 }
 .jsj-standard aside[data-collapsed='false'] :deep(.jsj-brand) {
   justify-content: flex-start;
-  padding: 0 16px;
+  padding: 0 12px;
   gap: 8px;
   font-weight: 600;
   overflow: hidden;
 }
 .jsj-standard .jsj-list {
-  padding: 8px;
+  padding: 7px 8px;
   scrollbar-width: thin;
 }
 .jsj-rail-controls {
@@ -449,7 +452,7 @@ aside[data-collapsed='true'] .jsj-rail-controls {
 }
 .jsj-standard header {
   padding: 0 12px 0 8px;
-  gap: 8px;
+  gap: 12px;
 }
 .jsj-standard .jsj-toggle {
   width: 32px;
@@ -460,7 +463,7 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
-  gap: 5px;
+  gap: 4px;
 }
 .jsj-crumb :deep(svg) {
   width: 16px;
@@ -474,7 +477,7 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   border-right: 1px solid;
   border-bottom: 1px solid;
   opacity: 0.65;
-  margin: 0 8px 0 12px;
+  margin: 0 10px 0 11px;
 }
 .jsj-maximized > aside,
 .jsj-maximized > .jsj-body > header,

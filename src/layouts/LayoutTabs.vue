@@ -265,7 +265,7 @@ watch(
 .jsj-strip {
   width: max-content;
   align-items: flex-end;
-  padding: 4px 10px 0;
+  padding: var(--jsj-tab-inset, 4px) 10px 0;
   gap: 2px;
 }
 button {
@@ -336,7 +336,7 @@ svg {
   border-radius: 6px;
 }
 .label:only-child {
-  padding-right: 22px;
+  padding-right: var(--jsj-single-tab-end, 22px);
 }
 .label::before {
   content: '';

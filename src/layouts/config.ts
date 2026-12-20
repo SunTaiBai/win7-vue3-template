@@ -24,5 +24,5 @@ export const defaults: LayoutConfig = {
   navigation: { gap: 2 },
   menu: { item: { height: 42, shape: 'rounded' } },
   tabbar: { height: 38 },
-  content: { padding: 16 },
+  content: { padding: 20 },
 }
