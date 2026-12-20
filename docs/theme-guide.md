@@ -1,0 +1,87 @@
+# 主题配置速查
+
+只想试效果时，运行 `npm run dev`，在首页面板切换。面板只影响当前浏览器。要把外观随项目交付，请按下表修改源码。
+
+| 想做什么                           | 打开哪里                                                                               | 改什么                                                                                   |
+| ---------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 换默认皮肤、模式、圆角、字号、密度 | [全局配置](../src/config/theme.ts)                                                     | 改 `preset`、`mode`、`radius`、`fontSize`、`density`                                     |
+| 调整三档高度，或关闭偏好保存       | [全局配置](../src/config/theme.ts)                                                     | 改 `heights` 或 `persist`                                                                |
+| 改所有皮肤共用的样式               | [全局配置](../src/config/theme.ts)                                                     | 增加 `light`、`dark` 或 `components`，只填差异                                           |
+| 只改一套皮肤                       | [对应的皮肤文件](../src/theme/presets/)                                                | 修改 `primary`，或增加颜色和组件差异。[蓝色](../src/theme/presets/blue.ts)带逐项中文示例 |
+| 新增皮肤                           | [复制绿色](../src/theme/presets/green.ts)，再改[注册表](../src/theme/presets/index.ts) | 照下方两步操作即可，面板和测试自动读取注册表                                             |
+
+## 例一 · 新增青色皮肤
+
+**第一步**，新建 `src/theme/presets/cyan.ts`。
+
+```ts
+import { defineTheme } from '../define'
+
+export default defineTheme({
+  name: '青色',
+  primary: '#0891B2',
+})
+```
+
+**第二步**，在 `src/theme/presets/index.ts` 顶部加入 `import cyan from './cyan'`，把 `cyan` 追加到已有的注册对象中。保留原有的导入和其他皮肤。
+
+```ts
+export const presets = Object.freeze({ blue, green, purple, orange, cyan })
+```
+
+现在首页会多出一个色块。要让新用户默认使用它，再将全局配置中的 `preset` 改为 `'cyan'`。键名用于保存偏好，发布后建议保持稳定。想改显示名称，只修改 `name`。
+
+## 例二 · 单独改青色皮肤的按钮、表头和下拉框
+
+在上述 `cyan.ts` 中保留导入，将配置替换成下面的内容。不需要定制的部分直接省略。全局配置同样支持这三个可选区块。
+
+```ts
+export default defineTheme({
+  name: '青色',
+  primary: '#0891B2',
+  components: {
+    button: { radius: 10 },
+    input: { radius: 4 },
+  },
+  light: {
+    background: '#F0FDFA',
+    components: {
+      dataTable: { headerBackground: '#CCFBF1', rowSelected: '#D2F7F2' },
+      select: { selectedBackground: 'linear-gradient(90deg, #CCFBF1, #F0FDFA)' },
+    },
+  },
+  dark: {
+    background: '#0B1D22',
+    components: {
+      dataTable: { headerBackground: '#16404B', rowSelected: '#153B43' },
+      select: { selectedBackground: '#16404B' },
+    },
+  },
+})
+```
+
+**同一字段以最后提供的值为准。** 内置样式 → 全局配置 → 当前皮肤 → 用户明确选择。全局和皮肤内均先读共用的 `components`，再读当前模式的 `light.components` 或 `dark.components`。只改表头会保留已有行颜色。固定的按钮圆角优先于通用圆角，删除该字段即可重新跟随圆角滑块。
+
+### 常用字段
+
+- `mode` 可用 `system`、`light`、`dark`。通用圆角与组件圆角为 0–18 的整数，字号为 12–20 的整数。单位均为 px，填写数字即可。
+- `density` 可用 `compact`、`medium`、`loose`。三档高度由 `heights` 控制，分别默认为 30、36、44。改高度会同步改变表格间距。
+- `light`、`dark` 支持页面 `background`、容器 `surface`、浮层 `elevated`、正文 `text`、辅助文字 `secondary`、禁用 `disabled`、边框 `border`、分割线 `divider`、悬浮 `hover`、选中 `selected`，以及 `success`、`warning`、`error`、`info`。
+- 所有纯色均填六位 `#RRGGBB`。只有下拉框的选中、高亮背景还接受线性渐变，使用可选的角度和至少两个六位 HEX 色标，示例见上方。省略时随主色自动推导。
+
+| `components` 下的组件 | 可填字段                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| `button` 按钮         | `radius` 圆角                                                                               |
+| `input` 输入框        | `radius` 圆角、`focusBorder` 聚焦边框色                                                     |
+| `select` 下拉框       | `radius` 圆角、`selectedBackground` 选中背景、`pendingBackground` 鼠标或键盘高亮背景        |
+| `dataTable` 表格      | `headerBackground` 表头背景、`rowHover` 悬浮行、`rowSelected` 选中行、`rowStriped` 隔行背景 |
+| `modal` 弹窗          | `background` 容器背景                                                                       |
+| `menu` 菜单           | `activeBackground` 当前项背景                                                               |
+
+## 改完如何验证
+
+1. 在新隐私窗口查看默认外观，或在测试窗口点击“恢复默认”。后者会清掉该站点已保存的主题偏好。旧版保存过整套外观，升级时会保留这些值。
+2. 切换浅色与深色，分别打开弹窗和下拉框，检查文字、选中行、按键高亮。若自定义主色遮住预设色，重新点一次预设。若新页面缺少渐变或选中背景，查看[组件接入](theme.md#新页面的组件接入)。
+3. 运行 `npm test` 查看所有皮肤的对比度和首屏测试。遇到 `皮肤「青色」.light.components.select.selectedBackground` 这样的提示，按路径找到相应字段。提交前运行 `npm run check` 和 `npm run build`。
+
+关闭 `persist` 后，刷新会重新使用项目配置。关闭期间不会读取、修改或删除原记录，重新启用时旧偏好仍在。详见[偏好与迁移](theme.md#偏好与迁移)。

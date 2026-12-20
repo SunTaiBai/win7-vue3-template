@@ -1,0 +1,92 @@
+# 主题开发与扩展
+
+日常调整请先看[主题配置速查](theme-guide.md)。以下内容供接入新页面、增加配置字段或升级 Naive UI 时查阅。
+
+## 配置与运行流程
+
+1. [全局配置](../src/config/theme.ts)用 `defineThemeConfig` 定义项目默认值。[皮肤注册表](../src/theme/presets/index.ts)决定可选键和顺序。每个皮肤从 `../define` 导入 `defineTheme`，避免从依赖注册表的入口反向导入。运行 `npm run dev` 或构建时会检查配置，校验失败会报告字段位置。
+2. [首屏脚本](../src/theme/first.ts)读取允许恢复的偏好，结合系统模式和皮肤生成背景、`.dark` 及 `color-scheme`。[构建插件](../build/firstPaint.ts)通过 esbuild 将它放入 head。若站点启用严格 CSP，部署时为这段内联脚本配置对应哈希。
+3. [Pinia](../src/stores/modules/theme.ts)只写用户主动设置的字段。完整偏好由 `normalize` 补齐，`resolveTheme` 决定明暗和主色，生成只读令牌。首屏与运行时共用 [schemeFor](../src/theme/tokens/scheme.ts)，新增背景配置时检查首帧一致性。
+4. [bootstrap](../src/bootstrap.ts)在挂载前把完整 CSS 变量写入根节点。[AppProvider](../src/providers/AppProvider.vue)根据同一组令牌生成 Naive UI 覆盖值。卸载时停止监听并释放 Pinia。业务页面只调用 `useTheme()`，不要直接写存储或根样式。Provider 后代可用 `useThemeVars()` 查看最终组件变量。
+
+## 新页面的组件接入
+
+常规按钮、输入框、弹窗与表头自动继承 Provider 设置。以下场景需要页面传入状态或指定样式作用域。可参考[完整表格示例](../src/views/home/PreviewTable.vue)。
+
+- **下拉渐变**。使用 `<NSelect :menu-props="{ class: 'theme-options' }" />`。Naive UI 2.42.0 的 InternalSelectMenu 把选项颜色放在 background-color 中，无法直接显示渐变。[独立样式](../src/styles/select.css)只为带标记的菜单伪元素增加背景图。纯色时背景图回到 none。不要把渐变传给 Naive UI 纯色字段。
+- **选中行背景**。在脚本中写 `const rowProps = useTableTheme(checked)`，将 `checked` 绑定到 `v-model:checked-row-keys` 并传入 `:row-props="rowProps"`。从 [@/composables/useTableTheme](../src/composables/useTableTheme.ts) 导入函数。默认匹配 `row.key`，其他键可用 `rowProps({ key: row.id })` 转换。选中优先于悬浮和隔行。当前版本未暴露选中行颜色，内部变量集中在该函数。
+- **横向菜单背景**。纵向菜单使用组件覆盖值。横向菜单通过 `node-props` 将 `bg-[var(--menu-active)]` 绑定到当前项，参考[首页的 NMenu](../src/views/home/index.vue)。
+- **升级验证**。在普通页、Modal 和 Popover 中分别检查表头、斑马纹、勾选与取消。展开 Select，验证鼠标按下、键盘高亮、滚动和禁用项。保留输入和选中状态切换主题，确认渐变与纯色之间无残留。
+
+## 偏好与迁移
+
+业务页使用 `useTheme()` 获取只读 `preferences`、`tokens`、`dark`。设置动作有 `setMode`、`setPreset`、`setPrimaryColor`、`setRadius`、`setFontSize`、`setDensity`。切换预设只清除自定义主色，保留其他偏好。主色传 `null` 重新跟随预设。
+
+以下调用演示设置页的独立操作，实际项目应绑定到相应用户事件。项目代码中长期固定的样式请写入配置文件。
+
+```ts
+import { useTheme } from '@/composables/useTheme'
+
+const { setComponents, resetComponent, resetTheme } = useTheme()
+
+setComponents({ buttonRadius: 12 })
+setComponents({ tableHeader: '#DCEAFE' }) // 保留上次的按钮圆角
+resetComponent('tableHeader') // 仅撤销表头，回到皮肤或项目配置
+setComponents({}) // 撤销所有用户组件覆盖，保留其他偏好
+resetTheme() // 恢复项目默认值，并在允许写入时删除本应用的主题键
+```
+
+- 存储键沿用 `jsj:theme`。新用户只调圆角后保存 `{"version":1,"radius":8}`。未选字段跟随今后的项目配置，主动选择与当前默认值相同也会被记住。
+- 原完整 v1 记录无法区分用户选择和历史默认值，升级时保留全部有效字段。若希望重新跟随项目默认值，使用“恢复默认”。切勿清空整个站点存储。
+- v0 的 `dark` 和 `color` 分别迁移为 `mode` 和 `primaryColor`，下次修改时保存为 v1。未知版本在写入或重置前都会复核，拒绝覆盖。坏 JSON 回退到默认，存储异常时仍可在内存中换肤。
+- 当 `persist: false` 时，首屏和运行时都跳过 localStorage。添加新的用户偏好时同步修改类型、[偏好白名单](../src/theme/preferences.ts)、Store、组合式函数和[存储测试](../tests/storage.ts)。仅增加皮肤样式不需要变更存储版本。
+
+在内存中验证旧版迁移可使用下面的代码，第二个参数显式启用传入的测试存储。
+
+```ts
+import { restore } from '@/theme/storage'
+
+const restored = restore(
+  {
+    getItem: () => JSON.stringify({ version: 0, dark: true, color: '#123456' }),
+    setItem: () => undefined,
+  },
+  true,
+)
+console.assert(restored.mode === 'dark' && restored.primaryColor === '#123456')
+```
+
+## 令牌与适配
+
+| 输入                               | 处理规则                                                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 自定义主色或皮肤主色               | 500 是原色。50–400 依次混白 92%、83%、68%、49%、26%，600–950 依次混黑 10%、23%、36%、49%、62%                          |
+| 悬浮、按下                         | 向原主色的可读前景混色。浅色混入 14% 和 27%，深色混入 21% 和 36%。每个状态重新选择黑白文字                             |
+| accent、selected、primary-disabled | accent 以 5% 步长向容器前景调整到 4.5:1。未指定选中色时，容器混入浅色 13% 或深色 24% 的 accent。禁用主色混入 35%       |
+| 纯色、透明色、渐变                 | 纯色填六位 HEX。CSS 色值保存空格分隔的 RGB 通道，支持 Tailwind 的 /20。透明焦点环单独生成 RGBA。渐变只进入独立背景变量 |
+| 组件差异                           | 全局共用 → 全局当前模式 → 皮肤共用 → 皮肤当前模式 → 用户组件覆盖。逐字段合并，仅覆盖明确提供的值                       |
+
+增加组件配置时，在 [types.ts](../src/theme/types.ts) 添加带中文注释的可选字段，按需更新 [define.ts](../src/theme/define.ts) 校验，在[组件计算](../src/theme/tokens/components.ts)中提供回退值，最后对接[对应适配器](../src/theme/adapters/naive/)并补测试。配置的 `text`、`border` 在令牌中分别对应 `foreground`、`default`，已有工具类无须改名。
+
+## 局部区域与新适配器
+
+每个区域传入不同根元素和自己的配置，嵌套 NConfigProvider，并将传送目标指向对应区域。局部预览不写全局偏好。皮肤编辑器可以将新草稿通过 `defineTheme` 校验后临时加入注册表。下面的图表颜色示例只消费令牌，不依赖 ECharts。
+
+```ts
+import { defaults } from '@/config/theme'
+import { defineTheme, presets, resolveTheme } from '@/theme'
+import { chartColors } from '@/theme/adapters/chart'
+import { toCssVariables } from '@/theme/adapters/css'
+import { createNaiveTheme } from '@/theme/adapters/naive'
+import { applyTheme } from '@/theme/apply'
+
+export function preview(root: HTMLElement) {
+  const draft = defineTheme({ name: '预览', primary: '#0891B2' })
+  const { tokens, dark } = resolveTheme({ ...defaults, preset: 'draft', mode: 'dark' }, false, {
+    ...presets,
+    draft,
+  })
+  applyTheme(root, toCssVariables(tokens))
+  return { dark, overrides: createNaiveTheme(tokens), series: chartColors(tokens) }
+}
+```
