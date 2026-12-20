@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import { NButton, NSelect, useMessage } from 'naive-ui'
 
+import HelpTip from '@/components/HelpTip.vue'
 import { useTheme } from '@/core'
 import { effectiveEdits, validEdit } from '@/core/theme/edits'
 
@@ -10,7 +11,7 @@ import VariableField from './VariableField.vue'
 import { nativeFields, projectFields } from './variables'
 
 import type { ThemeEdits } from '@/core/theme/types'
-const props = defineProps<{ native: boolean }>()
+const props = defineProps<{ native: boolean; inLab: boolean }>()
 const { preferences, tokens, dark, setEdits } = useTheme()
 const message = useMessage()
 const query = ref(''),
@@ -115,9 +116,12 @@ async function upload() {
 }
 </script>
 <template>
-  <div class="min-w-0 px-4 pb-4">
+  <div
+    class="min-w-0 px-4 pb-4"
+    :class="{ 'lab-variables': inLab }"
+  >
     <p class="mb-3 text-xs leading-5 text-secondary">
-      正在编辑{{ dark ? '深色' : '浅色' }}模式 · 修改即时生效，所有皮肤共享。清空输入框可恢复继承。
+      {{ dark ? '深色' : '浅色' }}模式 · 所有皮肤共享，清空可恢复继承
     </p>
     <input
       v-model="query"
@@ -180,7 +184,7 @@ async function upload() {
         再显示 30 项
       </NButton>
     </div>
-    <div class="mt-3 flex flex-wrap gap-2">
+    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-default pt-3">
       <NButton
         size="small"
         @click="file?.click()"
@@ -200,6 +204,10 @@ async function upload() {
       >
         还原本模式
       </NButton>
+      <HelpTip
+        label="变量导出"
+        help="导出包含两种模式的高级变量。替换 src/config/themes/variables.json 后重新打包。基础设置单独复制。"
+      />
       <input
         ref="file"
         type="file"
@@ -208,10 +216,6 @@ async function upload() {
         @change="upload"
       />
     </div>
-    <p class="mt-2 text-xs leading-5 text-secondary">
-      导出包含两种模式的高级变量。替换 src/config/themes/variables.json
-      后重新打包。基础设置单独复制。
-    </p>
   </div>
 </template>
 <style scoped>
@@ -220,5 +224,32 @@ async function upload() {
   overflow: auto;
   overscroll-behavior: contain;
   padding-right: 5px;
+}
+.lab-variables .list {
+  overscroll-behavior: auto;
+}
+@media (min-width: 768px) {
+  .lab-variables {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+  }
+  .lab-variables > * {
+    flex-shrink: 0;
+  }
+  .lab-variables .list {
+    flex: 1 0 10rem;
+    max-height: none;
+    scroll-padding-top: 3rem;
+  }
+}
+/* 矮屏合并成一个滚动区，避免列表被搜索栏和底部操作挤到只剩一行。 */
+@media (min-width: 768px) and (max-height: 699px) {
+  .lab-variables .list {
+    flex: none;
+    overflow: visible;
+  }
 }
 </style>

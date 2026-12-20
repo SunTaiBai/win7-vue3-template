@@ -48,7 +48,10 @@ function changeHex(event: Event) {
 }
 </script>
 <template>
-  <aside class="min-w-0 self-start rounded-lg border border-default bg-surface">
+  <aside
+    class="min-w-0 self-start rounded-lg border border-default bg-surface"
+    :class="{ 'lab-panel': !embedded }"
+  >
     <h2
       v-if="!embedded"
       class="border-b border-default px-5 py-4"
@@ -69,7 +72,7 @@ function changeHex(event: Event) {
     </div>
     <div
       v-if="section === 0"
-      class="grid gap-6 p-5"
+      class="basic grid gap-6 p-5"
     >
       <section>
         <h3>
@@ -227,12 +230,31 @@ function changeHex(event: Event) {
       <div class="mx-4 mb-3"><ModeSwitch /></div>
       <VariableEditor
         :key="section"
+        :in-lab="!embedded"
         :native="section === 2"
       />
     </template>
   </aside>
 </template>
 <style scoped>
+/* 布局偏好抽屉由外层负责滚动，只有实验室使用独立的设置栏。 */
+@media (min-width: 768px) {
+  .lab-panel {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    min-height: 0;
+  }
+  .lab-panel > :not(.basic) {
+    flex-shrink: 0;
+  }
+  .lab-panel .basic {
+    min-height: 0;
+    overflow: auto;
+    align-content: start;
+    padding-top: 0.5rem;
+  }
+}
 h3 {
   font-size: 1em;
   margin: 0 0 10px;

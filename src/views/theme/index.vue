@@ -11,13 +11,24 @@ const NaiveGallery = defineAsyncComponent(() => import('./gallery/NaiveGallery.v
 const { tokens, resetTheme } = useTheme()
 const version = __APP_VERSION__
 const native = ref(false)
+const workspace = ref<HTMLElement>()
+const preview = ref<HTMLElement>()
+const samples = ref<HTMLElement>()
+
+function showGallery(useNaive: boolean) {
+  native.value = useNaive
+  // 从列表中途切换时，让新分组的搜索框和第一行示例回到可视区。
+  if (preview.value && samples.value && preview.value.scrollTop > samples.value.offsetTop) {
+    preview.value.scrollTop = samples.value.offsetTop
+  }
+}
 </script>
 <template>
-  <div class="min-h-screen bg-background text-body text-foreground">
+  <div class="lab bg-background text-body text-foreground">
     <header class="border-b border-default bg-surface">
-      <div class="wrap flex items-center justify-between py-3">
+      <div class="wrap flex items-center justify-between gap-2 py-3">
         <h1
-          class="flex items-center gap-3 text-xl"
+          class="flex min-w-0 items-center gap-3 text-base sm:text-xl"
           :title="version"
         >
           <RouterLink
@@ -26,20 +37,46 @@ const native = ref(false)
           >
             ← 工作台
           </RouterLink>
-          {{ title }}
+          <span class="truncate">{{ title }}</span>
         </h1>
         <button
-          class="control flex items-center gap-2 text-accent"
+          class="control flex shrink-0 items-center gap-2 text-sm text-accent"
           @click="resetTheme"
         >
           <BaseIcon name="reset" />
           恢复默认
         </button>
       </div>
+      <nav
+        class="wrap flex gap-2 pb-2 text-sm md:hidden"
+        aria-label="实验室快捷导航"
+      >
+        <button
+          class="flex-1 rounded-control bg-hover py-1.5"
+          @click="workspace?.scrollTo(0, 0)"
+        >
+          回到设置
+        </button>
+        <button
+          class="flex-1 rounded-control bg-hover py-1.5"
+          @click="preview?.scrollIntoView()"
+        >
+          查看预览
+        </button>
+      </nav>
     </header>
-    <main class="wrap grid gap-5 py-5 md:grid-cols-[minmax(330px,28%)_minmax(0,1fr)]">
-      <ThemePanel class="editor" />
-      <div class="grid min-w-0 grid-cols-1 content-start gap-5">
+    <main
+      ref="workspace"
+      class="wrap grid min-h-0 gap-4 overflow-auto py-4 md:grid-cols-[minmax(330px,28%)_minmax(0,1fr)] md:grid-rows-1 md:overflow-hidden"
+    >
+      <ThemePanel />
+      <div
+        ref="preview"
+        role="region"
+        aria-label="主题预览"
+        tabindex="0"
+        class="preview grid min-h-0 min-w-0 grid-cols-1 content-start gap-4 md:overflow-auto"
+      >
         <section class="rounded-lg border border-default bg-surface p-4">
           <h2>主色色阶</h2>
           <div class="mt-4 flex gap-0.5 sm:gap-1">
@@ -59,9 +96,12 @@ const native = ref(false)
         </section>
         <section
           id="preview"
+          ref="samples"
           class="min-w-0 rounded-lg border border-default bg-surface p-4"
         >
-          <div class="flex flex-wrap items-center justify-between gap-3">
+          <div
+            class="-mx-4 -mt-4 flex flex-wrap items-center justify-between gap-3 rounded-t-lg border-b border-default bg-surface px-4 py-3 md:sticky md:top-0 md:z-20"
+          >
             <h2>组件预览</h2>
             <div class="flex gap-1 rounded-control bg-hover p-1">
               <button
@@ -70,7 +110,7 @@ const native = ref(false)
                 :aria-pressed="native === (i === 1)"
                 class="rounded-control px-3 py-2 text-sm"
                 :class="native === (i === 1) && 'bg-surface font-semibold text-accent shadow-sm'"
-                @click="native = i === 1"
+                @click="showGallery(i === 1)"
               >
                 {{ name }}
               </button>
@@ -89,15 +129,19 @@ const native = ref(false)
   </div>
 </template>
 <style scoped>
-@media (min-width: 768px) {
-  .editor {
-    position: sticky;
-    top: 12px;
-    max-height: calc(100vh - 24px);
-    overflow: auto;
-  }
+.lab {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+.preview {
+  position: relative;
+  scroll-padding-top: 5rem;
+  scroll-margin-top: 1rem;
 }
 .back {
+  flex-shrink: 0;
   font-size: 14px;
   color: rgb(var(--color-accent));
   text-decoration: none;
@@ -106,7 +150,7 @@ const native = ref(false)
 }
 .wrap {
   width: min(1410px, 95%);
-  margin: auto;
+  margin-inline: auto;
 }
 @media (max-width: 767px) {
   .wrap {
@@ -114,6 +158,7 @@ const native = ref(false)
   }
   main {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
   }
 }
 </style>
