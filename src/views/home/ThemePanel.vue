@@ -64,7 +64,8 @@ function changeHex(event: Event) {
             :modes="['hex']"
             :render-label="() => ''"
             @update:value="setPrimaryColor"
-          /><input
+          />
+          <input
             :key="tokens.colors.primary"
             class="w-full bg-transparent"
             aria-label="主色 HEX"
@@ -85,7 +86,8 @@ function changeHex(event: Event) {
             :max="s.max"
             :value="p[s.key]"
             @update:value="s.update"
-          /><output class="rounded-control bg-hover px-3">{{ p[s.key] }}px</output>
+          />
+          <output class="rounded-control bg-hover px-3">{{ p[s.key] }}px</output>
         </div>
       </section>
       <section>

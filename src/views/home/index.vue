@@ -59,13 +59,15 @@ function showDialog() {
           <BaseIcon
             name="layers"
             class="text-primary"
-          />{{ title }}
+          />
+          {{ title }}
         </h1>
         <button
           class="control flex items-center gap-2 text-accent"
           @click="resetTheme"
         >
-          <BaseIcon name="reset" />恢复默认
+          <BaseIcon name="reset" />
+          恢复默认
         </button>
       </div>
     </header>
@@ -96,23 +98,29 @@ function showDialog() {
               class="control flex items-center gap-2 border border-primary px-3 text-accent hover:bg-primary/20"
               @click="visible = true"
             >
-              <BaseIcon name="open" />打开弹窗
+              <BaseIcon name="open" />
+              打开弹窗
             </button>
           </div>
           <div class="mb-4 flex flex-wrap gap-2">
             <NButton
               type="primary"
               @click="message.success('操作成功')"
-              >主要按钮</NButton
-            ><NButton @click="showDialog">次要按钮</NButton><NButton disabled>禁用按钮</NButton
-            ><NPopover trigger="click"
-              ><template #trigger><NButton>浮层预览</NButton></template>
+            >
+              主要按钮
+            </NButton>
+            <NButton @click="showDialog">次要按钮</NButton>
+            <NButton disabled>禁用按钮</NButton>
+            <NPopover trigger="click">
+              <template #trigger><NButton>浮层预览</NButton></template>
               <div
                 class="grid gap-3"
                 style="width: min(560px, 75vw)"
               >
-                <ModeSwitch /><PreviewTable /></div
-            ></NPopover>
+                <ModeSwitch />
+                <PreviewTable />
+              </div>
+            </NPopover>
           </div>
           <PreviewTable />
           <NMenu
@@ -132,13 +140,15 @@ function showDialog() {
               class="control bg-primary/20 px-3"
               @click="message.info('这是一条信息提示')"
             >
-              消息</button
-            ><button
+              消息
+            </button>
+            <button
               class="control bg-selected px-3"
               @click="showDialog"
             >
-              对话框</button
-            ><button
+              对话框
+            </button>
+            <button
               class="control bg-hover px-3"
               @click="
                 notification.create({
@@ -165,7 +175,8 @@ function showDialog() {
               :key="type"
               :type="type"
               closable
-              ><span
+            >
+              <span
                 :class="
                   {
                     success: 'text-success',
@@ -174,9 +185,10 @@ function showDialog() {
                     error: 'text-error',
                   }[type]
                 "
-                >{{ label }}</span
-              ></NAlert
-            >
+              >
+                {{ label }}
+              </span>
+            </NAlert>
           </div>
         </section>
       </div>
@@ -186,8 +198,12 @@ function showDialog() {
       preset="card"
       title="组件预览"
       style="width: min(680px, 94vw)"
-      ><div class="grid gap-4"><ModeSwitch /><PreviewTable /></div
-    ></NModal>
+    >
+      <div class="grid gap-4">
+        <ModeSwitch />
+        <PreviewTable />
+      </div>
+    </NModal>
   </div>
 </template>
 <style scoped>

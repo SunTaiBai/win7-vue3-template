@@ -20,7 +20,8 @@ const modes = { light: '浅色', dark: '深色', system: '系统' }
       "
       @click="setMode(key)"
     >
-      <BaseIcon :name="key" />{{ label }}
+      <BaseIcon :name="key" />
+      {{ label }}
     </button>
   </div>
 </template>

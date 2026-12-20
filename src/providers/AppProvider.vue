@@ -24,10 +24,14 @@ const overrides = computed(() => createNaiveTheme(tokens.value))
     :theme-overrides="overrides"
     :locale="zhCN"
     :date-locale="dateZhCN"
-    ><NGlobalStyle /><NLoadingBarProvider
-      ><NDialogProvider
-        ><NNotificationProvider
-          ><NMessageProvider
-            ><slot /></NMessageProvider></NNotificationProvider></NDialogProvider></NLoadingBarProvider
-  ></NConfigProvider>
+  >
+    <NGlobalStyle />
+    <NLoadingBarProvider>
+      <NDialogProvider>
+        <NNotificationProvider>
+          <NMessageProvider><slot /></NMessageProvider>
+        </NNotificationProvider>
+      </NDialogProvider>
+    </NLoadingBarProvider>
+  </NConfigProvider>
 </template>

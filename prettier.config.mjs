@@ -12,7 +12,7 @@ export default {
   endOfLine: 'lf',
   vueIndentScriptAndStyle: false,
   singleAttributePerLine: true,
-  htmlWhitespaceSensitivity: 'css',
+  overrides: [{ files: '*.vue', options: { htmlWhitespaceSensitivity: 'ignore' } }],
   tailwindFunctions: ['cn', 'clsx'],
   plugins: ['prettier-plugin-tailwindcss'],
 }

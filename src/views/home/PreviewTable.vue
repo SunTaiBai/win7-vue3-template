@@ -47,12 +47,14 @@ const columns: DataTableColumns<DemoRow> = [
       <NInput
         v-model:value="text"
         placeholder="请输入内容"
-      /><NSelect
+      />
+      <NSelect
         v-model:value="value"
         :menu-props="{ class: 'theme-options' }"
         :options="options"
         placeholder="请选择"
-      /><NInput
+      />
+      <NInput
         disabled
         placeholder="禁用输入"
       />
