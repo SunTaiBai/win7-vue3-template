@@ -8,12 +8,17 @@ import { routeMenus } from './routes'
 import { useTabs } from './useTabs'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
-const props = defineProps<{ config?: LayoutConfig; menus?: LayoutMenuItem[] }>()
+const props = defineProps<{
+  config?: LayoutConfig
+  menus?: LayoutMenuItem[]
+  /** 临时隐藏标签栏时继续跟踪标签与页面缓存。 */
+  trackHiddenTabs?: boolean
+}>()
 const router = useRouter(),
   route = useRoute()
 const depth = inject(viewDepthKey, 1)
 const { tabs, recent, close, others } = useTabs(
-  () => props.config?.tabbar?.enabled !== false,
+  () => props.trackHiddenTabs || props.config?.tabbar?.enabled !== false,
   () => props.config?.content?.maxCache ?? 10,
 )
 const openTabs = computed(() => [...tabs.value].sort((a, b) => Number(b.fixed) - Number(a.fixed)))
