@@ -14,7 +14,7 @@
   children: [
     {
       path: 'home',
-      component: () => import('@/views/home/index.vue'),
+      component: () => import('@/views/theme/index.vue'),
       meta: { title: '工作台', icon: '⌂', affix: true },
     },
   ],

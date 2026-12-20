@@ -30,7 +30,9 @@ npm run dev
 
 首页 `/` 是项目导航。开发时可进入[布局实验室](docs/layout.md)，点击齿轮或按 `Alt + ,` 打开偏好设置。布局实验室仅在开发模式下出现。
 
-从首页进入主题实验室 `/theme`。调整外观后，点击“复制主题默认值”，替换 [src/config/theme.ts](src/config/theme.ts) 两条默认值标记之间的 6 行，保存并重新打包。浏览器会记住偏好，检查交付默认值时先点“恢复默认”。
+从首页进入[主题实验室](docs/theme-guide.md) `/theme`，左侧可编辑基础设置、项目样式和 Naive UI 变量，右侧可切换自定义组件和 Naive UI 组件预览。搜索支持组件名、变量名和中文说明。
+
+要随包交付，基础设置用“复制主题默认值”替换 [theme.ts](src/config/theme.ts) 两条标记之间的 6 行。高级设置用“导出变量”替换 [variables.json](src/config/themes/variables.json)。保存后重新打包，在新隐私窗口检查效果。
 
 ## 提交前检查
 

@@ -31,11 +31,11 @@ const { dark, setMode } = useTheme()
 { path: '/start', component: () => import('@/views/start/index.vue'), meta: { title: '起始页' } },
 ```
 
-要用新页面替换演示首页，直接把原来 `/` 的组件改为上述导入，保留 `meta: { title }`，再从根目录的 `.env` 修改 `VITE_APP_TITLE` 并重启开发服务。按需删除重复的 `/start` 路由和 `src/views/home`。构建和检查脚本不依赖演示页。部署时让服务器将前端路由回退到 `index.html`，并实际刷新一次子页面。
+要用新页面替换演示首页，直接把原来 `/` 的组件改为上述导入，保留 `meta: { title }`，再从根目录的 `.env` 修改 `VITE_APP_TITLE` 并重启开发服务。按需删除重复的 `/start` 路由。主题实验室单独使用 `/theme` 路由，保留页面和组件覆盖测试。部署时让服务器将前端路由回退到 `index.html`，并实际刷新一次子页面。
 
 ## 文件放在哪里
 
-简单页面只需要 `index.vue`。随着功能增加，再按需添加下列文件。可参考[首页模块](../src/views/home/)。
+简单页面只需要 `index.vue`。随着功能增加，再按需添加下列文件。可参考[主题实验室模块](../src/views/theme/)。
 
 ```text
 src/views/system/user/

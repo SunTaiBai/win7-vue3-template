@@ -9,15 +9,22 @@
 3. [Pinia](../src/core/stores/theme.ts)只写用户主动设置的字段。完整偏好由 `normalize` 补齐，`resolveTheme` 决定明暗和主色，生成只读令牌。首屏与运行时共用 [schemeFor](../src/core/theme/tokens/scheme.ts)，新增背景配置时检查首帧一致性。
 4. [bootstrap](../src/core/bootstrap.ts)在挂载前把完整 CSS 变量写入根节点。[AppProvider](../src/core/providers/AppProvider.vue)根据同一组令牌生成 Naive UI 覆盖值。卸载时停止监听并释放 Pinia。业务页面只调用 `useTheme()`，不要直接写存储或根样式。Provider 后代可用 `useThemeVars()` 查看最终组件变量。
 
+## 实验室目录和维护方式
+
+- [共享编辑器](../src/components/theme/)由 ThemePanel 按需加载。[variables.ts](../src/components/theme/variables.ts)参考 [Naive UI 官方编辑器](https://github.com/tusen-ai/naive-ui/blob/main/src/theme-editor/src/ThemeEditor.tsx) 的读取方式，在当前模式合并 common 后调用组件的 self，再叠加项目适配和编辑值。内部选择框等子主题通过 peers 路径访问。变量说明由 [labels.ts](../src/components/theme/labels.ts) 的术语表和专用说明组合生成。
+- [edits.ts](../src/core/theme/edits.ts)读取打包变量与浏览器差异。项目颜色在首屏和运行时共用。组件样式在皮肤之后逐字段合并，原有 `setComponents` 显式偏好继续优先。原生变量最后写入 Naive UI 的主题覆盖对象，原生实心背景优先于同一状态的自动渐变。新增项目字段时同步检查字段列表、校验和对应令牌。
+- [实验室页面](../src/views/theme/)保留 `/theme` 路由。[ProjectPreview.vue](../src/views/theme/ProjectPreview.vue) 集中演示项目交互，[gallery](../src/views/theme/gallery/) 按类别异步加载组件示例。修改示例时同步更新 [catalog.ts](../src/views/theme/gallery/catalog.ts)，避免搜索与实际展示脱节。全局样式由 AppProvider 单次挂载。
+- 升级 Naive UI 后运行 [覆盖测试](../tests/themeEditor.ts) 所在的 `npm test`。检查新组件、变量中文说明、内部子主题与样式选择器。编辑器按浅深模式读取实际变量，数量可能不同。生产部署需同步打包公式预览所用的 KaTeX 字体。
+
 ## 新页面的组件接入
 
-常规按钮、输入框、下拉框、弹窗与表头自动继承 Provider 设置。表格选中行和横向菜单的接入方式可参考[完整表格示例](../src/views/home/components/PreviewTable.vue)和下方说明。
+常规按钮、输入框、下拉框、弹窗与表头自动继承 Provider 设置。表格选中行和横向菜单的接入方式可参考[完整表格示例](../src/views/theme/components/PreviewTable.vue)和下方说明。
 
 - **按钮渐变**。实心 `NButton` 按 `type` 读取 `components.button` 下的同名配置，未指定类型时使用 `default`。`type="tertiary"` 可独立配置，布尔属性 `tertiary` 仍是弱化样式。禁用、文字、幽灵、弱化、显式指定 `color` 的按钮保持组件原有样式。Naive UI 2.42.0 的部分变体共用相同类名，[按钮样式](../src/core/styles/button.css)通过实心按钮独有的聚焦色变量区分。升级组件库或开启 `inline-theme-disabled` 前需要复测该选择器。
 
 - **下拉渐变**。所有 `NSelect`（含弹窗和浮层）自动生效，无需传菜单类名。通过组件自带的 `.n-select-menu` 限定范围。在主题的 `components.select` 中设置高亮背景 `pendingBackground` 和选中背景 `selectedBackground`，均支持纯色和线性渐变。Naive UI 2.42.0 负责提供纯色，[下拉样式](../src/core/styles/select.css)在选项的 `::before` 上保留背景图，通过透明度控制鼠标和键盘高亮。移出时直接移除渐变会短暂露出底色，引起闪烁。升级组件库时请检查快速划过、禁用项和选中项的显示。
 - **选中行背景**。在脚本中写 `const rowProps = useTableTheme(checked)`，将 `checked` 绑定到 `v-model:checked-row-keys` 并传入 `:row-props="rowProps"`。从 [@/core](../src/core/index.ts) 导入函数。默认匹配 `row.key`，其他键可用 `rowProps({ key: row.id })` 转换。选中优先于悬浮和隔行。当前版本未暴露选中行颜色，内部变量集中在该函数。
-- **横向菜单背景**。纵向菜单使用组件覆盖值。横向菜单通过 `node-props` 将 `bg-[var(--menu-active)]` 绑定到当前项，参考[首页的 NMenu](../src/views/home/index.vue)。
+- **横向菜单背景**。纵向菜单使用组件覆盖值。横向菜单通过 `node-props` 将 `bg-[var(--menu-active)]` 绑定到当前项，参考[实验室的 NMenu](../src/views/theme/ProjectPreview.vue)。
 - **升级验证**。在普通页、Modal 和 Popover 中分别检查表头、斑马纹、勾选与取消。展开 Select，验证鼠标按下、键盘高亮、滚动和禁用项。保留输入和选中状态切换主题，确认渐变与纯色之间无残留。
 
 ## 偏好与迁移
