@@ -5,7 +5,10 @@ import { foreground } from '../algorithms/contrast'
 
 import type { ButtonBackground } from '../types'
 
-// 配置校验已限定为六位 HEX 色标。以对比度最差的色标为准，在黑白文字中择优。
+/**
+ * 解析纯色或线性渐变背景，提取首色、背景图以及最差对比度下可读的文字色。
+ * 配置校验已限定为六位 HEX 色标，以对比度最差的色标为准在黑白文字中择优。
+ */
 function background(value: string) {
   const stops = value.match(/#[\da-f]{6}/gi) ?? [value]
   const contrast = (text: string) => Math.min(...stops.map((stop) => readability(stop, text)))
@@ -17,6 +20,7 @@ function background(value: string) {
   }
 }
 
+/** 生成按钮在常态、悬停与按下状态下的背景与文字颜色令牌。 */
 export function buttonBackgrounds(primary: string, button?: ButtonBackground, end?: string) {
   // 向远离文字颜色的方向生成渐变，避免浅色主色配黑字时背景变得过暗。
   const edge = foreground(primary) === '#ffffff' ? '#000000' : '#ffffff'

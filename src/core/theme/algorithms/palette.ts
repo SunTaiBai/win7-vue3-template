@@ -1,4 +1,6 @@
 import { mix } from './color'
+
+/** 根据 500 主色生成 50–950 共 11 级只读色阶表。 */
 export function palette(primary: string) {
   const tint = (n: number) => mix(primary, '#ffffff', n)
   const shade = (n: number) => mix(primary, '#000000', n)

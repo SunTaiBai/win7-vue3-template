@@ -4,24 +4,39 @@ import { buttonBackgrounds } from './button'
 
 import type { ComponentStyles, ThemePreferences } from '../types'
 
-// Naive UI 的 optionColor 系列只接受纯色。渐变交给独立的 CSS 背景图。
+/**
+ * 拆分选项背景为 Naive UI 所需的纯色与 CSS 渐变图。
+ * Naive UI 的 `optionColor` 系列只接受纯色，渐变交给独立的 CSS 背景图。
+ */
 function optionBackground(value: string, fallback: string) {
   return solid(value) ? { color: value, image: 'none' } : { color: fallback, image: value }
 }
 
+/** 计算组件级令牌所需的语义化颜色输入。 */
 interface ComponentColors {
+  /** 主题主色。 */
   primary: string
+  /** 信息反馈色。 */
   info: string
+  /** 成功反馈色。 */
   success: string
+  /** 警告反馈色。 */
   warning: string
+  /** 错误反馈色。 */
   error: string
+  /** 容器底色上满足可读性的强调色。 */
   accent: string
+  /** 卡片与容器底色。 */
   surface: string
+  /** 浮层底色。 */
   elevated: string
+  /** 通用选中背景色。 */
   selected: string
+  /** 通用悬浮背景色。 */
   hover: string
 }
 
+/** 结合用户偏好、语义色板与合并后的组件样式，生成只读的组件级主题令牌。 */
 export function components(p: ThemePreferences, colors: ComponentColors, styles: ComponentStyles) {
   const { accent, surface, elevated, selected, hover } = colors
   const { button, input, select, dataTable, modal, menu } = styles
