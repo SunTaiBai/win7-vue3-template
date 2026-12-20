@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node"], "allowJs": true },
+  "include": [
+    "build/**/*.ts",
+    "*.ts",
+    "*.js",
+    "*.mjs",
+    "*.cjs",
+    "configs/**/*.js",
+    "tests/**/*.ts",
+    "types/**/*.d.ts"
+  ]
+}
