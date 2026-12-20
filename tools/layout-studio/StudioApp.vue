@@ -1,46 +1,110 @@
 <script setup lang="ts">
-import { useElementSize, useEventListener } from '@vueuse/core'
+import { useElementSize, useEventListener, useMediaQuery } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
-import { defaults, mergeLayoutConfig } from '@/layouts/config'
+import { useTheme } from '@/core/composables/useTheme'
+import { resolveTheme } from '@/core/theme'
+import { toCssVariables } from '@/core/theme/adapters/css'
+import { mergeLayoutConfig } from '@/layouts/config'
+import { config, createConfig, preset, presetNames, saved } from '@/views/layout-demo/workspace'
 
 import { areas, bgFields, fields, labels } from './panels'
 
 import type { Field } from './panels'
-import type { Layer, LayoutConfig } from '@/layouts/types'
-const presets: Record<string, LayoutConfig> = { 默认后台: {} }
-const presetNames: Record<string, string> = {
-  industrial: '工业布局',
-  horizontal: '顶部导航',
-  mixed: '混合导航',
-  screen: '全屏内容',
+import type { Layer } from '@/layouts/types'
+const router = useRouter(),
+  route = useRoute()
+const { preferences, dark: themeDark } = useTheme()
+function demoPath(path: unknown) {
+  return typeof path === 'string' &&
+    path.startsWith('/layout-demo/') &&
+    router.resolve(path).matched.some((r) => r.path === '/layout-demo') &&
+    path !== '/layout-demo/home'
+    ? path
+    : '/layout-demo/overview'
 }
-const modules = import.meta.glob<Record<string, LayoutConfig>>('../../src/layout-presets/*.ts', {
-  eager: true,
-})
-for (const module of Object.values(modules)) {
-  for (const [name, value] of Object.entries(module)) {
-    presets[presetNames[name] ?? name] = value
+const initialPage = demoPath(route.query.page)
+const page = ref(initialPage)
+const picking = ref(false)
+function togglePicking() {
+  picking.value = !picking.value
+  showCode.value = false
+}
+const inspector = ref<HTMLElement>()
+// 选取模式仅在工作台内拦截一次点击，不向业务组件添加编辑逻辑。
+const regions: Record<string, string> = {
+  '.jsj-brand': '系统标题',
+  '.jsj-menu button': '菜单项',
+  '.jsj-tabs': '标签页',
+  '.jsj-layout > aside': '侧边栏',
+  '.jsj-body > header': '顶部导航',
+  '.jsj-body > main': '内容区域',
+  '.jsj-layout': '布局',
+}
+const highlight = ref<HTMLElement>()
+function mark(el?: HTMLElement) {
+  highlight.value?.style.removeProperty('outline')
+  highlight.value?.style.removeProperty('outline-offset')
+  highlight.value = el
+  if (el) {
+    el.style.outline = '2px solid rgb(var(--color-primary))'
+    el.style.outlineOffset = '-2px'
   }
 }
-const preset = ref(presets['工业布局'] ? '工业布局' : '默认后台'),
-  area = ref('系统标题'),
+function pick(event: MouseEvent) {
+  if (!picking.value) return
+  const target = event.target as HTMLElement
+  for (const [selector, label] of Object.entries(regions)) {
+    const el = target.closest<HTMLElement>(selector)
+    if (!el) continue
+    if (event.type === 'click') {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      area.value = label
+      picking.value = false
+      inspector.value?.scrollTo(0, 0)
+    } else mark(el)
+    break
+  }
+}
+function connect() {
+  const doc = frame.value?.contentDocument
+  doc?.addEventListener('mousemove', pick, true)
+  doc?.addEventListener('click', pick, true)
+  doc?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') picking.value = false
+  })
+}
+watch(picking, () => mark())
+useEventListener('keydown', (e) => {
+  if (e.key === 'Escape') picking.value = false
+})
+const area = ref('系统标题'),
   state = ref(''),
   index = ref(0)
-const config = ref<LayoutConfig>({})
 const past = ref<string[]>([]),
   future = ref<string[]>([])
 const notice = ref(''),
-  dark = ref(false),
+  dark = ref(themeDark.value),
   showCode = ref(false)
 const frame = ref<HTMLIFrameElement>(),
   stage = ref<HTMLDivElement>()
 const { width, height } = useElementSize(stage)
-const size = ref('1366×768')
-const w = computed(() => Number(size.value.split('×')[0])),
-  h = computed(() => Number(size.value.split('×')[1]))
+const size = ref('自适应')
+const desktop = useMediaQuery('(min-width: 801px)')
+const w = computed(() => {
+  if (size.value !== '自适应') return Number(size.value.split('×')[0])
+  // 桌面工作台为左右面板留出空间后，保持完整的桌面菜单。
+  return Math.max(desktop.value ? 1024 : 390, width.value - 32)
+})
+const h = computed(() =>
+  size.value === '自适应'
+    ? Math.max(450, Math.round(((height.value - 32) * w.value) / Math.max(1, width.value - 32)))
+    : Number(size.value.split('×')[1]),
+)
 const ratio = computed(() =>
-  Math.max(0.05, Math.min(1, (width.value - 48) / w.value, (height.value - 48) / h.value)),
+  Math.max(0.05, Math.min(1, (width.value - 32) / w.value, (height.value - 32) / h.value)),
 )
 const json = computed(() => JSON.stringify(config.value, null, 2))
 const code = computed(
@@ -54,16 +118,21 @@ function get(key: string): unknown {
     ? key.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown>)?.[k], config.value)
     : config.value
 }
+function snapshot() {
+  return JSON.stringify({ preset: preset.value, config: config.value })
+}
 function remember() {
-  past.value = [...past.value.slice(-29), json.value]
+  past.value = [...past.value.slice(-29), snapshot()]
   future.value = []
   notice.value = ''
 }
 function restore(from: string[], to: string[]) {
   const value = from.pop()
   if (value) {
-    to.push(json.value)
-    config.value = JSON.parse(value)
+    to.push(snapshot())
+    const restored = JSON.parse(value)
+    config.value = restored.config
+    preset.value = restored.preset
   }
 }
 function set(key: string, value: unknown) {
@@ -80,13 +149,12 @@ function set(key: string, value: unknown) {
     }
   })
 }
-function reset() {
+function reset(name = preset.value) {
   remember()
-  config.value = mergeLayoutConfig(defaults, presets[preset.value] ?? {})
+  preset.value = name
+  config.value = createConfig()
   index.value = 0
 }
-reset()
-past.value = []
 const bgKey = computed(() => [current.value, 'background'].filter(Boolean).join('.'))
 const layers = computed<Layer[]>(() => {
   const bg = get(bgKey.value) as Layer | Layer[] | undefined
@@ -150,13 +218,24 @@ function change(base: string, f: Field, event: Event) {
   set(full(base, f), v)
 }
 function publish() {
+  const style = toCssVariables(
+    resolveTheme({ ...preferences.value, mode: dark.value ? 'dark' : 'light' }, dark.value).tokens,
+  )
   frame.value?.contentWindow?.postMessage(
-    { type: 'layout-config', config: JSON.parse(json.value), dark: dark.value },
+    { type: 'layout-config', config: JSON.parse(json.value), style },
     location.origin,
   )
 }
 useEventListener('message', (e: MessageEvent) => {
-  if (e.source === frame.value?.contentWindow && e.data?.type === 'ready') publish()
+  if (e.origin !== location.origin || e.source !== frame.value?.contentWindow) return
+  if (e.data?.type === 'home') {
+    void router.push('/')
+    return
+  }
+  if (e.data?.type === 'ready' || e.data?.type === 'navigate') {
+    page.value = demoPath(e.data.path)
+    if (e.data.type === 'ready') publish()
+  }
 })
 watch([json, dark], publish)
 async function upload(event: Event, kind: string) {
@@ -199,17 +278,15 @@ async function copy() {
 <template>
   <div class="workbench">
     <header class="bar">
-      <strong>
-        <span class="mark">◫</span>
-        JSJ Layout Studio
-      </strong>
+      <RouterLink to="/">← 工作台</RouterLink>
+      <strong>布局工作台</strong>
       <select
-        v-model="preset"
+        :value="preset"
         aria-label="布局预设"
-        @change="reset"
+        @change="reset(($event.target as HTMLSelectElement).value)"
       >
         <option
-          v-for="(_, k) in presets"
+          v-for="k in presetNames"
           :key="k"
         >
           {{ k }}
@@ -228,7 +305,13 @@ async function copy() {
         重做
       </button>
       <span class="grow" />
-      <button @click="reset">重置</button>
+      <RouterLink
+        :to="page"
+        class="view-demo"
+      >
+        查看完整演示 ↗
+      </RouterLink>
+      <button @click="reset()">重置</button>
       <label class="action">
         导入
         <input
@@ -263,12 +346,20 @@ async function copy() {
     </aside>
     <section class="canvas">
       <div class="display">
+        <button
+          :class="{ selected: picking }"
+          :aria-pressed="picking"
+          @click="togglePicking"
+        >
+          {{ picking ? '取消选取' : '选取区域' }}
+        </button>
         <select
           v-model="size"
           aria-label="预览尺寸"
         >
           <option
             v-for="v in [
+              '自适应',
               '390×844',
               '1280×720',
               '1366×768',
@@ -292,11 +383,13 @@ async function copy() {
       >
         <iframe
           ref="frame"
+          name="jsj-layout-preview"
           title="布局预览"
-          src="?preview"
+          :src="initialPage"
           :width="w"
           :height="h"
           :style="{ transform: 'scale(' + ratio + ')' }"
+          @load="connect"
         />
         <textarea
           v-if="showCode"
@@ -307,11 +400,16 @@ async function copy() {
       </div>
       <div class="bottom">
         <button @click="showCode = !showCode">{{ showCode ? '返回预览' : '查看代码' }}</button>
-        <span aria-live="polite">{{ notice }}</span>
+        <span aria-live="polite">
+          {{ notice || (saved ? '配置已同步至演示' : '当前配置仅在内存中，请导出备份') }}
+        </span>
         <button @click="copy">复制配置</button>
       </div>
     </section>
-    <aside class="inspector">
+    <aside
+      ref="inspector"
+      class="inspector"
+    >
       <select
         v-if="area === '菜单项'"
         v-model="state"
@@ -424,3 +522,4 @@ async function copy() {
     </aside>
   </div>
 </template>
+<style scoped src="./studio.css"></style>

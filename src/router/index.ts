@@ -1,5 +1,6 @@
 import { title } from '@/config/app'
 
+import type { Component } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 
 // 新增页面时在这里追加路由。页面按需加载，meta.title 用于浏览器标题。
@@ -10,6 +11,16 @@ export const routes: RouteRecordRaw[] = [
 
 // 仅开发环境注册演示。业务接入时，在 routes 中添加同样的父子结构即可。
 if (import.meta.env.DEV) {
+  const [studio] = Object.values(
+    import.meta.glob<Component>('../../tools/layout-studio/StudioApp.vue', { import: 'default' }),
+  )
+  if (studio)
+    routes.push({
+      path: '/layout-studio',
+      name: 'layout-studio',
+      component: studio,
+      meta: { title: '布局工作台' },
+    })
   routes.push({
     path: '/layout-demo',
     component: () => import('@/views/layout-demo/DemoLayout.vue'),
