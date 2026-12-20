@@ -6,6 +6,7 @@ void test('class merge', () => {
   assert.equal(cn('text-body text-secondary', 'text-primary'), 'text-body text-primary')
 })
 import './theme'
+import './themeEditor'
 import './firstPaint'
 import './rules'
 import './storage'
