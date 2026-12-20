@@ -2,6 +2,8 @@
 import { onClickOutside, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
 
+import MenuIcon from './MenuIcon.vue'
+
 import type { Tab } from './useTabs'
 const props = defineProps<{ tabs: Tab[]; active: string }>()
 const emit = defineEmits<{
@@ -116,7 +118,10 @@ watch(
                   name="icon"
                   :item="tab"
                 >
-                  {{ tab.icon }}
+                  <MenuIcon
+                    v-if="tab.icon"
+                    :name="tab.icon"
+                  />
                 </slot>
               </span>
               {{ tab.title }}

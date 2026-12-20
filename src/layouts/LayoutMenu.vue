@@ -4,6 +4,7 @@ import { computed, inject, nextTick, type Ref, ref, watch } from 'vue'
 
 import { lengthCss, mergeLayoutConfig } from './config'
 import LayoutBackground from './LayoutBackground.vue'
+import MenuIcon from './MenuIcon.vue'
 import { hasMenuImage, trail } from './navigation'
 
 import type { ItemStyle, LayoutConfig, LayoutMenuItem } from './types'
@@ -174,7 +175,11 @@ const rows = computed(() => props.menus.map(appearance))
             name="icon"
             :item="m"
           >
-            <span v-if="m.icon || collapsed">{{ m.icon || m.title.slice(0, 1) }}</span>
+            <MenuIcon
+              v-if="m.icon"
+              :name="m.icon"
+            />
+            <span v-else-if="collapsed">{{ m.title.slice(0, 1) }}</span>
           </slot>
         </span>
         <span

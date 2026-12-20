@@ -7,6 +7,7 @@ import LayoutBackground from './LayoutBackground.vue'
 import LayoutBrand from './LayoutBrand.vue'
 import LayoutMenu from './LayoutMenu.vue'
 import LayoutNavigation from './LayoutNavigation.vue'
+import MenuIcon from './MenuIcon.vue'
 import { resolveLayout } from './modes'
 import { trail } from './navigation'
 
@@ -246,7 +247,10 @@ function chooseTop(key: string) {
                     name="icon"
                     :item="m"
                   >
-                    {{ m.icon }}
+                    <MenuIcon
+                      v-if="m.icon"
+                      :name="m.icon"
+                    />
                   </slot>
                   {{ m.title }}
                 </span>

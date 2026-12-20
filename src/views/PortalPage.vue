@@ -13,12 +13,20 @@ const links = [
   },
 ]
 if (import.meta.env.DEV) {
-  links.push({
-    path: '/layout',
-    title: '布局实验室',
-    description: '体验菜单和标签页，打开偏好设置实时调整布局。',
-    art: 'studio',
-  })
+  links.push(
+    {
+      path: '/layout',
+      title: '布局实验室',
+      description: '体验菜单和标签页，打开偏好设置实时调整布局。',
+      art: 'studio',
+    },
+    {
+      path: '/icons',
+      title: '离线图标',
+      description: '搜索本地图标，预览样式并复制菜单图标名称。',
+      art: 'icons',
+    },
+  )
 }
 </script>
 <template>
@@ -58,6 +66,16 @@ if (import.meta.env.DEV) {
                 v-for="n in 5"
                 :key="n"
                 :style="{ '--n': n }"
+              />
+            </div>
+            <div
+              v-else-if="link.art === 'icons'"
+              class="tiles"
+            >
+              <BaseIcon
+                v-for="name in ['layers', 'light', 'system', 'open'] as const"
+                :key="name"
+                :name="name"
               />
             </div>
             <div
@@ -183,6 +201,24 @@ p {
 }
 .palette {
   background: #eee9ff;
+}
+.icons {
+  background: #def6f2;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 54px);
+  gap: 8px;
+  transform: rotate(-8deg);
+}
+.tiles svg {
+  width: 54px;
+  height: 54px;
+  padding: 12px;
+  background: white;
+  color: #0b8880;
+  border-radius: 12px;
+  box-shadow: 0 5px 14px #1359521f;
 }
 .swatches {
   height: 104px;

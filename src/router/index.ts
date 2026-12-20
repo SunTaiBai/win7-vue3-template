@@ -15,6 +15,11 @@ if (import.meta.env.DEV) {
       ? value.replace(/^\/layout-demo/, '/layout')
       : '/layout'
   routes.push(
+    {
+      path: '/icons',
+      component: () => import('@/views/icons/IconGallery.vue'),
+      meta: { title: '离线图标' },
+    },
     { path: '/layout-demo/:rest(.*)*', redirect: (to) => legacyPath(to.path) },
     { path: '/layout-studio', redirect: (to) => ({ path: legacyPath(to.query.page), query: {} }) },
   )
@@ -26,32 +31,32 @@ if (import.meta.env.DEV) {
       {
         path: 'overview',
         component: () => import('@/views/layout-demo/OverviewPage.vue'),
-        meta: { title: '运行概览', icon: 'layers', affix: true },
+        meta: { title: '运行概览', icon: 'ion:layers-outline', affix: true },
       },
       {
         path: 'devices',
-        meta: { title: '设备管理', icon: 'system' },
+        meta: { title: '设备管理', icon: 'ion:desktop-outline' },
         redirect: '/layout/devices/list',
         children: [
           {
             path: 'list',
             component: () => import('@/views/layout-demo/DevicePage.vue'),
-            meta: { title: '设备列表' },
+            meta: { title: '设备列表', icon: 'ion:list-outline' },
           },
           {
             path: 'maintenance',
             component: () => import('@/views/layout-demo/DevicePage.vue'),
             props: { maintenance: true },
-            meta: { title: '检修记录' },
+            meta: { title: '检修记录', icon: 'ion:construct-outline' },
           },
         ],
       },
       {
         path: 'guide',
         component: () => import('@/views/layout-demo/GuidePage.vue'),
-        meta: { title: '接入说明', icon: 'light' },
+        meta: { title: '接入说明', icon: 'ion:sunny-outline' },
       },
-      { path: 'home', redirect: '/', meta: { title: '返回首页', icon: 'open' } },
+      { path: 'home', redirect: '/', meta: { title: '返回首页', icon: 'ion:open-outline' } },
     ],
   })
 }
