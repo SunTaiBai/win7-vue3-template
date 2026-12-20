@@ -111,6 +111,9 @@ void test('工业模式的图片轮廓、负间距和可见区域', () => {
 })
 void test('工业标题和菜单使用本地切片，保留自定义背景和清空操作', () => {
   const config = resolveLayout({ mode: 'industrial' })
+  assert.equal(layersAt(config, 'header')[0]?.image, 'industrial/nav-steel.png')
+  const custom = resolveLayout({ mode: 'industrial', header: { background: { color: '#112233' } } })
+  assert.deepEqual(layersAt(custom, 'header'), [{ color: '#112233' }])
   assert.equal(layersAt(config, 'brand')[0]?.image, 'industrial/title.png')
   assert.equal(layersAt(config, 'menu.item.hover')[0]?.image, 'industrial/menu.png')
   assert.equal(layersAt(config, 'menu.item.active')[0]?.image, 'industrial/active.png')

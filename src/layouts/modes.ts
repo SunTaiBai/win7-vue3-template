@@ -4,7 +4,7 @@ import type { LayoutConfig, LayoutMode } from './types'
 export const industrial = {
   mode: 'industrial',
   content: { padding: 16 },
-  header: { height: 84, background: { color: '#0a2042' } },
+  header: { height: 84, background: [{ image: 'industrial/nav-steel.png' }] },
   brand: {
     title: '智能综合管理系统',
     position: 'center',
