@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { lengthCss } from './config'
+
+import type { Background, Layer } from './types'
+const props = defineProps<{ background?: Background; mirror?: boolean }>()
+function style(layer: Layer) {
+  const scale = layer.scale ?? 1
+  return {
+    backgroundColor: layer.color,
+    backgroundImage: layer.image ? `url(${JSON.stringify(layer.image)})` : undefined,
+    backgroundSize: layer.size ?? '100% 100%',
+    backgroundPosition: layer.position ?? 'center',
+    backgroundRepeat: layer.repeat ?? 'no-repeat',
+    width: lengthCss(layer.width) ?? '100%',
+    height: lengthCss(layer.height) ?? '100%',
+    opacity: layer.opacity,
+    transform: `translate(-50%,-50%) translate(${lengthCss(layer.offsetX) ?? '0'},${lengthCss(layer.offsetY) ?? '0'}) rotate(${layer.rotate ?? 0}deg) scale(${Boolean(layer.flipX) !== Boolean(props.mirror) ? -scale : scale},${layer.flipY ? -scale : scale})`,
+  }
+}
+</script>
+<template>
+  <span
+    v-for="(layer, index) in Array.isArray(background)
+      ? background
+      : background
+        ? [background]
+        : []"
+    :key="index"
+    aria-hidden="true"
+    class="jsj-layer"
+    :style="style(layer)"
+  />
+</template>
+<style scoped>
+.jsj-layer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+</style>
