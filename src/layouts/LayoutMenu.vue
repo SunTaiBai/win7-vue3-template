@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside, useEventListener } from '@vueuse/core'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, type Ref, ref, watch } from 'vue'
 
 import { lengthCss, mergeLayoutConfig } from './config'
 import LayoutBackground from './LayoutBackground.vue'
@@ -17,6 +17,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [key: string] }>()
 defineSlots<{ icon?: (props: { item: LayoutMenuItem }) => unknown }>()
+const industrial = inject<Ref<boolean> | undefined>('jsj-layout-images', undefined)
 const root = ref<HTMLElement>(),
   popup = ref<HTMLElement>(),
   trigger = ref<HTMLElement>()
@@ -89,10 +90,17 @@ function appearance(m: LayoutMenuItem) {
         ? item.hover
         : undefined
   const shape = item.shape ?? 'rounded'
+  const background = state?.background ?? item.background
+  // 菱形等透明素材由图片决定轮廓。独立添加的纯色图层仍按原顺序保留。
+  const imageMenu =
+    props.horizontal &&
+    industrial?.value &&
+    (Array.isArray(background) ? background.some((layer) => layer.image) : !!background?.image)
   return {
     m,
     active,
-    background: state?.background ?? item.background,
+    background,
+    imageMenu,
     style: {
       width: props.horizontal ? lengthCss(item.width) : '100%',
       height: lengthCss(item.height ?? 40),
@@ -118,7 +126,7 @@ const rows = computed(() => props.menus.map(appearance))
     @keydown.esc="escape"
   >
     <div
-      v-for="{ m, active, background, style } in rows"
+      v-for="{ m, active, background, style, imageMenu } in rows"
       :key="m.key"
     >
       <button
@@ -126,7 +134,7 @@ const rows = computed(() => props.menus.map(appearance))
         :disabled="m.disabled"
         :style="style"
         :title="m.title"
-        :class="{ 'jsj-current': active, 'jsj-mini': collapsed }"
+        :class="{ 'jsj-current': active, 'jsj-mini': collapsed, 'jsj-image-menu': imageMenu }"
         :aria-expanded="m.children?.length ? opened.includes(m.key) : undefined"
         :aria-current="m.key === activeKey ? 'page' : undefined"
         @mouseenter="hover = m.key"
@@ -138,6 +146,7 @@ const rows = computed(() => props.menus.map(appearance))
         <LayoutBackground
           :background="background"
           :mirror="mirror"
+          :transparent-image="imageMenu"
         />
         <slot
           name="icon"
@@ -238,6 +247,10 @@ button:hover {
 button.jsj-current {
   background: rgb(var(--color-primary, 59 110 245) / 0.11);
   color: rgb(var(--color-primary, 59 110 245));
+}
+button.jsj-image-menu {
+  background: transparent;
+  transition: none;
 }
 button:disabled {
   opacity: 0.5;

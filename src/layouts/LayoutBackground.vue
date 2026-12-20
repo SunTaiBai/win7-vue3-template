@@ -4,12 +4,16 @@ import { inject, type Ref } from 'vue'
 import { lengthCss } from './config'
 
 import type { Background, Layer } from './types'
-const props = defineProps<{ background?: Background; mirror?: boolean }>()
+const props = defineProps<{
+  background?: Background
+  mirror?: boolean
+  transparentImage?: boolean
+}>()
 const images = inject<Ref<boolean> | undefined>('jsj-layout-images', undefined)
 function style(layer: Layer) {
   const scale = layer.scale ?? 1
   return {
-    backgroundColor: layer.color,
+    backgroundColor: props.transparentImage && layer.image ? undefined : layer.color,
     backgroundImage:
       images?.value !== false && layer.image ? `url(${JSON.stringify(layer.image)})` : undefined,
     backgroundSize: layer.size ?? '100% 100%',
