@@ -2,14 +2,68 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { mergeLayoutConfig } from '@/layouts/config'
+import { resolveLayout } from '@/layouts/modes'
 import { splitMenus, trail } from '@/layouts/navigation'
+import { access, displayConfig } from '@/layouts/preferences/access'
+import { layersAt, sidePaths, statePaths, updateLayer } from '@/layouts/preferences/background'
+import { readImport, readValue, updateValue } from '@/layouts/preferences/editor'
 import { routeMenus } from '@/layouts/routes'
 
-import { presetConfig, readImport, readValue, updateValue } from './editor'
+import type { Draft } from '@/layouts/preferences/access'
+
+void test('切换布局时保留独立的工业背景并强制混合模式标题居左', () => {
+  const draft: Draft = {
+    mode: 'industrial',
+    configs: { industrial: { brand: { background: { image: '/title.png' } } } },
+  }
+  assert.equal(readValue(displayConfig({}, draft, true), 'brand.background.image'), '/title.png')
+  assert.equal(displayConfig({}, { ...draft, mode: 'sidebar' }, true).brand?.background, undefined)
+  assert.equal(
+    resolveLayout({ mode: 'mixed', brand: { position: 'start' } }).brand?.position,
+    'sidebar',
+  )
+  assert.equal(resolveLayout({ mode: 'screen' }).header?.enabled, false)
+})
+void test('白名单仅恢复允许的字段，禁止的模式、背景和工具不能从旧存储恢复', () => {
+  const draft: Draft = {
+    mode: 'industrial',
+    configs: {
+      sidebar: {
+        brand: { title: '用户标题', logo: '旧图标', background: { image: '/old' } },
+        sidebar: { width: 360 },
+      },
+    },
+  }
+  const config = displayConfig({ brand: { logo: '项目图标' } }, draft, {
+    allow: ['mode', 'brand.title'],
+    modes: ['sidebar', 'mixed'],
+  })
+  assert.deepEqual(config.brand, { title: '用户标题', logo: '项目图标' })
+  assert.equal(config.sidebar?.width, 224)
+  assert.equal(config.mode, 'sidebar')
+  assert.equal(access({ allow: ['brand'] }).can('brand.background'), false)
+  assert.equal(access({ allow: ['theme'] }).can('advanced'), false)
+  assert.equal(access({ allow: [] }).enabled, false)
+  assert.equal(access(false).enabled, false)
+  assert.equal(access().enabled, false)
+})
+void test('背景联动只改指定属性，解除联动后可独立编辑', () => {
+  const original = {
+    menu: { item: { background: { image: 'a' }, hover: { background: { image: 'b' } } } },
+  }
+  const linked = updateLayer(original, statePaths, 0, 'offsetX', 8)
+  for (const path of statePaths) assert.equal(layersAt(linked, path)[0]?.offsetX, 8)
+  assert.equal(layersAt(linked, 'menu.item.hover')[0]?.image, 'b')
+  const alone = updateLayer(linked, ['menu.item.active'], 0, 'offsetX', 4)
+  assert.equal(layersAt(alone, 'menu.item.hover')[0]?.offsetX, 8)
+  assert.equal(layersAt(alone, 'menu.item.active')[0]?.offsetX, 4)
+  const groups = updateLayer({}, sidePaths, 0, 'scale', 1.5)
+  for (const path of sidePaths) assert.equal(layersAt(groups, path)[0]?.scale, 1.5)
+})
 
 void test('编辑背景图层时保留撤销快照及预设原值', () => {
   const preset = { brand: { background: [{ offsetX: 3 }, { offsetX: 5 }] } }
-  const original = presetConfig(preset, { brand: { title: '园区' } })
+  const original = mergeLayoutConfig(preset, { brand: { title: '园区' } })
   const next = updateValue(original, 'brand.background.1.offsetX', -12)
   assert.equal(readValue(next, 'brand.background.1.offsetX'), -12)
   assert.equal(readValue(original, 'brand.background.1.offsetX'), 5)

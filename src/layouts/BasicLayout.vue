@@ -1,25 +1,63 @@
 <script setup lang="ts">
-import { computed, inject, unref } from 'vue'
+import { computed, defineAsyncComponent, inject, ref, unref, watch } from 'vue'
 import { RouterView, useRoute, useRouter, viewDepthKey } from 'vue-router'
 
 import Layout from './Layout.vue'
 import LayoutTabs from './LayoutTabs.vue'
+import SettingsTrigger from './preferences/SettingsTrigger.vue'
+import { usePreferences } from './preferences/usePreferences'
 import { routeMenus } from './routes'
 import { useTabs } from './useTabs'
 
+import type { Preferences } from './preferences/access'
 import type { LayoutConfig, LayoutMenuItem } from './types'
 const props = defineProps<{
   config?: LayoutConfig
   menus?: LayoutMenuItem[]
+  preferences?: Preferences
   /** 临时隐藏标签栏时继续跟踪标签与页面缓存。 */
   trackHiddenTabs?: boolean
 }>()
 const router = useRouter(),
   route = useRoute()
 const depth = inject(viewDepthKey, 1)
+const root = ref<InstanceType<typeof Layout>>()
+const SettingsDrawer = defineAsyncComponent(() => import('./preferences/SettingsDrawer.vue'))
+const { draft, config, policy, saved, update } = usePreferences(
+  () => props.config,
+  () => props.preferences,
+)
+const visible = ref(false)
+const loaded = ref(false)
+const enabled = computed(() => policy.value.enabled)
+const floating = computed(
+  () => config.value.mode !== 'sidebar' || config.value.header?.enabled === false,
+)
+function toggle() {
+  loaded.value = true
+  visible.value = !visible.value
+}
+watch(
+  enabled,
+  (value, _, cleanup) => {
+    if (!value) {
+      visible.value = false
+      return
+    }
+    function shortcut(event: KeyboardEvent) {
+      if (event.altKey && event.code === 'Comma' && !event.repeat) {
+        event.preventDefault()
+        toggle()
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    cleanup(() => window.removeEventListener('keydown', shortcut))
+  },
+  { immediate: true },
+)
 const { tabs, recent, close, others } = useTabs(
-  () => props.trackHiddenTabs || props.config?.tabbar?.enabled !== false,
-  () => props.config?.content?.maxCache ?? 10,
+  () => props.trackHiddenTabs || enabled.value || config.value.tabbar?.enabled !== false,
+  () => config.value.content?.maxCache ?? 10,
 )
 const openTabs = computed(() => [...tabs.value].sort((a, b) => Number(b.fixed) - Number(a.fixed)))
 const version = computed(() => tabs.value.find((t) => t.key === route.fullPath)?.version)
@@ -36,18 +74,27 @@ function select(key: string) {
 </script>
 <template>
   <Layout
+    ref="root"
     :config="config"
     :menus="menus"
     :active-key="active"
     @select="select"
   >
     <template
-      v-for="(_, name) in $slots"
+      v-for="name in Object.keys($slots).filter((n) => n !== 'toolbar' && n !== 'tabs')"
       #[name]="scope"
     >
       <slot
         :name="name"
         v-bind="scope ?? {}"
+      />
+    </template>
+    <template #toolbar>
+      <slot name="toolbar" />
+      <SettingsTrigger
+        v-if="enabled && !floating"
+        :opened="visible"
+        @click="toggle"
       />
     </template>
     <template #tabs>
@@ -79,5 +126,27 @@ function select(key: string) {
         :key="route.fullPath + ':' + version"
       />
     </RouterView>
+    <template
+      v-if="config.footer?.enabled && !$slots.footer"
+      #footer
+    >
+      <div style="text-align: center; padding: 10px">{{ config.brand?.title }}</div>
+    </template>
   </Layout>
+  <SettingsTrigger
+    v-if="enabled && floating"
+    floating
+    :opened="visible"
+    @click="toggle"
+  />
+  <SettingsDrawer
+    v-if="enabled && loaded"
+    v-model:show="visible"
+    :config="config"
+    :draft="draft"
+    :policy="policy"
+    :target="root?.$el"
+    :saved="saved"
+    @update="update"
+  />
 </template>

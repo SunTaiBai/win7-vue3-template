@@ -1,0 +1,210 @@
+import type { LayoutMode } from '../types'
+export interface Field {
+  key: string
+  label: string
+  help: string
+  kind: 'switch' | 'number' | 'length' | 'text' | 'color' | 'select'
+  min?: number
+  max?: number
+  step?: number
+  fallback?: string | number | boolean
+  choices?: Record<string, string>
+}
+const toggle = (key: string, label: string, help: string, fallback = true): Field => ({
+  key,
+  label,
+  help,
+  kind: 'switch',
+  fallback,
+})
+const number = (
+  key: string,
+  label: string,
+  help: string,
+  min = -4096,
+  max = 4096,
+  fallback = 0,
+  step = 1,
+): Field => ({ key, label, help, kind: 'number', min, max, step, fallback })
+const length = (key: string, label: string, help: string, fallback?: string | number): Field => ({
+  key,
+  label,
+  help,
+  kind: 'length',
+  fallback,
+})
+const text = (key: string, label: string, help: string): Field => ({
+  key,
+  label,
+  help,
+  kind: 'text',
+})
+const color = (key: string, label: string, help: string): Field => ({
+  key,
+  label,
+  help,
+  kind: 'color',
+})
+const select = (
+  key: string,
+  label: string,
+  help: string,
+  choices: Record<string, string>,
+  fallback?: string,
+): Field => ({ key, label, help, kind: 'select', choices, fallback })
+export const modeNames: Record<LayoutMode, string> = {
+  sidebar: '侧边导航',
+  horizontal: '顶部导航',
+  mixed: '混合导航',
+  industrial: '工业布局',
+  screen: '全屏内容',
+}
+export const modeHints: Record<LayoutMode, string> = {
+  sidebar: '在左侧展开多级菜单，顶部显示当前路径。',
+  horizontal: '将全部导航放在顶部，留出更宽的内容区。',
+  mixed: '顶部切换一级菜单，左侧显示系统标题和下级菜单。',
+  industrial: '以标题为中心排列两组菜单，支持装饰图层和状态联动。',
+  screen: '隐藏导航和标签栏，仅展示内容。通过右侧齿轮返回其他模式。',
+}
+export const visibility = [
+  toggle('header.enabled', '顶部栏', '显示页面上方的导航区域。隐藏后设置按钮移至右侧。'),
+  toggle('sidebar.enabled', '侧边栏', '显示左侧菜单，窄屏下使用抽屉。'),
+  toggle('sidebar.collapsed', '默认折叠', '进入页面时仅显示菜单图标。', false),
+  toggle('breadcrumb.enabled', '面包屑', '在顶部展示从父菜单到当前页的路径。'),
+  toggle('tabbar.enabled', '标签栏', '显示最近访问的页面，隐藏时仍保留已打开的标签。'),
+  toggle('footer.enabled', '页脚', '在内容底部显示页脚插槽或系统名称。', false),
+  toggle(
+    'content.keepAlive',
+    '页面缓存',
+    '保留最近访问页面的表单和筛选条件，关闭或刷新标签后释放。',
+    false,
+  ),
+]
+export const dimensions = [
+  number('header.height', '顶部高度', '顶部导航区域的像素高度。', 40, 180, 50),
+  number('sidebar.width', '侧栏宽度', '侧栏展开时的像素宽度。', 144, 480, 224),
+  number('sidebar.collapsedWidth', '折叠宽度', '侧栏收起时保留的像素宽度。', 44, 120, 64),
+  number('tabbar.height', '标签高度', '标签栏占用的像素高度。', 30, 80, 38),
+  number('content.padding', '内容边距', '页面与布局边界之间的留白，单位为像素。', 0, 96, 16),
+  number('content.maxCache', '缓存上限', '超出数量后释放最早访问的页面缓存。', 1, 100, 10),
+]
+export const navigation = [
+  number('navigation.gap', '菜单间距', '相邻顶部菜单之间的像素间距。', 0, 100, 6),
+  toggle(
+    'navigation.mirrorBackground',
+    '左右镜像',
+    '翻转右侧菜单装饰和斜边，保留文字方向。',
+    false,
+  ),
+  select(
+    'navigation.extraSide',
+    '奇数多一项',
+    '自动分组时，把多出的一项放到哪一侧。',
+    { left: '左侧', right: '右侧' },
+    'left',
+  ),
+  number('navigation.split', '左侧数量', '指定标题前的菜单数量，清空恢复自动平分。', 0, 100),
+]
+export const menu = [
+  select(
+    'menu.item.shape',
+    '菜单形状',
+    '更改菜单按钮的轮廓。',
+    {
+      rounded: '圆角',
+      rectangle: '矩形',
+      parallelogram: '平行四边形',
+      trapezoid: '梯形',
+      custom: '自定义',
+    },
+    'rounded',
+  ),
+  text(
+    'menu.item.clipPath',
+    '自定义裁剪',
+    '填写 CSS clip-path，例如 polygon(0 0,100% 0,90% 100%,0 100%)。',
+  ),
+  length('menu.item.width', '菜单宽度', '顶部菜单的单项宽度，清空后随内容变化。'),
+  number('menu.item.height', '菜单高度', '每个菜单按钮的像素高度。', 24, 160, 40),
+  color('menu.item.color', '文字颜色', '默认菜单文字颜色，清空后跟随主题。'),
+]
+export const group = (side: 'left' | 'right') => [
+  select(
+    `navigation.${side}.align`,
+    '菜单排列',
+    '调整这组菜单在可用空间内的分布。',
+    { inner: '靠近标题', outer: '靠近两端', center: '居中', even: '均匀分布' },
+    'inner',
+  ),
+  length(`navigation.${side}.offsetX`, '水平偏移', '正值向右，负值向左。', 0),
+  length(`navigation.${side}.offsetY`, '垂直偏移', '正值向下，负值向上。', 0),
+]
+export const brand = [
+  toggle('brand.enabled', '显示标题', '控制标题、标志和标题装饰的显示。'),
+  text('brand.title', '系统名称', '显示在系统标志旁的文字。'),
+  select(
+    'brand.position',
+    '标题位置',
+    '居中时自动拆分菜单，也可指定标题前的菜单数量。',
+    { start: '左侧', center: '居中', end: '右侧', index: '指定序号' },
+    'start',
+  ),
+  length('brand.width', '标题宽度', '控制标题占用的导航空间。'),
+  number('brand.height', '标题高度', '单独设置标题高度，清空后与顶部栏一致。', 1, 300),
+  number('brand.text.fontSize', '标题字号', '标题文字大小，单位为像素。', 10, 96, 18),
+  number('brand.text.fontWeight', '字重', '数值越大字形越粗。', 100, 900, 600, 100),
+  number('brand.text.letterSpacing', '字间距', '标题相邻字符的像素间距。', -5, 40),
+  color('brand.text.color', '文字颜色', '标题颜色，清空后跟随主题。'),
+  length('brand.text.offsetX', '文字横移', '仅水平移动文字，不移动标题背景。', 0),
+  length('brand.text.offsetY', '文字纵移', '仅垂直移动文字，不移动标题背景。', 0),
+  text('brand.logo', '标志地址', '输入图片 URL 或使用下方按钮上传标志。'),
+]
+export const regions: Record<string, string> = {
+  布局: '',
+  顶部导航: 'header',
+  系统标题: 'brand',
+  左侧菜单组: 'navigation.left',
+  右侧菜单组: 'navigation.right',
+  菜单项: 'menu.item',
+  标签页: 'tabbar',
+  内容区域: 'content',
+  页脚: 'footer',
+}
+export const layerFields = [
+  text('image', '图片地址', '使用当前项目可以访问的图片地址。'),
+  color('color', '背景颜色', '设置图片下方的底色，清空后透明。'),
+  select(
+    'size',
+    '填充方式',
+    '拉伸填满区域，等比覆盖可能裁切，完整显示保留比例。',
+    { '100% 100%': '拉伸填满', cover: '等比覆盖', contain: '完整显示', auto: '原始大小' },
+    '100% 100%',
+  ),
+  select(
+    'position',
+    '对齐位置',
+    '决定图片在背景层中的对齐基准。',
+    { center: '居中', top: '顶部', bottom: '底部', left: '左侧', right: '右侧' },
+    'center',
+  ),
+  select(
+    'repeat',
+    '平铺方式',
+    '图片小于背景区域时是否重复。',
+    { 'no-repeat': '不平铺', repeat: '平铺', 'repeat-x': '水平平铺', 'repeat-y': '垂直平铺' },
+    'no-repeat',
+  ),
+  length('width', '图层宽度', '相对所属区域的宽度，支持像素或百分比。', '100%'),
+  length('height', '图层高度', '相对所属区域的高度，支持像素或百分比。', '100%'),
+  length('offsetX', '水平偏移', '正值向右，负值向左。', 0),
+  length('offsetY', '垂直偏移', '正值向下，负值向上。', 0),
+  number('opacity', '透明度', '0 为透明，1 为完全不透明。', 0, 1, 1, 0.05),
+  number('scale', '缩放', '以图层中心为基准缩放，1 为原始大小。', 0, 10, 1, 0.05),
+  number('rotate', '旋转角度', '正值顺时针，负值逆时针，单位为度。', -360, 360),
+  toggle('flipX', '水平翻转', '沿竖直中线镜像此图层。', false),
+  toggle('flipY', '垂直翻转', '沿水平中线镜像此图层。', false),
+]
+export const statusFields = [
+  color('color', '状态文字', '单独设置当前状态下的菜单文字颜色。'),
+  number('opacity', '整体透明度', '同时调整菜单文字和底图的不透明度。', 0, 1, 1, 0.05),
+]

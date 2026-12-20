@@ -1,0 +1,445 @@
+<script setup lang="ts">
+import { useWindowSize } from '@vueuse/core'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+
+import { NButton, NDrawer, NModal, NTooltip } from 'naive-ui'
+
+import HelpTip from '@/components/HelpTip.vue'
+
+import { readValue } from './editor'
+import { brand, dimensions, group, menu, navigation, visibility } from './fields'
+import LayoutModes from './LayoutModes.vue'
+import SettingField from './SettingField.vue'
+import { useEditor } from './useEditor'
+import { usePicker } from './usePicker'
+
+import type { LayoutConfig } from '../types'
+import type { access, Draft } from './access'
+import type { Field } from './fields'
+const props = defineProps<{
+  target?: HTMLElement
+  policy: ReturnType<typeof access>
+  config: LayoutConfig
+  draft: Draft
+  saved: boolean
+}>()
+const emit = defineEmits<{ update: [value: Draft | null] }>()
+const show = defineModel<boolean>('show', { required: true })
+const ThemePanel = defineAsyncComponent(() => import('@/components/ThemePanel.vue'))
+const BackgroundPanel = defineAsyncComponent(() => import('./BackgroundPanel.vue'))
+const SizePreview = defineAsyncComponent(() => import('./SizePreview.vue'))
+const { width } = useWindowSize()
+const fileInput = ref<HTMLInputElement>()
+const drawerWidth = ref(400),
+  theme = ref(false),
+  preview = ref(false)
+const tab = ref('布局'),
+  region = ref('顶部导航'),
+  side = ref<'left' | 'right'>('left')
+const body = ref<HTMLElement>()
+const {
+  mode,
+  can,
+  past,
+  future,
+  notice,
+  history,
+  reset,
+  clear,
+  changeMode,
+  replace,
+  change,
+  upload,
+  copy,
+  download,
+  code,
+} = useEditor(
+  props,
+  (d) => emit('update', d),
+  () => (tab.value = '高级'),
+)
+const industrial = computed(() => mode.value === 'industrial')
+const get = (key: string) => readValue(props.config, key)
+function visible(field: Field) {
+  const key = field.key
+  if (!can(key)) return false
+  if (mode.value === 'screen') return key.startsWith('content.')
+  if (key.startsWith('sidebar.')) return ['sidebar', 'mixed'].includes(mode.value)
+  if (key === 'breadcrumb.enabled') return mode.value === 'sidebar'
+  if (key === 'content.maxCache') return !!props.config.content?.keepAlive
+  if (key === 'menu.item.clipPath') return get('menu.item.shape') === 'custom'
+  if (key === 'menu.item.width' || key === 'brand.position' || key.startsWith('navigation.'))
+    return industrial.value || mode.value === 'horizontal'
+  return true
+}
+const showModes = computed(() => can('mode') && props.policy.list.length > 0)
+const showBackground = computed(() => industrial.value && can('background'))
+const positionField: Field = {
+  key: 'brand.position',
+  label: '菜单序号',
+  kind: 'number',
+  min: 0,
+  help: '标题放在第几个菜单后，0 表示放在最前面。',
+}
+const sides = computed(() => (['left', 'right'] as const).filter((s) => group(s).some(visible)))
+const groups = computed(() => {
+  const layout = [
+    { title: '显示区域', fields: visibility },
+    { title: '尺寸与间距', fields: dimensions },
+  ]
+  const nav = [
+    { title: '分组与排列', fields: navigation },
+    { title: '菜单样式', fields: menu },
+    {
+      title: '菜单组定位',
+      fields: group(sides.value[0] && sides.value.length === 1 ? sides.value[0] : side.value),
+    },
+  ]
+  const title = [
+    {
+      title: '系统标识',
+      fields: brand.flatMap((f) =>
+        f.key === 'brand.position' && typeof get(f.key) === 'number' ? [f, positionField] : [f],
+      ),
+    },
+  ]
+  return Object.fromEntries(
+    Object.entries({ 布局: layout, 导航: nav, 标题: title }).map(([name, items]) => [
+      name,
+      items.map((g) => ({ ...g, fields: g.fields.filter(visible) })).filter((g) => g.fields.length),
+    ]),
+  )
+})
+const tabs = computed(() =>
+  ['布局', '导航', '标题', '背景', '高级'].filter(
+    (name) =>
+      groups.value[name]?.length ||
+      (name === '布局' && showModes.value) ||
+      (name === '背景' && showBackground.value) ||
+      (name === '高级' && props.policy.full),
+  ),
+)
+watch(
+  tabs,
+  (names) => {
+    if (!names.includes(tab.value)) tab.value = names[0] ?? ''
+  },
+  { immediate: true },
+)
+watch(tab, () => body.value?.scrollTo(0, 0))
+function background(name: string) {
+  region.value = name
+  tab.value = '背景'
+}
+const { picking, finish } = usePicker(
+  () => props.target,
+  (area) => {
+    if (area) {
+      if (area === '系统标题') tab.value = '标题'
+      else if (area === '菜单项') tab.value = '导航'
+      else if (showBackground.value && area !== '侧边栏') background(area)
+      else tab.value = '布局'
+    }
+    show.value = true
+  },
+)
+function pick() {
+  show.value = false
+  picking.value = true
+}
+watch(show, (v) => {
+  if (v && picking.value) finish()
+})
+</script>
+<template>
+  <NDrawer
+    v-model:show="show"
+    placement="right"
+    :width="Math.min(width, drawerWidth)"
+    :min-width="Math.min(width, 340)"
+    :max-width="Math.min(width, 720)"
+    :show-mask="false"
+    :trap-focus="false"
+    :block-scroll="false"
+    :mask-closable="false"
+    resizable
+    @update:width="drawerWidth = $event"
+  >
+    <div class="prefs">
+      <header>
+        <h2>偏好设置</h2>
+        <NTooltip v-if="can('theme')">
+          <template #trigger>
+            <button
+              class="icon"
+              aria-label="主题设置"
+              @click="theme = true"
+            >
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+                stroke-width="1.7"
+              >
+                <path
+                  d="M12 22a10 10 0 1 1 10-10c0 2-1.8 3-3.5 3H16a2 2 0 0 0-1.7 3.1A2.5 2.5 0 0 1 12 22Z"
+                />
+                <g fill="currentColor">
+                  <circle
+                    cx="7"
+                    cy="12"
+                    r="1"
+                  />
+                  <circle
+                    cx="10"
+                    cy="7"
+                    r="1"
+                  />
+                  <circle
+                    cx="16"
+                    cy="8"
+                    r="1"
+                  />
+                </g>
+              </svg>
+            </button>
+          </template>
+          主题设置
+        </NTooltip>
+        <template v-if="tabs.length">
+          <button
+            class="icon"
+            title="撤销"
+            aria-label="撤销"
+            :disabled="!past.length"
+            @click="history(true)"
+          >
+            ↶
+          </button>
+          <button
+            class="icon"
+            title="重做"
+            aria-label="重做"
+            :disabled="!future.length"
+            @click="history(false)"
+          >
+            ↷
+          </button>
+          <button
+            class="icon"
+            title="重置当前模式"
+            aria-label="重置当前模式"
+            @click="reset"
+          >
+            ⟲
+          </button>
+        </template>
+        <button
+          class="icon"
+          aria-label="关闭偏好设置"
+          @click="show = false"
+        >
+          ×
+        </button>
+      </header>
+      <nav v-if="tabs.length">
+        <button
+          v-for="name in tabs"
+          :key="name"
+          :aria-pressed="tab === name"
+          @click="tab = name"
+        >
+          {{ name }}
+        </button>
+      </nav>
+      <div
+        ref="body"
+        class="scroll"
+      >
+        <NButton
+          v-if="!tabs.length && can('theme')"
+          block
+          @click="theme = true"
+        >
+          打开主题设置
+        </NButton>
+        <NButton
+          v-if="policy.full"
+          block
+          dashed
+          @click="pick"
+        >
+          从页面选取配置区域
+        </NButton>
+        <LayoutModes
+          v-if="tab === '布局' && showModes"
+          :active="mode"
+          :modes="policy.list"
+          @select="changeMode"
+        />
+        <section
+          v-for="g in groups[tab]"
+          :key="g.title"
+        >
+          <h3>{{ g.title }}</h3>
+          <div
+            v-if="g.title === '菜单组定位' && sides.length > 1"
+            class="segments"
+          >
+            <button
+              :aria-pressed="side === 'left'"
+              @click="side = 'left'"
+            >
+              左侧菜单组
+            </button>
+            <button
+              :aria-pressed="side === 'right'"
+              @click="side = 'right'"
+            >
+              右侧菜单组
+            </button>
+          </div>
+          <SettingField
+            v-for="f in g.fields"
+            :key="f.label"
+            :field="f"
+            :value="f.kind === 'select' && typeof get(f.key) === 'number' ? 'index' : get(f.key)"
+            @change="change(f, $event)"
+          />
+        </section>
+        <template v-if="tab === '标题'">
+          <label
+            v-if="can('brand.logo')"
+            class="upload"
+          >
+            <img
+              v-if="config.brand?.logo"
+              :src="config.brand.logo"
+              alt=""
+            />
+            上传标志
+            <input
+              hidden
+              type="file"
+              accept="image/*"
+              @change="upload($event, true)"
+            />
+          </label>
+          <NButton
+            v-if="showBackground"
+            block
+            @click="background('系统标题')"
+          >
+            设置标题背景
+          </NButton>
+        </template>
+        <template v-if="tab === '导航' && showBackground">
+          <NButton
+            block
+            @click="background('菜单项')"
+          >
+            设置菜单背景
+          </NButton>
+        </template>
+        <BackgroundPanel
+          v-if="tab === '背景' && showBackground"
+          v-model:region="region"
+          :config="config"
+          :can="can"
+          @change="replace"
+        />
+        <template v-if="tab === '高级' && policy.full">
+          <h3>
+            预览与存储
+            <HelpTip
+              label="预览与存储"
+              help="使用当前标签页保存的配置模拟其他屏幕尺寸。清除后恢复项目配置。"
+            />
+          </h3>
+          <div class="actions">
+            <NButton
+              v-if="policy.storageKey"
+              :disabled="!saved"
+              @click="preview = true"
+            >
+              分辨率预览
+            </NButton>
+            <NButton @click="clear">恢复项目配置</NButton>
+          </div>
+          <h3>
+            配置代码
+            <HelpTip
+              label="配置代码"
+              help="复制当前模式的配置到项目中。导出的配置不包含偏好设置权限。"
+            />
+          </h3>
+          <textarea
+            readonly
+            aria-label="配置代码"
+            :value="code"
+          />
+          <NButton
+            block
+            @click="download(false)"
+          >
+            保存 JSON
+          </NButton>
+        </template>
+      </div>
+      <footer v-if="policy.full || notice || !saved">
+        <p
+          v-if="!saved || notice || policy.storageKey"
+          aria-live="polite"
+        >
+          {{ !saved ? '无法保存，请导出备份' : notice || '已自动保存在当前标签页' }}
+        </p>
+        <div
+          v-if="policy.full"
+          class="actions"
+        >
+          <NButton @click="fileInput?.click()">导入</NButton>
+          <input
+            ref="fileInput"
+            hidden
+            type="file"
+            accept=".json"
+            @change="upload($event)"
+          />
+          <NButton @click="copy">复制配置</NButton>
+          <NButton
+            type="primary"
+            @click="download(true)"
+          >
+            导出配置
+          </NButton>
+        </div>
+      </footer>
+    </div>
+  </NDrawer>
+  <NModal
+    v-if="can('theme')"
+    v-model:show="theme"
+    preset="card"
+    title="主题设置"
+    style="width: min(440px, 94vw); max-height: 90vh; overflow: auto"
+    :content-style="{ padding: 0 }"
+  >
+    <ThemePanel embedded />
+  </NModal>
+  <SizePreview
+    v-if="preview && policy.full"
+    v-model:show="preview"
+  />
+  <Teleport to="body">
+    <button
+      v-if="picking"
+      class="pick-hint"
+      @click="finish()"
+    >
+      点击要调整的区域 · Esc 取消
+    </button>
+  </Teleport>
+</template>
+<style scoped src="./settings.css"></style>
