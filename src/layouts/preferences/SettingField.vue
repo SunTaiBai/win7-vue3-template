@@ -127,7 +127,15 @@ function changeNumber(value: number | null, suffix = unit.value) {
   gap: 6px;
 }
 .field {
-  min-height: 44px;
+  min-height: 40px;
+  margin: 4px 0;
+  border-radius: 6px;
+  padding: 3px 8px;
+  transition: background-color 150ms;
+}
+.field:hover,
+.field:focus-within {
+  background: rgb(var(--color-foreground) / 0.05);
 }
 .field > span {
   white-space: nowrap;
@@ -138,11 +146,23 @@ function changeNumber(value: number | null, suffix = unit.value) {
   width: 56%;
 }
 .control-box :deep(.n-input-number) {
-  width: 130px;
+  width: 165px;
   min-width: 0;
 }
 .control-box :deep(.n-input-number input) {
   text-align: center;
+}
+.control-box :deep(.n-input-number .n-input) {
+  --n-height: 34px !important;
+  --n-border-radius: 6px !important;
+  background: transparent;
+  box-shadow: 0 1px 2px #0000000d;
+}
+.control-box :deep(.n-switch) {
+  --n-rail-height: 20px !important;
+  --n-rail-width: 36px !important;
+  --n-button-height: 16px !important;
+  --n-button-width: 16px !important;
 }
 .link-icon,
 .unit {

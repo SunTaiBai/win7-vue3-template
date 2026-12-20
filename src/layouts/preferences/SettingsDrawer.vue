@@ -30,7 +30,7 @@ const BackgroundPanel = defineAsyncComponent(() => import('./BackgroundPanel.vue
 const SizePreview = defineAsyncComponent(() => import('./SizePreview.vue'))
 const { width } = useWindowSize()
 const fileInput = ref<HTMLInputElement>()
-const drawerWidth = ref(400),
+const drawerWidth = ref(384),
   theme = ref(false),
   preview = ref(false)
 const tab = ref('布局'),
@@ -167,7 +167,10 @@ watch(show, (v) => {
   >
     <div class="prefs">
       <header>
-        <h2>偏好设置</h2>
+        <div class="pref-heading">
+          <h2>偏好设置</h2>
+          <p>自定义偏好设置，实时预览</p>
+        </div>
         <NTooltip v-if="can('theme')">
           <template #trigger>
             <button
@@ -216,7 +219,7 @@ watch(show, (v) => {
             :disabled="!past.length"
             @click="history(true)"
           >
-            ↶
+            <svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2" /></svg>
           </button>
           <button
             class="icon"
@@ -225,15 +228,16 @@ watch(show, (v) => {
             :disabled="!future.length"
             @click="history(false)"
           >
-            ↷
+            <svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m6-6H10a6 6 0 0 0-6 6v2" /></svg>
           </button>
           <button
             class="icon"
             title="重置当前模式"
+            :class="{ 'is-dirty': draft.configs[mode] }"
             aria-label="重置当前模式"
             @click="reset"
           >
-            ⟲
+            <svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6" /></svg>
           </button>
         </template>
         <button
@@ -241,10 +245,13 @@ watch(show, (v) => {
           aria-label="关闭偏好设置"
           @click="show = false"
         >
-          ×
+          <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" /></svg>
         </button>
       </header>
-      <nav v-if="tabs.length">
+      <nav
+        v-if="tabs.length"
+        :style="{ '--count': tabs.length, '--index': tabs.indexOf(tab) }"
+      >
         <button
           v-for="name in tabs"
           :key="name"
@@ -264,14 +271,6 @@ watch(show, (v) => {
           @click="theme = true"
         >
           打开主题设置
-        </NButton>
-        <NButton
-          v-if="policy.full"
-          block
-          dashed
-          @click="pick"
-        >
-          从页面选取配置区域
         </NButton>
         <LayoutModes
           v-if="tab === '布局' && showModes"
@@ -390,16 +389,40 @@ watch(show, (v) => {
       </div>
       <footer v-if="policy.full || notice || !saved">
         <p
-          v-if="!saved || notice || policy.storageKey"
+          v-if="!saved || notice"
           aria-live="polite"
         >
-          {{ !saved ? '无法保存，请导出备份' : notice || '已自动保存在当前标签页' }}
+          {{ !saved ? '无法保存，请导出备份' : notice }}
         </p>
         <div
           v-if="policy.full"
           class="actions"
         >
-          <NButton @click="fileInput?.click()">导入</NButton>
+          <NButton
+            size="small"
+            quaternary
+            title="从页面选取配置区域"
+            aria-label="从页面选取配置区域"
+            @click="pick"
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.8"
+              fill="none"
+            >
+              <path d="M9 3H3v6m12-6h6v6M3 15v6h6m1-11 11 4-5 2-2 5Z" />
+            </svg>
+          </NButton>
+          <NButton
+            size="small"
+            quaternary
+            @click="fileInput?.click()"
+          >
+            导入
+          </NButton>
           <input
             ref="fileInput"
             hidden
@@ -407,9 +430,15 @@ watch(show, (v) => {
             accept=".json"
             @change="upload($event)"
           />
-          <NButton @click="copy">复制配置</NButton>
+          <NButton
+            size="small"
+            @click="copy"
+          >
+            复制配置
+          </NButton>
           <NButton
             type="primary"
+            size="small"
             @click="download(true)"
           >
             导出配置

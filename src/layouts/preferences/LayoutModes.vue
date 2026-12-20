@@ -43,8 +43,8 @@ defineEmits<{ select: [mode: LayoutMode] }>()
 .modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 12px;
-  margin: 12px 2px 18px;
+  gap: 20px;
+  margin: 12px 2px 22px;
 }
 button {
   display: grid;
@@ -60,16 +60,25 @@ button[aria-pressed='true'] {
 span {
   display: block;
   position: relative;
-  height: 58px;
+  height: 54px;
   border-radius: 6px;
   background: rgb(var(--color-foreground) / 0.08);
   overflow: hidden;
   border: 1px solid rgb(var(--color-default));
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition:
+    outline-color 0.15s,
+    transform 0.2s;
 }
 button:hover span,
 button[aria-pressed='true'] span {
-  outline: 2px solid rgb(var(--color-primary));
-  outline-offset: 2px;
+  outline-color: rgb(var(--color-primary));
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:hover span {
+    transform: translateY(-2px);
+  }
 }
 i {
   position: absolute;
