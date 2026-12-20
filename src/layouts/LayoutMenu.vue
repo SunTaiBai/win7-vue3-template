@@ -291,6 +291,9 @@ button.jsj-image-menu {
   background: transparent;
   transition: none;
 }
+button.jsj-image-menu:not(.jsj-current):enabled:is(:hover, :focus-visible) :deep(.jsj-menu-art) {
+  filter: brightness(1.28);
+}
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

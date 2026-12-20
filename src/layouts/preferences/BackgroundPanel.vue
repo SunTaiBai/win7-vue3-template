@@ -5,6 +5,7 @@ import { NButton, NSelect } from 'naive-ui'
 
 import HelpTip from '@/components/HelpTip.vue'
 
+import { imageUrl } from '../art'
 import { layersAt, sidePaths, statePaths, statusNames, updateLayer } from './background'
 import { readValue, updateValue } from './editor'
 import { layerFields, regions, statusFields } from './fields'
@@ -168,7 +169,7 @@ function file(event: Event) {
   <label class="upload">
     <img
       v-if="current.image"
-      :src="current.image"
+      :src="imageUrl(current.image)"
       alt=""
     />
     选择背景图片

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, type Ref } from 'vue'
 
+import { imageUrl } from './art'
 import { lengthCss } from './config'
 
 import type { Background, Layer } from './types'
@@ -15,7 +16,9 @@ function style(layer: Layer) {
   return {
     backgroundColor: props.transparentImage && layer.image ? undefined : layer.color,
     backgroundImage:
-      images?.value !== false && layer.image ? `url(${JSON.stringify(layer.image)})` : undefined,
+      images?.value !== false && layer.image
+        ? `url(${JSON.stringify(imageUrl(layer.image))})`
+        : undefined,
     backgroundSize: layer.size ?? '100% 100%',
     backgroundPosition: layer.position ?? 'center',
     backgroundRepeat: layer.repeat ?? 'no-repeat',
@@ -36,6 +39,7 @@ function style(layer: Layer) {
     :key="index"
     aria-hidden="true"
     class="jsj-layer"
+    :class="{ 'jsj-menu-art': layer.image === 'industrial/menu.png' }"
     :style="style(layer)"
   />
 </template>

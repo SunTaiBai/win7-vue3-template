@@ -105,8 +105,24 @@ void test('工业模式的图片轮廓、负间距和可见区域', () => {
     '内容区域',
   ])
   assert.deepEqual(visibleRegions({ mode: 'sidebar' }, menus), [])
-  assert.equal(hasMenuImage(c.menu?.item), false)
+  assert.equal(hasMenuImage(c.menu?.item), true)
+  assert.equal(hasMenuImage({ background: { color: '#123' } }), false)
   assert.equal(hasMenuImage({ active: { background: [{ image: 'test.svg' }] } }), true)
+})
+void test('工业标题和菜单使用本地切片，保留自定义背景和清空操作', () => {
+  const config = resolveLayout({ mode: 'industrial' })
+  assert.equal(layersAt(config, 'brand')[0]?.image, 'industrial/title.png')
+  assert.equal(layersAt(config, 'menu.item.hover')[0]?.image, 'industrial/menu.png')
+  assert.equal(layersAt(config, 'menu.item.active')[0]?.image, 'industrial/active.png')
+  assert.equal(config.navigation?.mirrorBackground, true)
+  const changed = resolveLayout({
+    mode: 'industrial',
+    brand: { background: { color: '#012' } },
+    menu: { item: { background: [], active: { background: [] } } },
+  })
+  assert.equal(hasMenuImage(changed.menu?.item), false)
+  assert.deepEqual(changed.brand?.background, { color: '#012' })
+  assert.equal(hasMenuImage(resolveLayout().menu?.item), false)
 })
 void test('左右定位仅同步被修改的属性，水平反向垂直同向', () => {
   const a = positionGroup({}, 'navigation.left.offsetX', '12%')
