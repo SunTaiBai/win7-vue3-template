@@ -7,15 +7,15 @@
 | 换默认皮肤、模式、圆角、字号、密度 | [全局配置](../src/config/theme.ts)                                                     | 改 `preset`、`mode`、`radius`、`fontSize`、`density`                                     |
 | 调整三档高度，或关闭偏好保存       | [全局配置](../src/config/theme.ts)                                                     | 改 `heights` 或 `persist`                                                                |
 | 改所有皮肤共用的样式               | [全局配置](../src/config/theme.ts)                                                     | 增加 `light`、`dark` 或 `components`，只填差异                                           |
-| 只改一套皮肤                       | [对应的皮肤文件](../src/theme/presets/)                                                | 修改 `primary`，或增加颜色和组件差异。[蓝色](../src/theme/presets/blue.ts)带逐项中文示例 |
-| 新增皮肤                           | [复制绿色](../src/theme/presets/green.ts)，再改[注册表](../src/theme/presets/index.ts) | 照下方两步操作即可，面板和测试自动读取注册表                                             |
+| 只改一套皮肤                       | [对应的皮肤文件](../src/config/themes/)                                                | 修改 `primary`，或增加颜色和组件差异。[蓝色](../src/config/themes/blue.ts)带逐项中文示例 |
+| 新增皮肤                           | [复制绿色](../src/config/themes/green.ts)，再改[注册表](../src/config/themes/index.ts) | 照下方两步操作即可，面板和测试自动读取注册表                                             |
 
 ## 例一 · 新增青色皮肤
 
-**第一步**，新建 `src/theme/presets/cyan.ts`。
+**第一步**，新建 `src/config/themes/cyan.ts`。
 
 ```ts
-import { defineTheme } from '../define'
+import { defineTheme } from '../../core/theme/define'
 
 export default defineTheme({
   name: '青色',
@@ -23,7 +23,7 @@ export default defineTheme({
 })
 ```
 
-**第二步**，在 `src/theme/presets/index.ts` 顶部加入 `import cyan from './cyan'`，把 `cyan` 追加到已有的注册对象中。保留原有的导入和其他皮肤。
+**第二步**，在 `src/config/themes/index.ts` 顶部加入 `import cyan from './cyan'`，把 `cyan` 追加到已有的注册对象中。保留原有的导入和其他皮肤。
 
 ```ts
 export const presets = Object.freeze({ blue, green, purple, orange, cyan })
@@ -76,7 +76,7 @@ export default defineTheme({
 - `density` 可用 `compact`、`medium`、`loose`。三档高度由 `heights` 控制，分别默认为 30、36、44。改高度会同步改变表格间距。
 - `light`、`dark` 支持页面 `background`、容器 `surface`、浮层 `elevated`、正文 `text`、辅助文字 `secondary`、禁用 `disabled`、边框 `border`、分割线 `divider`、悬浮 `hover`、选中 `selected`，以及 `success`、`warning`、`error`、`info`。
 - 所有纯色均填六位 `#RRGGBB`。实心按钮和下拉选项还接受线性渐变，使用可选的角度和至少两个六位 HEX 色标。
-- 所有 `NSelect` 和实心 `NButton` 自动应用主题，无需添加类名。按按钮的 `type` 选择 `default`（未指定类型）、`primary`、`info`、`success`、`warning`、`error` 或 `tertiary`。完整示例见 [blue.ts](../src/theme/presets/blue.ts)。
+- 所有 `NSelect` 和实心 `NButton` 自动应用主题，无需添加类名。按按钮的 `type` 选择 `default`（未指定类型）、`primary`、`info`、`success`、`warning`、`error` 或 `tertiary`。完整示例见 [blue.ts](../src/config/themes/blue.ts)。
 - 每种类型只填 `background` 即可生成悬停和按下背景，填纯色可关闭该类型的渐变。只改深色成功按钮悬停背景时，设置 `dark.components.button.success.hoverBackground` 即可，其余状态继续继承。文字自动选择黑或白，请避免同一渐变混用极亮和极暗的颜色。
 - 旧写法 `button.background`、`button.hoverBackground`、`button.pressedBackground` 仍仅作用于主按钮。同层同字段优先使用 `button.primary` 的设置。
 

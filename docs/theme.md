@@ -4,19 +4,19 @@
 
 ## 配置与运行流程
 
-1. [全局配置](../src/config/theme.ts)用 `defineThemeConfig` 定义项目默认值。[皮肤注册表](../src/theme/presets/index.ts)决定可选键和顺序。每个皮肤从 `../define` 导入 `defineTheme`，避免从依赖注册表的入口反向导入。运行 `npm run dev` 或构建时会检查配置，校验失败会报告字段位置。
-2. [首屏脚本](../src/theme/first.ts)读取允许恢复的偏好，结合系统模式和皮肤生成背景、`.dark` 及 `color-scheme`。[构建插件](../build/firstPaint.ts)通过 esbuild 将它放入 head。若站点启用严格 CSP，部署时为这段内联脚本配置对应哈希。
-3. [Pinia](../src/stores/modules/theme.ts)只写用户主动设置的字段。完整偏好由 `normalize` 补齐，`resolveTheme` 决定明暗和主色，生成只读令牌。首屏与运行时共用 [schemeFor](../src/theme/tokens/scheme.ts)，新增背景配置时检查首帧一致性。
-4. [bootstrap](../src/bootstrap.ts)在挂载前把完整 CSS 变量写入根节点。[AppProvider](../src/providers/AppProvider.vue)根据同一组令牌生成 Naive UI 覆盖值。卸载时停止监听并释放 Pinia。业务页面只调用 `useTheme()`，不要直接写存储或根样式。Provider 后代可用 `useThemeVars()` 查看最终组件变量。
+1. [全局配置](../src/config/theme.ts)用 `defineThemeConfig` 定义项目默认值。[皮肤注册表](../src/config/themes/index.ts)决定可选键和顺序。每个皮肤从 `../../core/theme/define` 导入 `defineTheme`，避免从依赖注册表的入口反向导入。运行 `npm run dev` 或构建时会检查配置，校验失败会报告字段位置。
+2. [首屏脚本](../src/core/theme/first.ts)读取允许恢复的偏好，结合系统模式和皮肤生成背景、`.dark` 及 `color-scheme`。[构建插件](../build/firstPaint.ts)通过 esbuild 将它放入 head。若站点启用严格 CSP，部署时为这段内联脚本配置对应哈希。
+3. [Pinia](../src/core/stores/theme.ts)只写用户主动设置的字段。完整偏好由 `normalize` 补齐，`resolveTheme` 决定明暗和主色，生成只读令牌。首屏与运行时共用 [schemeFor](../src/core/theme/tokens/scheme.ts)，新增背景配置时检查首帧一致性。
+4. [bootstrap](../src/core/bootstrap.ts)在挂载前把完整 CSS 变量写入根节点。[AppProvider](../src/core/providers/AppProvider.vue)根据同一组令牌生成 Naive UI 覆盖值。卸载时停止监听并释放 Pinia。业务页面只调用 `useTheme()`，不要直接写存储或根样式。Provider 后代可用 `useThemeVars()` 查看最终组件变量。
 
 ## 新页面的组件接入
 
-常规按钮、输入框、下拉框、弹窗与表头自动继承 Provider 设置。表格选中行和横向菜单的接入方式可参考[完整表格示例](../src/views/home/PreviewTable.vue)和下方说明。
+常规按钮、输入框、下拉框、弹窗与表头自动继承 Provider 设置。表格选中行和横向菜单的接入方式可参考[完整表格示例](../src/views/home/components/PreviewTable.vue)和下方说明。
 
-- **按钮渐变**。实心 `NButton` 按 `type` 读取 `components.button` 下的同名配置，未指定类型时使用 `default`。`type="tertiary"` 可独立配置，布尔属性 `tertiary` 仍是弱化样式。禁用、文字、幽灵、弱化、显式指定 `color` 的按钮保持组件原有样式。Naive UI 2.42.0 的部分变体共用相同类名，[按钮样式](../src/styles/button.css)通过实心按钮独有的聚焦色变量区分。升级组件库或开启 `inline-theme-disabled` 前需要复测该选择器。
+- **按钮渐变**。实心 `NButton` 按 `type` 读取 `components.button` 下的同名配置，未指定类型时使用 `default`。`type="tertiary"` 可独立配置，布尔属性 `tertiary` 仍是弱化样式。禁用、文字、幽灵、弱化、显式指定 `color` 的按钮保持组件原有样式。Naive UI 2.42.0 的部分变体共用相同类名，[按钮样式](../src/core/styles/button.css)通过实心按钮独有的聚焦色变量区分。升级组件库或开启 `inline-theme-disabled` 前需要复测该选择器。
 
-- **下拉渐变**。所有 `NSelect`（含弹窗和浮层）自动生效，无需传菜单类名。通过组件自带的 `.n-select-menu` 限定范围。在主题的 `components.select` 中设置高亮背景 `pendingBackground` 和选中背景 `selectedBackground`，均支持纯色和线性渐变。Naive UI 2.42.0 负责提供纯色，[下拉样式](../src/styles/select.css)在选项的 `::before` 上保留背景图，通过透明度控制鼠标和键盘高亮。移出时直接移除渐变会短暂露出底色，引起闪烁。升级组件库时请检查快速划过、禁用项和选中项的显示。
-- **选中行背景**。在脚本中写 `const rowProps = useTableTheme(checked)`，将 `checked` 绑定到 `v-model:checked-row-keys` 并传入 `:row-props="rowProps"`。从 [@/composables/useTableTheme](../src/composables/useTableTheme.ts) 导入函数。默认匹配 `row.key`，其他键可用 `rowProps({ key: row.id })` 转换。选中优先于悬浮和隔行。当前版本未暴露选中行颜色，内部变量集中在该函数。
+- **下拉渐变**。所有 `NSelect`（含弹窗和浮层）自动生效，无需传菜单类名。通过组件自带的 `.n-select-menu` 限定范围。在主题的 `components.select` 中设置高亮背景 `pendingBackground` 和选中背景 `selectedBackground`，均支持纯色和线性渐变。Naive UI 2.42.0 负责提供纯色，[下拉样式](../src/core/styles/select.css)在选项的 `::before` 上保留背景图，通过透明度控制鼠标和键盘高亮。移出时直接移除渐变会短暂露出底色，引起闪烁。升级组件库时请检查快速划过、禁用项和选中项的显示。
+- **选中行背景**。在脚本中写 `const rowProps = useTableTheme(checked)`，将 `checked` 绑定到 `v-model:checked-row-keys` 并传入 `:row-props="rowProps"`。从 [@/core](../src/core/index.ts) 导入函数。默认匹配 `row.key`，其他键可用 `rowProps({ key: row.id })` 转换。选中优先于悬浮和隔行。当前版本未暴露选中行颜色，内部变量集中在该函数。
 - **横向菜单背景**。纵向菜单使用组件覆盖值。横向菜单通过 `node-props` 将 `bg-[var(--menu-active)]` 绑定到当前项，参考[首页的 NMenu](../src/views/home/index.vue)。
 - **升级验证**。在普通页、Modal 和 Popover 中分别检查表头、斑马纹、勾选与取消。展开 Select，验证鼠标按下、键盘高亮、滚动和禁用项。保留输入和选中状态切换主题，确认渐变与纯色之间无残留。
 
@@ -27,7 +27,7 @@
 以下调用演示设置页的独立操作，实际项目应绑定到相应用户事件。项目代码中长期固定的样式请写入配置文件。
 
 ```ts
-import { useTheme } from '@/composables/useTheme'
+import { useTheme } from '@/core'
 
 const { setComponents, resetComponent, resetTheme } = useTheme()
 
@@ -41,12 +41,12 @@ resetTheme() // 恢复项目默认值，并在允许写入时删除本应用的�
 - 存储键沿用 `jsj:theme`。新用户只调圆角后保存 `{"version":1,"radius":8}`。未选字段跟随今后的项目配置，主动选择与当前默认值相同也会被记住。
 - 原完整 v1 记录无法区分用户选择和历史默认值，升级时保留全部有效字段。若希望重新跟随项目默认值，使用“恢复默认”。切勿清空整个站点存储。
 - v0 的 `dark` 和 `color` 分别迁移为 `mode` 和 `primaryColor`，下次修改时保存为 v1。未知版本在写入或重置前都会复核，拒绝覆盖。坏 JSON 回退到默认，存储异常时仍可在内存中换肤。
-- 当 `persist: false` 时，首屏和运行时都跳过 localStorage。添加新的用户偏好时同步修改类型、[偏好白名单](../src/theme/preferences.ts)、Store、组合式函数和[存储测试](../tests/storage.ts)。仅增加皮肤样式不需要变更存储版本。
+- 当 `persist: false` 时，首屏和运行时都跳过 localStorage。添加新的用户偏好时同步修改类型、[偏好白名单](../src/core/theme/preferences.ts)、Store、组合式函数和[存储测试](../tests/storage.ts)。仅增加皮肤样式不需要变更存储版本。
 
 在内存中验证旧版迁移可使用下面的代码，第二个参数显式启用传入的测试存储。
 
 ```ts
-import { restore } from '@/theme/storage'
+import { restore } from '@/core/theme/storage'
 
 const restored = restore(
   {
@@ -68,7 +68,7 @@ console.assert(restored.mode === 'dark' && restored.primaryColor === '#123456')
 | 纯色、透明色、渐变                 | 纯色填六位 HEX。CSS 色值保存空格分隔的 RGB 通道，支持 Tailwind 的 /20。透明焦点环单独生成 RGBA。渐变只进入独立背景变量 |
 | 组件差异                           | 全局共用 → 全局当前模式 → 皮肤共用 → 皮肤当前模式 → 用户组件覆盖。逐字段合并，仅覆盖明确提供的值                       |
 
-增加组件配置时，在 [types.ts](../src/theme/types.ts) 添加带中文注释的可选字段，按需更新 [define.ts](../src/theme/define.ts) 校验，在[组件计算](../src/theme/tokens/components.ts)中提供回退值，最后对接[对应适配器](../src/theme/adapters/naive/)并补测试。配置的 `text`、`border` 在令牌中分别对应 `foreground`、`default`，已有工具类无须改名。
+增加组件配置时，在 [types.ts](../src/core/theme/types.ts) 添加带中文注释的可选字段，按需更新 [define.ts](../src/core/theme/define.ts) 校验，在[组件计算](../src/core/theme/tokens/components.ts)中提供回退值，最后对接[对应适配器](../src/core/theme/adapters/naive/)并补测试。配置的 `text`、`border` 在令牌中分别对应 `foreground`、`default`，已有工具类无须改名。
 
 ## 局部区域与新适配器
 
@@ -76,11 +76,11 @@ console.assert(restored.mode === 'dark' && restored.primaryColor === '#123456')
 
 ```ts
 import { defaults } from '@/config/theme'
-import { defineTheme, presets, resolveTheme } from '@/theme'
-import { chartColors } from '@/theme/adapters/chart'
-import { toCssVariables } from '@/theme/adapters/css'
-import { createNaiveTheme } from '@/theme/adapters/naive'
-import { applyTheme } from '@/theme/apply'
+import { defineTheme, presets, resolveTheme } from '@/core/theme'
+import { chartColors } from '@/core/theme/adapters/chart'
+import { toCssVariables } from '@/core/theme/adapters/css'
+import { createNaiveTheme } from '@/core/theme/adapters/naive'
+import { applyTheme } from '@/core/theme/apply'
 
 export function preview(root: HTMLElement) {
   const draft = defineTheme({ name: '预览', primary: '#0891B2' })
