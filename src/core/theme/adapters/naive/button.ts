@@ -1,10 +1,12 @@
 import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
+
+/** 生成 Naive UI `NButton` 组件的主题变量覆盖。 */
 export function makeButton(t: ThemeTokens): NonNullable<GlobalThemeOverrides['Button']> {
   const c = t.colors
   const { primary, info, success, warning, error } = t.components.buttons
   const radius = `${t.components.buttonRadius}px`
-  // 保留组件对显式 text-color 的处理，文字颜色仍通过 Naive UI 的接口传入。
+  /** 按按钮类型生成常态、聚焦、悬停与按下状态的文字颜色映射（保留组件对显式 `text-color` 的处理）。 */
   function textColors(type: string, { normal, hover, pressed }: typeof primary) {
     return {
       [`textColor${type}`]: normal.text,

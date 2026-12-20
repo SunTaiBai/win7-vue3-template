@@ -1,5 +1,7 @@
 import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
+
+/** 生成 Naive UI `NInput` 组件的主题变量覆盖。 */
 export function makeInput(t: ThemeTokens): NonNullable<GlobalThemeOverrides['Input']> {
   const c = t.colors
   return {

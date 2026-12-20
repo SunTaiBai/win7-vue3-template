@@ -2,6 +2,8 @@ import { channels } from '../algorithms/color'
 import { buttonTypes } from '../types'
 
 import type { ThemeTokens } from '../types'
+
+/** 将主题令牌转换为用于挂载到 DOM 的只读 CSS 自定义属性映射表。 */
 export function toCssVariables(t: ThemeTokens): Readonly<Record<string, string>> {
   const buttons: Record<string, string> = {}
   for (const type of buttonTypes) {

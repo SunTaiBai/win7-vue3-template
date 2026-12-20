@@ -1,5 +1,7 @@
 import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
+
+/** 生成 Naive UI `NMenu` 组件的主题变量覆盖。 */
 export function makeMenu(t: ThemeTokens): NonNullable<GlobalThemeOverrides['Menu']> {
   const c = t.colors
   return {

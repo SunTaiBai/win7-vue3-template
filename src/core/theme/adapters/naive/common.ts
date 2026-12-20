@@ -1,5 +1,7 @@
 import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
+
+/** 生成 Naive UI 的通用（common）主题变量覆盖。 */
 export function makeCommon(t: ThemeTokens): NonNullable<GlobalThemeOverrides['common']> {
   const c = t.colors
   return {

@@ -1,5 +1,7 @@
 import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
+
+/** 生成 Naive UI `NDataTable` 组件在普通页、弹窗和浮层中的主题变量覆盖。 */
 export function makeDataTable(t: ThemeTokens): NonNullable<GlobalThemeOverrides['DataTable']> {
   const c = t.colors
   return {
