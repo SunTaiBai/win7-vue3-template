@@ -4,7 +4,7 @@
 
 ## 配置与运行流程
 
-1. [全局配置](../src/config/theme.ts)用 `defineThemeConfig` 定义项目默认值。[皮肤注册表](../src/config/themes/index.ts)决定可选键和顺序。每个皮肤从 `../../core/theme/define` 导入 `defineTheme`，避免从依赖注册表的入口反向导入。运行 `npm run dev` 或构建时会检查配置，校验失败会报告字段位置。
+1. [默认配置](../src/config/theme.ts)用 `defineThemeConfig` 定义初始偏好、高度和持久化策略。[公共样式](../src/config/themes/common.ts)用 `defineCommonTheme` 定义所有皮肤的样式。[皮肤注册表](../src/config/themes/index.ts)只注册通过 `defineTheme` 定义的可选皮肤。配置文件直接从 `../../core/theme/define`（皮肤目录内）导入校验函数，避免循环依赖。开发启动和构建时都会检查配置，错误信息包含字段位置。
 2. [首屏脚本](../src/core/theme/first.ts)读取允许恢复的偏好，结合系统模式和皮肤生成背景、`.dark` 及 `color-scheme`。[构建插件](../build/firstPaint.ts)通过 esbuild 将它放入 head。若站点启用严格 CSP，部署时为这段内联脚本配置对应哈希。
 3. [Pinia](../src/core/stores/theme.ts)只写用户主动设置的字段。完整偏好由 `normalize` 补齐，`resolveTheme` 决定明暗和主色，生成只读令牌。首屏与运行时共用 [schemeFor](../src/core/theme/tokens/scheme.ts)，新增背景配置时检查首帧一致性。
 4. [bootstrap](../src/core/bootstrap.ts)在挂载前把完整 CSS 变量写入根节点。[AppProvider](../src/core/providers/AppProvider.vue)根据同一组令牌生成 Naive UI 覆盖值。卸载时停止监听并释放 Pinia。业务页面只调用 `useTheme()`，不要直接写存储或根样式。Provider 后代可用 `useThemeVars()` 查看最终组件变量。
@@ -66,7 +66,7 @@ console.assert(restored.mode === 'dark' && restored.primaryColor === '#123456')
 | 悬浮、按下                         | 向原主色的可读前景混色。浅色混入 14% 和 27%，深色混入 21% 和 36%。每个状态重新选择黑白文字                             |
 | accent、selected、primary-disabled | accent 以 5% 步长向容器前景调整到 4.5:1。未指定选中色时，容器混入浅色 13% 或深色 24% 的 accent。禁用主色混入 35%       |
 | 纯色、透明色、渐变                 | 纯色填六位 HEX。CSS 色值保存空格分隔的 RGB 通道，支持 Tailwind 的 /20。透明焦点环单独生成 RGBA。渐变只进入独立背景变量 |
-| 组件差异                           | 全局共用 → 全局当前模式 → 皮肤共用 → 皮肤当前模式 → 用户组件覆盖。逐字段合并，仅覆盖明确提供的值                       |
+| 组件差异                           | common.ts 共用 → common.ts 当前模式 → 皮肤共用 → 皮肤当前模式 → 用户组件偏好。逐字段合并，按钮按类型、状态分别合并     |
 
 增加组件配置时，在 [types.ts](../src/core/theme/types.ts) 添加带中文注释的可选字段，按需更新 [define.ts](../src/core/theme/define.ts) 校验，在[组件计算](../src/core/theme/tokens/components.ts)中提供回退值，最后对接[对应适配器](../src/core/theme/adapters/naive/)并补测试。配置的 `text`、`border` 在令牌中分别对应 `foreground`、`default`，已有工具类无须改名。
 

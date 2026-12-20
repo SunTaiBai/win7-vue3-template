@@ -1,5 +1,7 @@
 # 主题配置速查
 
+**启动默认值改 [theme.ts](../src/config/theme.ts)，公共样式改 [common.ts](../src/config/themes/common.ts)，皮肤差异改对应文件，例如 [blue.ts](../src/config/themes/blue.ts)。** 四套预设默认只提供名称和主色。
+
 ## 把当前外观设为打包默认值
 
 1. 运行 `npm run dev`，在首页设置皮肤、明暗模式、主色、圆角、字号和密度。选“系统”会保留跟随系统的行为。如需固定深色，请直接选“深色”。
@@ -11,13 +13,28 @@
 
 ## 手动修改配置
 
-| 想做什么                           | 打开哪里                                                                               | 改什么                                                                                   |
-| ---------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 换默认皮肤、模式、圆角、字号、密度 | [全局配置](../src/config/theme.ts)                                                     | 改 `preset`、`mode`、`radius`、`fontSize`、`density`                                     |
-| 调整三档高度，或关闭偏好保存       | [全局配置](../src/config/theme.ts)                                                     | 改 `heights` 或 `persist`                                                                |
-| 改所有皮肤共用的样式               | [全局配置](../src/config/theme.ts)                                                     | 增加 `light`、`dark` 或 `components`，只填差异                                           |
-| 只改一套皮肤                       | [对应的皮肤文件](../src/config/themes/)                                                | 修改 `primary`，或增加颜色和组件差异。[蓝色](../src/config/themes/blue.ts)带逐项中文示例 |
-| 新增皮肤                           | [复制绿色](../src/config/themes/green.ts)，再改[注册表](../src/config/themes/index.ts) | 照下方两步操作即可，面板和测试自动读取注册表                                             |
+| 想做什么                                 | 打开哪里                                                                               | 改什么                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 换默认皮肤、模式、主色、圆角、字号、密度 | [默认配置](../src/config/theme.ts)                                                     | 修改两条标记之间的 6 个字段                                                              |
+| 调整三档高度，或关闭偏好保存             | [默认配置](../src/config/theme.ts)                                                     | 改 `heights` 或 `persist`                                                                |
+| 改所有皮肤共用的样式                     | [公共样式](../src/config/themes/common.ts)                                             | 修改 `components`、`light` 或 `dark`，按需启用注释示例                                   |
+| 只改一套皮肤                             | [对应的皮肤文件](../src/config/themes/)                                                | 修改 `primary`，或增加颜色和组件差异。[蓝色](../src/config/themes/blue.ts)带逐项中文示例 |
+| 新增皮肤                                 | [复制绿色](../src/config/themes/green.ts)，再改[注册表](../src/config/themes/index.ts) | 照下方两步操作即可，面板和测试自动读取注册表                                             |
+
+## 让所有皮肤使用相同的下拉渐变
+
+在 [common.ts](../src/config/themes/common.ts) 的 `light.components` 内启用下列配置。这里的 `180deg` 表示从上到下。鼠标经过时看高亮背景，选中后再次打开菜单看选中背景。
+
+```ts
+select: {
+  selectedBackground: 'linear-gradient(180deg, #DBEAFE, #CCCCCC)',
+  pendingBackground: 'linear-gradient(180deg, #EFF6FF, #DBEAFE)',
+},
+```
+
+深色模式单独写在 `dark.components`。若两种模式使用相同的值，可写在最外层 `components`。同一对象已有 `select` 时合并字段，避免重复定义。
+
+旧项目升级时，把 `theme.ts` 的 `components`、`light`、`dark` 按原层级移入 `common.ts`，再删除旧字段。公共样式无需在注册表中添加。若某一套皮肤仍有不同效果，检查该皮肤文件是否覆盖了相应字段。
 
 ## 例一 · 新增青色皮肤
 
@@ -42,7 +59,7 @@ export const presets = Object.freeze({ blue, green, purple, orange, cyan })
 
 ## 例二 · 单独改青色皮肤的按钮、表头和下拉框
 
-在上述 `cyan.ts` 中保留导入，将配置替换成下面的内容。不需要定制的部分直接省略。全局配置同样支持这三个可选区块。
+在上述 `cyan.ts` 中保留导入，将配置替换成下面的内容。未定制的字段继承 `common.ts`。
 
 ```ts
 export default defineTheme({
@@ -77,7 +94,7 @@ export default defineTheme({
 })
 ```
 
-**同一字段以最后提供的值为准。** 内置样式 → 全局配置 → 当前皮肤 → 用户明确选择。全局和皮肤内均先读共用的 `components`，再读当前模式的 `light.components` 或 `dark.components`。只改表头会保留已有行颜色。固定的按钮圆角优先于通用圆角，删除该字段即可重新跟随圆角滑块。
+**同一字段以最后提供的值为准。** 内置样式 → 公共样式 → 当前皮肤 → 用户明确设置的组件偏好。公共样式和皮肤内均先读共用的 `components`，再读当前模式的 `light.components` 或 `dark.components`。只改表头会保留已有行颜色。固定的按钮圆角优先于通用圆角，删除该字段即可重新跟随圆角滑块。
 
 ### 常用字段
 
@@ -85,7 +102,7 @@ export default defineTheme({
 - `density` 可用 `compact`、`medium`、`loose`。三档高度由 `heights` 控制，分别默认为 30、36、44。改高度会同步改变表格间距。
 - `light`、`dark` 支持页面 `background`、容器 `surface`、浮层 `elevated`、正文 `text`、辅助文字 `secondary`、禁用 `disabled`、边框 `border`、分割线 `divider`、悬浮 `hover`、选中 `selected`，以及 `success`、`warning`、`error`、`info`。
 - 所有纯色均填六位 `#RRGGBB`。实心按钮和下拉选项还接受线性渐变，使用可选的角度和至少两个六位 HEX 色标。
-- 所有 `NSelect` 和实心 `NButton` 自动应用主题，无需添加类名。按按钮的 `type` 选择 `default`（未指定类型）、`primary`、`info`、`success`、`warning`、`error` 或 `tertiary`。完整示例见 [blue.ts](../src/config/themes/blue.ts)。
+- 所有 `NSelect` 和实心 `NButton` 自动应用主题，无需添加类名。按按钮的 `type` 选择 `default`（未指定类型）、`primary`、`info`、`success`、`warning`、`error` 或 `tertiary`。完整示例见 [common.ts](../src/config/themes/common.ts)。
 - 每种类型只填 `background` 即可生成悬停和按下背景，填纯色可关闭该类型的渐变。只改深色成功按钮悬停背景时，设置 `dark.components.button.success.hoverBackground` 即可，其余状态继续继承。文字自动选择黑或白，请避免同一渐变混用极亮和极暗的颜色。
 - 旧写法 `button.background`、`button.hoverBackground`、`button.pressedBackground` 仍仅作用于主按钮。同层同字段优先使用 `button.primary` 的设置。
 

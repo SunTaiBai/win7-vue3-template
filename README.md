@@ -18,13 +18,15 @@ npm run dev
 
 新增一个简单页面只需创建 `src/views/模块名/index.vue`，再到 [路由列表](src/router/index.ts) 添加一条记录。[业务开发指南](docs/development.md)提供可复制的页面和路由示例。
 
-| 任务                           | 入口                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| 写页面、私有组件或接口         | [src/views](src/views/) 下的对应模块                                        |
-| 复用业务组件、接口和逻辑       | [components](src/components/)、[api](src/api/)、[hooks](src/hooks/)         |
-| 调整布局、共享状态和工具       | [layouts](src/layouts/)、[stores](src/stores/)、[utils](src/utils/)         |
-| 改应用标题、默认主题或某套皮肤 | [.env](.env)、[theme.ts](src/config/theme.ts)、[themes](src/config/themes/) |
-| 使用框架组件或主题能力         | 从 [@/core](src/core/index.ts) 导入，如 `import { useTheme } from '@/core'` |
+| 任务                     | 入口                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| 写页面、私有组件或接口   | [src/views](src/views/) 下的对应模块                                                 |
+| 复用业务组件、接口和逻辑 | [components](src/components/)、[api](src/api/)、[hooks](src/hooks/)                  |
+| 调整布局、共享状态和工具 | [layouts](src/layouts/)、[stores](src/stores/)、[utils](src/utils/)                  |
+| 改应用标题、启动默认值   | [.env](.env)、[theme.ts](src/config/theme.ts)                                        |
+| 改所有皮肤的公共样式     | [themes/common.ts](src/config/themes/common.ts)                                      |
+| 只改单套皮肤             | [themes](src/config/themes/) 下的同名文件，例如 [blue.ts](src/config/themes/blue.ts) |
+| 使用框架组件或主题能力   | 从 [@/core](src/core/index.ts) 导入，如 `import { useTheme } from '@/core'`          |
 
 首页是可替换的主题实验室。调整外观后，点击“复制主题默认值”，替换 [src/config/theme.ts](src/config/theme.ts) 两条默认值标记之间的 6 行，保存并重新打包。浏览器会记住偏好，检查交付默认值时先点“恢复默认”。
 
