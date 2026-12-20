@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import {
   NAlert,
@@ -76,10 +77,12 @@ function showDialog() {
           class="flex items-center gap-3 text-xl"
           :title="version"
         >
-          <BaseIcon
-            name="layers"
-            class="text-primary"
-          />
+          <RouterLink
+            to="/"
+            class="back"
+          >
+            ← 工作台
+          </RouterLink>
           {{ title }}
         </h1>
         <button
@@ -239,6 +242,13 @@ function showDialog() {
   </div>
 </template>
 <style scoped>
+.back {
+  font-size: 14px;
+  color: rgb(var(--color-accent));
+  text-decoration: none;
+  border-right: 1px solid rgb(var(--color-default));
+  padding-right: 14px;
+}
 .wrap {
   width: min(1410px, 95%);
   margin: auto;

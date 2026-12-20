@@ -4,7 +4,8 @@ import type { RouteRecordRaw } from 'vue-router'
 
 // 新增页面时在这里追加路由。页面按需加载，meta.title 用于浏览器标题。
 export const routes: RouteRecordRaw[] = [
-  { path: '/', component: () => import('@/views/home/index.vue'), meta: { title } },
+  { path: '/', component: () => import('@/views/PortalPage.vue'), meta: { title: 'JSJ 工作台' } },
+  { path: '/theme', component: () => import('@/views/home/index.vue'), meta: { title } },
 ]
 
 // 仅开发环境注册演示。业务接入时，在 routes 中添加同样的父子结构即可。
@@ -46,3 +47,5 @@ if (import.meta.env.DEV) {
     ],
   })
 }
+
+routes.push({ path: '/:pathMatch(.*)*', redirect: '/' })
