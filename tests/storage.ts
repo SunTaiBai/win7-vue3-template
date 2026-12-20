@@ -1,0 +1,173 @@
+import { createPinia, disposePinia, setActivePinia } from 'pinia'
+
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { defaults } from '@/config/theme'
+import { useThemeStore } from '@/stores/modules/theme'
+import { resolveTheme } from '@/theme'
+import { applyTheme } from '@/theme/apply'
+import { normalize } from '@/theme/preferences'
+import { key, readOverrides, restore, save, themeStorage } from '@/theme/storage'
+
+import type { ThemePreferences } from '@/theme'
+
+function memoryStorage() {
+  const data = new Map<string, string>()
+  return {
+    getItem: (name: string) => data.get(name) ?? null,
+    setItem: (name: string, value: string) => data.set(name, value),
+    removeItem: (name: string) => data.delete(name),
+  }
+}
+
+void test('migration, invalid fields, future version and unavailable storage', () => {
+  const storage = memoryStorage()
+  storage.setItem(key, 'bad')
+  assert.deepEqual(restore(storage, true), defaults)
+  storage.setItem(key, '{"version":0,"dark":true,"color":"#ffffff"}')
+  assert.equal(restore(storage, true).primaryColor, '#FFFFFF')
+  assert.equal(restore(storage, true).mode, 'dark')
+  storage.setItem(key, '{"version":0,"radius":12}')
+  assert.deepEqual(readOverrides(storage), { radius: 12 })
+  assert.deepEqual(
+    normalize({ preset: 'constructor', radius: 99, fontSize: 3, primaryColor: 'transparent' }),
+    defaults,
+  )
+  storage.setItem(key, '{"version":2}')
+  assert.deepEqual(restore(storage, true), defaults)
+  assert.equal(save(storage, defaults, true), false)
+  assert.equal(save(storage, {}, true), false)
+  assert.equal(storage.getItem(key), '{"version":2}')
+  storage.setItem(key, '{}')
+  assert.ok(save(storage, defaults, true))
+  assert.deepEqual(restore(storage, true), defaults)
+  const fail = (): never => {
+    throw Error('denied')
+  }
+  assert.deepEqual(restore({ ...storage, getItem: fail }, true), defaults)
+  assert.equal(save({ ...storage, getItem: fail }, defaults, true), false)
+  assert.equal(save({ ...storage, setItem: fail }, defaults, true), false)
+  assert.equal(save({ ...storage, removeItem: fail }, {}, true), false)
+})
+
+void test('sparse preferences follow new defaults but preserve explicit choices and v1 snapshots', () => {
+  const storage = memoryStorage()
+  storage.setItem('another:app', 'keep')
+  const changed: ThemePreferences = {
+    ...defaults,
+    mode: 'dark',
+    density: 'compact',
+    fontSize: 19,
+    radius: 12,
+  }
+  assert.ok(save(storage, { radius: defaults.radius }, true))
+  assert.deepEqual(JSON.parse(storage.getItem(key) ?? 'null'), {
+    version: 1,
+    radius: defaults.radius,
+  })
+  assert.deepEqual(normalize(readOverrides(storage), undefined, changed), {
+    ...changed,
+    radius: defaults.radius,
+  })
+  const explicit = { mode: 'system', density: 'medium' } as const
+  assert.ok(save(storage, explicit, true))
+  assert.deepEqual(normalize(readOverrides(storage), undefined, changed), {
+    ...changed,
+    ...explicit,
+  })
+  storage.setItem(key, JSON.stringify({ ...changed, primaryColor: '#123456' }))
+  assert.deepEqual(restore(storage, true), { ...changed, primaryColor: '#123456' })
+  assert.ok(save(storage, {}, true))
+  assert.equal(storage.getItem(key), null)
+  assert.equal(storage.getItem('another:app'), 'keep')
+})
+
+void test('persistence disabled skips all storage operations', () => {
+  let calls = 0
+  const storage = {
+    getItem() {
+      calls++
+      return null
+    },
+    setItem() {
+      calls++
+    },
+    removeItem() {
+      calls++
+    },
+  }
+  assert.equal(themeStorage(false), undefined)
+  assert.deepEqual(restore(storage, false), defaults)
+  assert.equal(save(storage, { mode: 'dark' }, false), false)
+  assert.equal(save(storage, {}, false), false)
+  assert.equal(calls, 0)
+})
+
+void test('system mode, actions and reset', () => {
+  for (const system of [false, true]) {
+    assert.equal(resolveTheme({ ...defaults, mode: 'system' }, system).dark, system)
+    assert.equal(resolveTheme({ ...defaults, mode: 'dark' }, system).dark, true)
+    assert.equal(resolveTheme({ ...defaults, mode: 'light' }, system).dark, false)
+  }
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const s = useThemeStore()
+  s.setRadius(defaults.radius)
+  assert.deepEqual(s.overrides, { radius: defaults.radius })
+  s.setMode('dark')
+  s.setFontSize(16)
+  s.setRadius(12)
+  s.setDensity('loose')
+  s.setPrimaryColor('#123456')
+  s.setPreset(defaults.preset)
+  assert.deepEqual(s.preferences, {
+    ...defaults,
+    mode: 'dark',
+    fontSize: 16,
+    radius: 12,
+    density: 'loose',
+    preset: defaults.preset,
+    primaryColor: null,
+  })
+  s.resetTheme()
+  assert.deepEqual(s.preferences, defaults)
+  assert.deepEqual(s.overrides, {})
+  disposePinia(pinia)
+})
+
+void test('component preferences merge, remove one, clear all and reset without leaking invalid values', () => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const s = useThemeStore()
+  s.setRadius(8)
+  s.setComponents({ tableHeader: '#ABCDEF' })
+  s.setComponents({ buttonRadius: 12 })
+  assert.deepEqual(s.preferences.components, { tableHeader: '#ABCDEF', buttonRadius: 12 })
+  assert.equal(s.resolved.tokens.components.header, '#ABCDEF')
+  assert.equal(s.resolved.tokens.components.buttonRadius, 12)
+  s.resetComponent('buttonRadius')
+  assert.deepEqual(s.preferences.components, { tableHeader: '#ABCDEF' })
+  s.setComponents({ buttonRadius: 999 })
+  assert.deepEqual(s.preferences.components, { tableHeader: '#ABCDEF' })
+  s.setComponents({})
+  assert.deepEqual(s.overrides, { radius: 8 })
+  s.setComponents({ buttonRadius: 0 })
+  assert.equal(s.resolved.tokens.components.buttonRadius, 0)
+  s.setComponents(undefined)
+  assert.deepEqual(s.overrides, { radius: 8 })
+  s.resetTheme()
+  assert.deepEqual(s.preferences, defaults)
+  disposePinia(pinia)
+})
+
+void test('clean scoped variables', () => {
+  const values = new Map<string, string>()
+  const el = {
+    style: { setProperty: values.set.bind(values), removeProperty: values.delete.bind(values) },
+    classList: { toggle: () => false },
+  } as unknown as HTMLElement
+  applyTheme(el, { '--old': '1' })
+  applyTheme(el, { '--new': '2' })
+  assert.deepEqual([...values], [['--new', '2']])
+})
