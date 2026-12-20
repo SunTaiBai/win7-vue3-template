@@ -50,7 +50,6 @@ const columns: DataTableColumns<DemoRow> = [
       />
       <NSelect
         v-model:value="value"
-        :menu-props="{ class: 'theme-options' }"
         :options="options"
         placeholder="请选择"
       />
