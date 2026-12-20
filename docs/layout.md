@@ -1,4 +1,4 @@
-# 可选布局与布局工作台
+# 可选布局与布局实验室
 
 普通页面继续在 `src/router/index.ts` 直接注册。应用入口、Provider 和全局 Store 无须引入布局。默认后台布局使用 JSJ 主题变量，布局状态跟随组件实例销毁。
 
@@ -104,16 +104,19 @@ export const config = mergeLayoutConfig(industrial, {
 
 示例图片路径需要换成实际地址。配置按对象递归合并，数组整组替换。每个 background 可以是对象或从底到顶的图层数组。尺寸和偏移可用数字像素或 CSS 长度。镜像只改变右侧装饰和斜边方向。定位支持 inner、outer、even 和 center。形状支持 rectangle、rounded、parallelogram、trapezoid，或 custom 配合 clipPath。详细类型见 [types.ts](../src/layouts/types.ts)。
 
-## 布局工作台和演示
+## 布局实验室
 
-运行 `npm run dev` 后从首页进入 `/layout-studio`，或运行 `npm run layout:studio` 直接打开。工作台与 `/layout-demo` 共用真实子路由、页面和一份布局配置。两者都只在开发环境注册。
+运行 `npm run dev` 后从首页进入 `/layout`，或运行 `npm run layout:studio` 直接打开。旧地址 `/layout-demo` 和 `/layout-studio` 会重定向到新路由。实验室及旧地址只在开发环境注册。
 
-1. 在左侧选择区域，或点击“选取区域”后直接点预览中的标题、菜单、标签页或内容。右侧修改属性，预览会立即更新。
-2. 点击“查看完整演示”打开当前子页面，点击“编辑当前布局”回到工作台。预览可切换尺寸和明暗模式，临时明暗效果仅用于预览。
-3. 布局配置在同一浏览器标签页中自动保存。切换预设会重新加载对应默认配置。关闭标签页前请导出 TypeScript 或保存 JSON。浏览器禁用存储或图片过大时仅保留内存中的修改。只导入可信的本工具配置。
+1. 默认直接显示运行概览。点击右上角齿轮或按 `Alt + ,` 打开偏好设置。顶部导航、混合导航和隐藏顶栏时，齿轮悬浮在右侧。
+2. 拖动抽屉左边缘调整宽度。抽屉没有遮罩，修改会直接作用于当前页面。点击“从页面选取配置区域”后选取标题、菜单、侧边栏等区域，按 Esc 取消。
+3. “布局”调整模式、预设和尺寸，“导航”调整菜单形状和排列，“标题”和“背景”编辑标识和图层。“高级”提供代码预览、JSON 保存、清除配置和按需打开的分辨率预览。
+4. 同一浏览器标签页内自动保存配置。切换预设会加载对应默认配置，可以撤销。关闭浏览器标签页前请导出 TypeScript 或保存 JSON。浏览器禁用存储或图片过大时仅保留内存中的修改。只导入可信的本工具配置。
+
+业务项目只需要将导出的配置传给 BasicLayout。实验室通过 toolbar 插槽接入齿轮，首次打开时才加载工具目录内的抽屉。实验室启用 `track-hidden-tabs`，临时隐藏标签栏时继续保留标签和缓存。普通 BasicLayout 默认关闭此选项。
 
 本地上传的图片以内嵌 Data URL 保存，导出可直接使用。较大的图片建议改成业务资源导入。手填 URL 会保留原值，需确保实际项目可访问。未提供自由拖拽设计画布。
 
 `npm run layout:check` 单独检查工具与布局类型并执行布局测试。业务仍使用原有构建命令。Tailwind 排除 layouts 和 layout-presets，组件使用局部 CSS，项目扩展的工具类放在业务页面。
 
-如需精简模板，可删除 tools/layout-studio 和 package.json 的两条 layout 命令。工作台自动发现现有预设，删除预设文件后仍能使用默认后台。完全移除演示时删除 src/router/index.ts 中的开发环境路由块、对应类型导入和 src/views/layout-demo。业务未引入时可同时移除 src/layout-presets 和 src/layouts。
+如需精简模板，可删除 tools/layout-studio 和 package.json 的两条 layout 命令。实验室会自动隐藏齿轮，继续使用默认布局。若要移除整个实验室，再删除 src/router/index.ts 和 src/views/PortalPage.vue 中相应的开发环境代码块及 src/views/layout-demo。业务未引入时可同时移除 src/layout-presets 和 src/layouts。

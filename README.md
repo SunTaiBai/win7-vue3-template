@@ -28,7 +28,7 @@ npm run dev
 | 只改单套皮肤             | [themes](src/config/themes/) 下的同名文件，例如 [blue.ts](src/config/themes/blue.ts) |
 | 使用框架组件或主题能力   | 从 [@/core](src/core/index.ts) 导入，如 `import { useTheme } from '@/core'`          |
 
-首页 `/` 是项目导航。开发时可进入[布局工作台和演示](docs/layout.md)，两个入口仅在开发模式下出现。
+首页 `/` 是项目导航。开发时可进入[布局实验室](docs/layout.md)，点击齿轮或按 `Alt + ,` 打开偏好设置。布局实验室仅在开发模式下出现。
 
 从首页进入主题实验室 `/theme`。调整外观后，点击“复制主题默认值”，替换 [src/config/theme.ts](src/config/theme.ts) 两条默认值标记之间的 6 行，保存并重新打包。浏览器会记住偏好，检查交付默认值时先点“恢复默认”。
 
