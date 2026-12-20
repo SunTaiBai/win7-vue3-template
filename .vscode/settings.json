@@ -1,4 +1,18 @@
 {
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json, .npmrc, .nvmrc",
+    "tsconfig.json": "tsconfig.app.json, tsconfig.node.json",
+    "vite.config.ts": "postcss.config.cjs, tailwind.config.ts",
+    "eslint.config.js": "prettier.config.mjs, .prettierignore, .editorconfig",
+    ".gitignore": ".gitattributes"
+  },
+  "files.exclude": {
+    "node_modules": true,
+    "dist": true,
+    ".npm-cache": true
+  },
   "[vue]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true,
