@@ -2,7 +2,11 @@ import type { Config } from 'tailwindcss'
 export default {
   darkMode: 'class',
   corePlugins: { preflight: false },
-  content: ['./index.html', './src/**/*.{vue,ts,tsx,js,jsx}'],
+  content: [
+    './index.html',
+    './src/**/*.{vue,ts,tsx,js,jsx}',
+    '!./src/{layouts,layout-presets}/**/*',
+  ],
   theme: {
     extend: {
       colors: Object.fromEntries(
