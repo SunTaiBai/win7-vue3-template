@@ -5,7 +5,7 @@ import { format, resolveConfig } from 'prettier'
 void test('lint negative examples and effective rules', async () => {
   const lint = new ESLint()
   const ts = 'src/main.ts',
-    vue = 'src/views/home/index.vue'
+    vue = 'src/App.vue'
   for (const filePath of [ts, vue]) {
     const config = await lint.calculateConfigForFile(filePath)
     assert.equal(config.rules['@typescript-eslint/no-floating-promises'][0], 2)

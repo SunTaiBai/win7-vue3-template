@@ -5,7 +5,7 @@ import { NDataTable, NInput, NSelect } from 'naive-ui'
 
 import { useTableTheme } from '@/core'
 
-import type { DemoRow } from './types'
+import type { DemoRow } from '../types'
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui'
 const rows: DemoRow[] = [
   { key: 1, name: '用户管理', kind: '功能', active: true },

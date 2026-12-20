@@ -21,7 +21,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint:conflicts": "eslint-config-prettier src/App.vue src/views/home/index.vue src/main.ts vite.config.ts eslint.config.js",
+    "lint:conflicts": "eslint-config-prettier src/App.vue src/core/providers/AppProvider.vue src/main.ts vite.config.ts eslint.config.js",
     "test": "tsx --test tests/index.test.ts",
     "check": "npm run lint && npm run lint:conflicts && npm run format:check && npm run typecheck && npm test",
     "fix": "npm run lint:fix && npm run format"
