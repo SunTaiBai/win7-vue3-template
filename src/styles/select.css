@@ -1,10 +1,24 @@
-/* Naive UI 2.42.0 只开放了纯色变量。限于带菜单标记的下拉层，选中优先于高亮。 */
-.theme-options
-  .n-base-select-option--pending:not(.n-base-select-option--disabled):not(
-    .n-base-select-option--selected
-  )::before {
+/* Naive UI 2.42.0 默认只过渡底色。常驻背景图和底色，避免移出时渐变先消失、露出底色。 */
+.theme-options.n-base-select-menu .n-base-select-option::before {
+  background-color: var(--n-option-color-pending);
   background-image: var(--pending-gradient);
+  opacity: 0;
+  transition: opacity 120ms ease-out;
 }
-.theme-options .n-base-select-option--selected::before {
+
+/* pending 同时覆盖鼠标和键盘高亮。选中项始终保留自己的背景。 */
+.theme-options .n-base-select-option--pending:not(.n-base-select-option--disabled)::before {
+  opacity: 1;
+}
+
+.theme-options.n-base-select-menu .n-base-select-option--selected::before {
+  background-color: var(--n-option-color-active);
   background-image: var(--select-gradient);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-options.n-base-select-menu .n-base-select-option::before {
+    transition: none;
+  }
 }
