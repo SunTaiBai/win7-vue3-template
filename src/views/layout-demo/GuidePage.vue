@@ -34,8 +34,9 @@ const example = `{
       <h2>3. 选择布局</h2>
       <p>
         默认后台直接使用 BasicLayout。自定义布局可参考 src/views/layout-demo/DemoLayout.vue，给
-        BasicLayout 传入 config。点击齿轮或按 Alt + 逗号打开偏好设置，修改后可直接导出配置。
-        业务页面只需引用 BasicLayout 和导出的配置，无需引入抽屉组件。
+        BasicLayout 传入 config。点击齿轮或按 Alt + 逗号打开偏好设置，修改后可直接导出配置。 给
+        BasicLayout 添加 preferences 即可开放完整面板。只开放侧栏宽度时可传入 :preferences="{ allow:
+        ['sidebar.width'] }"。省略此参数时不显示齿轮。
       </p>
     </article>
   </section>

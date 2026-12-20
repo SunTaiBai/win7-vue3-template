@@ -24,8 +24,40 @@
 - 使用父路由的静态 children 生成菜单，目录可省略 component。使用绝对路径作为菜单 key。分组路径与叶子路径应唯一。
 - `meta.hideInMenu` 隐藏整棵分支，带参数的详情路由不直接生成菜单。可用 `meta.activeMenu` 指定高亮路径。图标默认展示文本，可通过 `#icon="{ item }"` 接入图标组件。
 - 动态权限或自定义数据可给 BasicLayout 传入 menus，数据源自行过滤权限。纯展示组件 Layout 只接收 menus、activeKey 和 config，监听 select 后由调用者处理跳转。
-- 右键标签可固定、刷新、关闭或关闭其他页，中键关闭非固定标签。标签以 fullPath 区分。开启 `content.keepAlive` 后缓存最近访问的标签，`content.maxCache` 默认 10，关闭标签或刷新将释放对应缓存。关闭标签栏时不使用标签缓存。刷新浏览器不会保存标签。
+- 右键标签可固定、刷新、关闭或关闭其他页，中键关闭非固定标签。标签以 fullPath 区分。开启 `content.keepAlive` 后缓存最近访问的标签，`content.maxCache` 默认 10，关闭标签或刷新将释放对应缓存。开启偏好设置或 track-hidden-tabs 时，隐藏标签栏仍保留缓存。刷新浏览器不会保存标签。
 - 可用 header、sidebar、toolbar、breadcrumb、footer 插槽。Layout 的默认插槽是业务内容，BasicLayout 自动放入 RouterView。
+
+## 产品中的偏好设置
+
+普通路由直接使用 BasicLayout 即可。也可通过父路由的 `props` 传入相同参数。下例开放两种布局、侧栏宽度、系统名称和全局主题。
+
+```vue
+<script setup lang="ts">
+import { BasicLayout, type PreferenceOptions } from '@/layouts'
+
+const preferences = {
+  allow: ['mode', 'sidebar.width', 'brand.title', 'theme'],
+  modes: ['sidebar', 'mixed'],
+  storageKey: 'admin:layout:v1',
+} satisfies PreferenceOptions
+</script>
+
+<template>
+  <BasicLayout :preferences="preferences" />
+</template>
+```
+
+| 用法                                                              | 效果                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `<BasicLayout />` 或 `:preferences="false"`                       | 无设置图标、快捷键和偏好读写                     |
+| `<BasicLayout preferences />`                                     | 开放全部设置，默认仅在组件实例内生效             |
+| `:preferences="{ allow: 'all', storageKey: 'my-layout:v1' }"`     | 完整设置并在当前浏览器标签页保存，支持分辨率预览 |
+| `:preferences="{ allow: ['tabbar.enabled', 'content.padding'] }"` | 仅切换标签栏和调整内容边距。空数组关闭入口       |
+
+- `allow` 支持字段和分组，如 `header.enabled`、`sidebar.width`、`navigation`、`menu`、`brand`、`content`。开放 `mode` 才能切换布局，`modes` 限制可选模式。每种模式单独保存调整。
+- `background` 单独控制工业背景图层。开放 `brand` 或 `menu` 不会自动开放背景图片。菜单状态的文字与透明度还需开放 `menu`。只有完整开放时提供配置导入、导出和页面选取。
+- `theme` 开放调色板图标和全局主题弹窗。主题偏好与布局配置独立保存，重置布局不影响主题。
+- 为不同项目和用户指定不同的 storageKey。上述配置只控制客户端界面，业务权限与数据访问仍由应用管理。
 
 ## 单独使用导航
 
@@ -72,15 +104,17 @@ const navigation = {
 }
 ```
 
-## 预设与装饰层
+## 模式与装饰层
 
-默认后台无需导入预设。按需从 `@/layout-presets/horizontal`、`mixed`、`industrial` 或 `screen` 导入同名配置。全屏预设隐藏导航，页面自行提供跳转入口。把最终配置通过父路由的 `props: { config }` 传入，或在自己的布局页面使用 `<BasicLayout :config="config" />`。需要懒加载资源时在该布局页中导入预设。
+`config.mode` 统一控制页面结构。侧边导航 `sidebar` 为默认值，另外有顶部导航 `horizontal`、混合导航 `mixed`、工业布局 `industrial` 和全屏内容 `screen`。混合导航把标题固定在左栏上方。全屏模式隐藏导航、标签栏和页脚。
+
+只有工业布局支持背景图片。旧版使用 `mode: 'horizontal'` 和背景图的配置请改为 `industrial`。保留原有的 `@/layout-presets/*` 导入路径。
 
 ```ts
-import { industrial } from '@/layout-presets/industrial'
-import { mergeLayoutConfig } from '@/layouts/config'
+import type { LayoutConfig } from '@/layouts'
 
-export const config = mergeLayoutConfig(industrial, {
+export const config = {
+  mode: 'industrial',
   brand: {
     title: '综合监控系统',
     width: 420,
@@ -99,7 +133,7 @@ export const config = mergeLayoutConfig(industrial, {
       active: { background: { image: '/active.webp' } },
     },
   },
-})
+} satisfies LayoutConfig
 ```
 
 示例图片路径需要换成实际地址。配置按对象递归合并，数组整组替换。每个 background 可以是对象或从底到顶的图层数组。尺寸和偏移可用数字像素或 CSS 长度。镜像只改变右侧装饰和斜边方向。定位支持 inner、outer、even 和 center。形状支持 rectangle、rounded、parallelogram、trapezoid，或 custom 配合 clipPath。详细类型见 [types.ts](../src/layouts/types.ts)。
@@ -110,13 +144,10 @@ export const config = mergeLayoutConfig(industrial, {
 
 1. 默认直接显示运行概览。点击右上角齿轮或按 `Alt + ,` 打开偏好设置。顶部导航、混合导航和隐藏顶栏时，齿轮悬浮在右侧。
 2. 拖动抽屉左边缘调整宽度。抽屉没有遮罩，修改会直接作用于当前页面。点击“从页面选取配置区域”后选取标题、菜单、侧边栏等区域，按 Esc 取消。
-3. “布局”调整模式、预设和尺寸，“导航”调整菜单形状和排列，“标题”和“背景”编辑标识和图层。“高级”提供代码预览、JSON 保存、清除配置和按需打开的分辨率预览。
-4. 同一浏览器标签页内自动保存配置。切换预设会加载对应默认配置，可以撤销。关闭浏览器标签页前请导出 TypeScript 或保存 JSON。浏览器禁用存储或图片过大时仅保留内存中的修改。只导入可信的本工具配置。
+3. “布局”选择模式，“导航”调整菜单形状和排列，“标题”编辑标识。悬停或聚焦问号查看说明。调色板图标打开主题弹窗。
+4. 工业模式下打开“背景”，选择菜单项，点击属性旁的链条，将该属性同步到普通、悬浮、选中和禁用状态的同一图层。左右菜单组也能双向同步。再次点击解除，不会撤销已同步的值。链接只用于当前编辑，导出的是各状态实际值。
+5. “高级”提供代码、JSON 保存、清除配置和分辨率预览。只导入可信配置。上传图片以内嵌 Data URL 保存，大图片建议改用静态资源地址。存储受限时请先导出配置。
 
-业务项目只需要将导出的配置传给 BasicLayout。实验室通过 toolbar 插槽接入齿轮，首次打开时才加载工具目录内的抽屉。实验室启用 `track-hidden-tabs`，临时隐藏标签栏时继续保留标签和缓存。普通 BasicLayout 默认关闭此选项。
+[实验室](../src/views/layout-demo/DemoLayout.vue) 只使用一个 BasicLayout。偏好抽屉、工业背景面板、主题弹窗按需加载。业务项目无需引入 tools 下的文件。
 
-本地上传的图片以内嵌 Data URL 保存，导出可直接使用。较大的图片建议改成业务资源导入。手填 URL 会保留原值，需确保实际项目可访问。未提供自由拖拽设计画布。
-
-`npm run layout:check` 单独检查工具与布局类型并执行布局测试。业务仍使用原有构建命令。Tailwind 排除 layouts 和 layout-presets，组件使用局部 CSS，项目扩展的工具类放在业务页面。
-
-如需精简模板，可删除 tools/layout-studio 和 package.json 的两条 layout 命令。实验室会自动隐藏齿轮，继续使用默认布局。若要移除整个实验室，再删除 src/router/index.ts 和 src/views/PortalPage.vue 中相应的开发环境代码块及 src/views/layout-demo。业务未引入时可同时移除 src/layout-presets 和 src/layouts。
+运行 `npm run layout:check` 执行布局测试。精简模板时可以移除开发路由、首页开发入口和 src/views/layout-demo。若完全不用布局，还可以一并删除 src/layouts、src/layout-presets、tools/layout-studio 和 package.json 的两条 layout 命令。
