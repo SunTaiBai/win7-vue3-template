@@ -2,13 +2,18 @@ import { buttonTypes } from '../types'
 import night from './dark'
 import light from './light'
 
-import type { ComponentStyles, ThemeStyles } from '../types'
+import type { ComponentStyles, ModeStyles, ThemeStyles } from '../types'
 
 /** 首屏与运行时共用。只合并颜色，不加载色阶和组件库。 */
-export function schemeFor(dark: boolean, common: ThemeStyles, preset: ThemeStyles) {
+export function schemeFor(
+  dark: boolean,
+  common: ThemeStyles,
+  preset: ThemeStyles,
+  edits?: ModeStyles,
+) {
   const key = dark ? 'dark' : 'light'
   const base = dark ? night : light
-  const style = { ...common[key], ...preset[key] }
+  const style = { ...common[key], ...preset[key], ...edits }
   return {
     background: style.background ?? base.background,
     surface: style.surface ?? base.surface,
@@ -32,6 +37,7 @@ export function componentStyles(
   dark: boolean,
   common: ThemeStyles,
   preset: ThemeStyles,
+  edits?: ModeStyles,
 ): ComponentStyles {
   const mode = dark ? 'dark' : 'light'
   const layers = [
@@ -39,6 +45,7 @@ export function componentStyles(
     common[mode]?.components,
     preset.components,
     preset[mode]?.components,
+    edits?.components,
   ]
   const result: ComponentStyles = {}
   for (const layer of layers) {

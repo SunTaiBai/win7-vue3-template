@@ -1,6 +1,7 @@
 import { alpha, mix } from '../algorithms/color'
 import { accent, foreground } from '../algorithms/contrast'
 import { palette } from '../algorithms/palette'
+import { effectiveEdits, projectEdits } from '../edits'
 import { base } from './base'
 import { components } from './components'
 import { componentStyles, schemeFor } from './scheme'
@@ -16,8 +17,10 @@ export function tokensFor(
   common: ThemeStyles,
   heights: ThemeConfig['heights'],
 ) {
-  const scheme = schemeFor(dark, common, preset)
-  const styles = componentStyles(dark, common, preset)
+  const edits = effectiveEdits(dark ? 'dark' : 'light', p.edits)
+  const project = projectEdits(edits)
+  const scheme = schemeFor(dark, common, preset, project)
+  const styles = componentStyles(dark, common, preset, project)
   const scale = palette(primary)
   const target = foreground(primary)
   const hover = mix(primary, target, dark ? 21 : 14),
@@ -39,6 +42,7 @@ export function tokensFor(
   })
   return Object.freeze({
     ...base(p, heights),
+    edits: Object.freeze({ ...edits }),
     /** 是否处于深色模式。 */
     dark,
     /** 语义化颜色集合。 */

@@ -45,6 +45,7 @@ export const useThemeStore = defineStore('theme', () => {
     overrides,
     preferences,
     resolved,
+    setEdits: (edits: P['edits']) => update({ edits }),
     setMode: (mode: P['mode']) => update({ mode }),
     setPreset: (preset: P['preset']) => update({ preset, primaryColor: undefined }),
     setPrimaryColor: (primaryColor: P['primaryColor']) => update({ primaryColor }),

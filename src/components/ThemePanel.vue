@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
 
 import { NButton, NColorPicker, NInputNumber, NSlider, useMessage } from 'naive-ui'
 
@@ -7,6 +7,9 @@ import { formatThemeDefaults, limits, ModeSwitch, presets, useTheme } from '@/co
 
 import HelpTip from './HelpTip.vue'
 defineProps<{ embedded?: boolean }>()
+const VariableEditor = defineAsyncComponent(() => import('./theme/VariableEditor.vue'))
+const sections = ['基础设置', '项目样式', 'Naive UI']
+const section = ref(0)
 const {
   preferences: p,
   tokens,
@@ -45,14 +48,29 @@ function changeHex(event: Event) {
 }
 </script>
 <template>
-  <aside class="rounded-lg border border-default bg-surface">
+  <aside class="min-w-0 self-start rounded-lg border border-default bg-surface">
     <h2
       v-if="!embedded"
       class="border-b border-default px-5 py-4"
     >
       主题设置
     </h2>
-    <div class="grid gap-6 p-5">
+    <div class="m-3 flex gap-1 rounded-control bg-hover p-1">
+      <button
+        v-for="(name, i) in sections"
+        :key="name"
+        class="flex-1 rounded-control py-2 text-sm"
+        :aria-pressed="section === i"
+        :class="section === i && 'bg-surface font-semibold text-accent shadow-sm'"
+        @click="section = i"
+      >
+        {{ name }}
+      </button>
+    </div>
+    <div
+      v-if="section === 0"
+      class="grid gap-6 p-5"
+    >
       <section>
         <h3>
           主题模式
@@ -205,6 +223,13 @@ function changeHex(event: Event) {
         </template>
       </section>
     </div>
+    <template v-else>
+      <div class="mx-4 mb-3"><ModeSwitch /></div>
+      <VariableEditor
+        :key="section"
+        :native="section === 2"
+      />
+    </template>
   </aside>
 </template>
 <style scoped>

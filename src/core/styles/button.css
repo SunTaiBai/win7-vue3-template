@@ -1,6 +1,7 @@
 /* Naive UI 2.42 的 type="tertiary" 和 default 共用主题字段，按实际类型绑定背景和文字。 */
 .n-button--default-type[style*='var(--button-solid-color)'] {
   --solid-normal: var(--button-default-normal);
+  --solid-focus: var(--button-default-focus);
   --solid-normal-text: var(--button-default-normal-text);
   --solid-hover: var(--button-default-hover);
   --solid-hover-text: var(--button-default-hover-text);
@@ -10,36 +11,42 @@
 
 .n-button--primary-type {
   --solid-normal: var(--button-primary-normal);
+  --solid-focus: var(--button-primary-focus);
   --solid-hover: var(--button-primary-hover);
   --solid-pressed: var(--button-primary-pressed);
 }
 
 .n-button--info-type {
   --solid-normal: var(--button-info-normal);
+  --solid-focus: var(--button-info-focus);
   --solid-hover: var(--button-info-hover);
   --solid-pressed: var(--button-info-pressed);
 }
 
 .n-button--success-type {
   --solid-normal: var(--button-success-normal);
+  --solid-focus: var(--button-success-focus);
   --solid-hover: var(--button-success-hover);
   --solid-pressed: var(--button-success-pressed);
 }
 
 .n-button--warning-type {
   --solid-normal: var(--button-warning-normal);
+  --solid-focus: var(--button-warning-focus);
   --solid-hover: var(--button-warning-hover);
   --solid-pressed: var(--button-warning-pressed);
 }
 
 .n-button--error-type {
   --solid-normal: var(--button-error-normal);
+  --solid-focus: var(--button-error-focus);
   --solid-hover: var(--button-error-hover);
   --solid-pressed: var(--button-error-pressed);
 }
 
 .n-button--tertiary-type[style*='var(--button-solid-color)'] {
   --solid-normal: var(--button-tertiary-normal);
+  --solid-focus: var(--button-tertiary-focus);
   --solid-normal-text: var(--button-tertiary-normal-text);
   --solid-hover: var(--button-tertiary-hover);
   --solid-hover-text: var(--button-tertiary-hover-text);
@@ -51,6 +58,10 @@
 .n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(.n-button--disabled) {
   --button-solid-color: transparent;
   background: var(--solid-normal);
+}
+
+.n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(.n-button--disabled):focus {
+  background: var(--solid-focus, var(--solid-normal));
 }
 
 .n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(.n-button--disabled):hover {

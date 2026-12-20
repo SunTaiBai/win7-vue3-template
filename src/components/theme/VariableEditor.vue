@@ -1,0 +1,224 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+
+import { NButton, NSelect, useMessage } from 'naive-ui'
+
+import { useTheme } from '@/core'
+import { effectiveEdits, validEdit } from '@/core/theme/edits'
+
+import VariableField from './VariableField.vue'
+import { nativeFields, projectFields } from './variables'
+
+import type { ThemeEdits } from '@/core/theme/types'
+const props = defineProps<{ native: boolean }>()
+const { preferences, tokens, dark, setEdits } = useTheme()
+const message = useMessage()
+const query = ref(''),
+  category = ref(''),
+  modified = ref(false),
+  file = ref<HTMLInputElement>()
+const mode = computed(() => (dark.value ? 'dark' : 'light'))
+const changes = computed(() => preferences.value.edits?.[mode.value] ?? {})
+const fields = computed(() =>
+  props.native ? nativeFields(tokens.value) : projectFields(tokens.value),
+)
+const groups = computed(() =>
+  [...new Set(fields.value.map((f) => f.group))].map((g) => ({ label: g, value: g })),
+)
+const matches = computed(() =>
+  fields.value.filter(
+    (f) =>
+      (!modified.value || changes.value[f.path] !== undefined) &&
+      (!category.value || category.value === f.group) &&
+      query.value
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .every((q) => `${f.group} N${f.path} ${f.help}`.toLowerCase().includes(q)),
+  ),
+)
+const limit = ref(30)
+const list = ref<HTMLElement>()
+watch([query, category, modified], () => {
+  limit.value = 30
+  list.value?.scrollTo(0, 0)
+})
+function set(path: string, value?: string) {
+  const current = { ...changes.value }
+  if (value === undefined) delete current[path]
+  else current[path] = value
+  setEdits({ ...preferences.value.edits, [mode.value]: current })
+}
+function clear() {
+  if (window.confirm('还原当前模式下的全部项目样式和 Naive UI 变量？'))
+    setEdits({ ...preferences.value.edits, [mode.value]: {} })
+}
+function download() {
+  const edits = preferences.value.edits
+  const exported = { light: effectiveEdits('light', edits), dark: effectiveEdits('dark', edits) }
+  const url = URL.createObjectURL(
+    new Blob([`${JSON.stringify(exported, null, 2)}\n`], {
+      type: 'application/json',
+    }),
+  )
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'variables.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+async function upload() {
+  const input = file.value,
+    source = input?.files?.[0]
+  if (!input || !source) return
+  input.value = ''
+  try {
+    if (source.size > 1024 * 1024) throw new Error('文件超过 1 MB')
+    const data: unknown = JSON.parse(await source.text())
+    if (!data || typeof data !== 'object' || Array.isArray(data))
+      throw new Error('需要主题变量 JSON 对象')
+    const next: ThemeEdits = {}
+    for (const [key, values] of Object.entries(data)) {
+      if (
+        (key !== 'light' && key !== 'dark') ||
+        !values ||
+        typeof values !== 'object' ||
+        Array.isArray(values)
+      )
+        throw new Error('需要 light 或 dark 分组')
+      const group: Record<string, string> = {}
+      // 两种模式的变量清单不完全相同，按文件中的目标模式校验。
+      const all = [
+        ...nativeFields({ ...tokens.value, dark: key === 'dark' }),
+        ...projectFields(tokens.value),
+      ]
+      const allowed = new Map(all.map((f) => [f.path, f]))
+      for (const [path, value] of Object.entries(values)) {
+        const field = allowed.get(path)
+        if (
+          !field ||
+          typeof value !== 'string' ||
+          !validEdit(path, value) ||
+          (field.kind === 'color' && !CSS.supports('color', value))
+        )
+          throw new Error(`无效变量 ${path}`)
+        group[path] = value
+      }
+      next[key] = group
+    }
+    if (!window.confirm('用导入内容替换浅色和深色的高级设置？基础设置保持不变。')) return
+    setEdits(next)
+    message.success('已导入主题变量')
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : '导入失败')
+  }
+}
+</script>
+<template>
+  <div class="min-w-0 px-4 pb-4">
+    <p class="mb-3 text-xs leading-5 text-secondary">
+      正在编辑{{ dark ? '深色' : '浅色' }}模式 · 修改即时生效，所有皮肤共享。清空输入框可恢复继承。
+    </p>
+    <input
+      v-model="query"
+      type="search"
+      aria-label="搜索主题变量"
+      placeholder="搜索组件、变量名或中文说明"
+      class="control mb-2 w-full border border-default bg-surface px-2 text-sm"
+    />
+    <NSelect
+      :value="category || null"
+      :options="groups"
+      filterable
+      clearable
+      placeholder="全部分组"
+      aria-label="选择变量分组"
+      @update:value="(v) => (category = v ?? '')"
+    />
+    <div class="my-3 flex flex-wrap justify-between gap-1 text-xs">
+      <label>
+        <input
+          v-model="modified"
+          type="checkbox"
+        />
+        仅已修改
+      </label>
+      <span class="text-secondary">{{ matches.length }} / {{ fields.length }} 项</span>
+    </div>
+    <div
+      ref="list"
+      class="list"
+    >
+      <template
+        v-for="(field, i) in matches.slice(0, limit)"
+        :key="field.path"
+      >
+        <div
+          v-if="field.group !== matches[i - 1]?.group"
+          class="sticky top-0 z-10 rounded bg-hover px-2 py-2 text-sm font-semibold"
+        >
+          {{ field.group }}
+        </div>
+        <VariableField
+          :field="field"
+          :changed="changes[field.path] !== undefined"
+          @change="(value) => set(field.path, value)"
+        />
+      </template>
+      <p
+        v-if="!matches.length"
+        class="py-6 text-center text-sm text-secondary"
+      >
+        没有匹配的变量
+      </p>
+      <NButton
+        v-if="limit < matches.length"
+        block
+        class="mt-3"
+        @click="limit += 30"
+      >
+        再显示 30 项
+      </NButton>
+    </div>
+    <div class="mt-3 flex flex-wrap gap-2">
+      <NButton
+        size="small"
+        @click="file?.click()"
+      >
+        导入
+      </NButton>
+      <NButton
+        size="small"
+        @click="download"
+      >
+        导出变量
+      </NButton>
+      <NButton
+        size="small"
+        :disabled="!Object.keys(changes).length"
+        @click="clear"
+      >
+        还原本模式
+      </NButton>
+      <input
+        ref="file"
+        type="file"
+        hidden
+        accept=".json"
+        @change="upload"
+      />
+    </div>
+    <p class="mt-2 text-xs leading-5 text-secondary">
+      导出包含两种模式的高级变量。替换 src/config/themes/variables.json
+      后重新打包。基础设置单独复制。
+    </p>
+  </div>
+</template>
+<style scoped>
+.list {
+  max-height: clamp(300px, 52vh, 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 5px;
+}
+</style>

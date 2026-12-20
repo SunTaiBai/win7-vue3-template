@@ -2,10 +2,14 @@ import type { presets } from '../../config/themes'
 import type { tokensFor } from './tokens/semantic'
 import type { Nullable } from '#/common'
 
+/** 仅保存用户修改的变量，浅深模式独立。路径例如 Button.colorPrimary。 */
+export type ThemeEdits = Partial<Record<'light' | 'dark', Record<string, string>>>
+
 /** 允许用户在设置面板调整的偏好。持久化格式由 storage.ts 维护。 */
 export interface ThemePreferences {
   /** 偏好数据结构版本号。 */
   version: 1
+  edits?: ThemeEdits
   /** 外观模式：浅色、深色或跟随系统。 */
   mode: 'light' | 'dark' | 'system'
   /** 当前选中的皮肤预设键名。 */

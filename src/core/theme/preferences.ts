@@ -2,6 +2,7 @@ import { defaults } from '../../config/theme'
 import { presets } from '../../config/themes'
 import { solid } from './algorithms/color'
 import { limits } from './define'
+import { readEdits } from './edits'
 
 import type { ThemePreferences } from './types'
 
@@ -35,6 +36,8 @@ export function pickPreferences(
   }
   const { mode, preset, primaryColor, radius, fontSize, density, components } = raw
   const result: PreferenceOverrides = {}
+  const edits = readEdits(raw.edits)
+  if (edits) result.edits = edits
   if (mode === 'system' || mode === 'dark' || mode === 'light') {
     result.mode = mode
   }

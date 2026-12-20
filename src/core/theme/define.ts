@@ -30,7 +30,7 @@ function checkSize(path: string, value: unknown, { min, max }: { min: number; ma
 }
 
 // 仅允许纯色和由六位 HEX 色标构成的线性渐变，避免把任意 CSS 写入变量。
-const gradient =
+export const gradient =
   /^linear-gradient\(\s*(?:-?\d+(?:\.\d+)?deg\s*,\s*)?#[\da-f]{6}(?:\s*,\s*#[\da-f]{6})+\s*\)$/i
 
 /** 校验背景值是否为六位 HEX 纯色或受限格式的线性渐变。 */

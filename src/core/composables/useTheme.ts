@@ -18,6 +18,7 @@ export function useTheme() {
     preferences: computed(() => readonly(s.preferences)),
     dark: computed(() => s.resolved.dark),
     tokens: computed(() => s.resolved.tokens),
+    setEdits: s.setEdits,
     setMode,
     setPreset,
     setPrimaryColor,
