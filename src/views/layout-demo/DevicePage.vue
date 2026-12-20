@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, h, ref } from 'vue'
+
+import { type DataTableColumns, NCard, NDataTable, NInput, NTag } from 'naive-ui'
 
 import { devices } from './devices'
 const props = defineProps<{ maintenance?: boolean }>()
@@ -14,43 +16,45 @@ const rows = computed(() =>
         .includes(keyword.value.trim().toLowerCase()),
   ),
 )
+
+const columns = computed<DataTableColumns<(typeof devices)[number]>>(() => [
+  { key: 'code', title: '编号' },
+  { key: 'name', title: '设备名称' },
+  { key: 'area', title: '所在区域' },
+  props.maintenance
+    ? { key: 'task', title: '检修任务' }
+    : {
+        key: 'status',
+        title: '状态',
+        render: (d) =>
+          h(NTag, { type: d.task ? 'warning' : 'success', size: 'small', bordered: false }, () =>
+            d.task ? '检修中' : '正常运行',
+          ),
+      },
+  { key: 'time', title: '更新时间' },
+])
 </script>
 <template>
   <section class="demo-page">
     <header>
       <h1>{{ maintenance ? '检修记录' : '设备列表' }}</h1>
-      <input
-        v-model="keyword"
-        type="search"
+      <NInput
+        v-model:value="keyword"
+        style="width: min(100%, 260px)"
+        clearable
         placeholder="搜索编号、设备或区域"
-        aria-label="搜索设备"
+        :input-props="{ 'aria-label': '搜索设备' }"
       />
     </header>
-    <article>
-      <table>
-        <thead>
-          <tr>
-            <th>编号</th>
-            <th>设备名称</th>
-            <th>所在区域</th>
-            <th>{{ maintenance ? '检修任务' : '状态' }}</th>
-            <th>更新时间</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="d in rows"
-            :key="d.code"
-          >
-            <td>{{ d.code }}</td>
-            <td>{{ d.name }}</td>
-            <td>{{ d.area }}</td>
-            <td>{{ maintenance ? d.task : d.task ? '检修中' : '正常运行' }}</td>
-            <td>{{ d.time }}</td>
-          </tr>
-          <tr v-if="!rows.length"><td colspan="5">未找到匹配设备</td></tr>
-        </tbody>
-      </table>
-    </article>
+    <NCard :content-style="{ padding: 0 }">
+      <NDataTable
+        :columns="columns"
+        :data="rows"
+        :scroll-x="640"
+        :bordered="false"
+      >
+        <template #empty>未找到匹配设备</template>
+      </NDataTable>
+    </NCard>
   </section>
 </template>

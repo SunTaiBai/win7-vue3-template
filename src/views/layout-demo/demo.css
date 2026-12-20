@@ -20,14 +20,13 @@
 .demo-layout .jsj-standard .demo-metrics {
   gap: 16px;
 }
-.demo-layout .jsj-standard .demo-metrics strong,
-.demo-layout .jsj-standard .demo-page a {
-  color: rgb(var(--color-accent));
+.demo-page .n-card {
+  border-radius: 12px;
+  min-width: 0;
 }
-@media (min-width: 761px) {
-  .demo-layout .jsj-standard .demo-page article {
-    padding: 20px;
-  }
+.demo-metrics .n-statistic-value__content {
+  color: rgb(var(--color-accent));
+  font-weight: 600;
 }
 .demo-page header {
   display: flex;
@@ -49,92 +48,26 @@
   color: rgb(var(--color-secondary));
   line-height: 1.85;
 }
-.demo-page a {
-  color: rgb(var(--color-primary));
-  text-decoration: none;
-}
-.demo-page a:hover {
-  text-decoration: underline;
-}
-.demo-layout .demo-button,
-.demo-page input {
-  border-radius: var(--radius);
-  padding: 7px 14px;
-  background: rgb(var(--color-primary) / 0.09);
-  color: rgb(var(--color-primary));
-  white-space: nowrap;
-}
-.demo-layout .demo-button:hover {
-  background: rgb(var(--color-primary) / 0.16);
-}
-.demo-page input {
-  background: var(--surface);
-  color: inherit;
-  border: 1px solid var(--line);
-  max-width: 100%;
-}
-.demo-page article {
-  background: var(--surface);
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  padding: 22px;
-  overflow: auto;
-}
 .demo-metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 18px;
 }
-.demo-metrics strong {
-  display: block;
-  font-size: 32px;
-  margin-top: 10px;
-  color: rgb(var(--color-primary));
-}
-.demo-metrics small {
-  font-weight: 400;
-  font-size: 14px;
-}
 .demo-task {
   display: grid;
   grid-template-columns: 1fr 1fr 2fr auto;
   gap: 14px;
-  border-top: 1px solid var(--line);
-  margin-top: 16px;
-  padding-top: 16px;
-}
-.demo-page table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  white-space: nowrap;
-}
-.demo-page th,
-.demo-page td {
-  padding: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.demo-page th,
-.demo-page pre {
-  background: rgb(var(--color-foreground) / 0.045);
-}
-.demo-page pre {
-  padding: 16px;
-  border-radius: 8px;
-  overflow: auto;
 }
 @media (max-width: 600px) {
   .demo-task {
     grid-template-columns: 1fr 1fr;
   }
-  .demo-page article {
-    padding: 14px;
-  }
+
   .demo-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
   }
-  .demo-metrics article {
+  .demo-metrics .n-card > .n-card__content {
     padding: 9px;
     font-size: 12px;
   }
