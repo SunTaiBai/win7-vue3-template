@@ -16,6 +16,7 @@ import {
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import ModeSwitch from '@/components/common/ModeSwitch.vue'
 import { useTheme } from '@/composables/useTheme'
+import { type ButtonType, buttonTypes } from '@/theme/types'
 import { title } from '~/src/config/app'
 
 import PreviewTable from './PreviewTable.vue'
@@ -39,6 +40,26 @@ const alerts = {
 }
 const visible = ref(false),
   tab = ref('basic')
+const buttonLabels: Record<ButtonType, string> = {
+  default: '默认按钮',
+  primary: '主要按钮',
+  info: '信息按钮',
+  success: '成功按钮',
+  warning: '警告按钮',
+  error: '错误按钮',
+  tertiary: '次要按钮',
+}
+function previewButton(type: ButtonType) {
+  if (type === 'tertiary') {
+    showDialog()
+  } else if (type === 'primary') {
+    message.success('操作成功')
+  } else if (type === 'default') {
+    message.info(buttonLabels.default)
+  } else {
+    message[type](buttonLabels[type])
+  }
+}
 function showDialog() {
   dialog.create({
     title: '主题预览',
@@ -102,14 +123,26 @@ function showDialog() {
               打开弹窗
             </button>
           </div>
-          <div class="mb-4 flex flex-wrap gap-2">
-            <NButton
-              type="primary"
-              @click="message.success('操作成功')"
+          <div
+            role="group"
+            aria-label="实心按钮预览"
+            class="mb-4 flex flex-wrap gap-3"
+          >
+            <div
+              v-for="type in buttonTypes"
+              :key="type"
+              class="grid gap-1.5 text-center"
             >
-              主要按钮
-            </NButton>
-            <NButton @click="showDialog">次要按钮</NButton>
+              <NButton
+                :type="type"
+                @click="previewButton(type)"
+              >
+                {{ buttonLabels[type] }}
+              </NButton>
+              <span class="text-xs text-secondary">{{ type }}</span>
+            </div>
+          </div>
+          <div class="mb-4 flex flex-wrap gap-2">
             <NButton disabled>禁用按钮</NButton>
             <NPopover trigger="click">
               <template #trigger><NButton>浮层预览</NButton></template>
