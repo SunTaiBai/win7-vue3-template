@@ -1,4 +1,4 @@
-import type { presets } from './presets'
+import type { presets } from '../../config/themes'
 import type { tokensFor } from './tokens/semantic'
 import type { Nullable } from '#/common'
 

@@ -1,15 +1,15 @@
-import { defaultPreferences, defineThemeConfig } from '../theme/define'
-import { presets } from '../theme/presets'
+import { defaultPreferences, defineThemeConfig } from '../core/theme/define'
+import { presets } from './themes'
 
 /**
  * 项目主题入口。改默认外观只需调整下方配置，无需修改计算逻辑或页面。
  *
- * 改某套皮肤的颜色请去 src/theme/presets/同名文件.ts。
+ * 改某套皮肤的颜色请去 src/config/themes/同名文件.ts。
  * 只想试效果可在首页操作。检查交付默认值时使用新隐私窗口，或点击“恢复默认”。
  * 颜色使用 #RRGGBB，尺寸使用数字，单位统一为 px。
  */
 const themeConfig = defineThemeConfig({
-  // 默认皮肤。可选值由 src/theme/presets/index.ts 的注册键自动推导。
+  // 默认皮肤。可选值由 src/config/themes/index.ts 的注册键自动推导。
   // 填 blue、green、purple、orange 等键名，不能填写中文名称或色值。
   preset: 'blue',
 

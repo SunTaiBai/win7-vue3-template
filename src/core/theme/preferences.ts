@@ -1,7 +1,7 @@
-import { defaults } from '../config/theme'
+import { defaults } from '../../config/theme'
+import { presets } from '../../config/themes'
 import { solid } from './algorithms/color'
 import { limits } from './define'
-import { presets } from './presets'
 
 import type { ThemePreferences } from './types'
 

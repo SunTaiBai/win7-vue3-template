@@ -3,7 +3,7 @@ import { h, ref } from 'vue'
 
 import { NDataTable, NInput, NSelect } from 'naive-ui'
 
-import { useTableTheme } from '@/composables/useTableTheme'
+import { useTableTheme } from '@/core'
 
 import type { DemoRow } from './types'
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui'

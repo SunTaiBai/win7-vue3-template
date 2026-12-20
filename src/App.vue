@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
 
-import AppProvider from '@/providers/AppProvider.vue'
+import AppProvider from '@/core/providers/AppProvider.vue'
 </script>
 <template>
   <AppProvider><RouterView /></AppProvider>

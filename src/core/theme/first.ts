@@ -1,7 +1,7 @@
-import themeConfig from '../config/theme'
+import themeConfig from '../../config/theme'
+import { presets } from '../../config/themes'
 import { applyTheme } from './apply'
 import { isDark } from './preferences'
-import { presets } from './presets'
 import { restore } from './storage'
 import { schemeFor } from './tokens/scheme'
 

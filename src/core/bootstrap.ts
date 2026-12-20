@@ -3,7 +3,7 @@ import './styles/index.css'
 import { disposePinia } from 'pinia'
 import { createApp, watchEffect } from 'vue'
 
-import App from './App.vue'
+import App from '../App.vue'
 import { useTheme } from './composables/useTheme'
 import { install } from './plugins'
 import { toCssVariables } from './theme/adapters/css'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { cn } from '@/utils/cn'
+import { cn } from '@/core/utils/cn'
 void test('class merge', () => {
   assert.equal(cn('text-body text-secondary', 'text-primary'), 'text-body text-primary')
 })

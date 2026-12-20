@@ -1,6 +1,6 @@
 import { computed, readonly } from 'vue'
 
-import { useThemeStore } from '@/stores/modules/theme'
+import { useThemeStore } from '@/core/stores/theme'
 export function useTheme() {
   const s = useThemeStore()
   const {

@@ -13,8 +13,8 @@ import {
   zhCN,
 } from 'naive-ui'
 
-import { useTheme } from '@/composables/useTheme'
-import { createNaiveTheme } from '@/theme/adapters/naive'
+import { useTheme } from '@/core/composables/useTheme'
+import { createNaiveTheme } from '@/core/theme/adapters/naive'
 const { tokens, dark } = useTheme()
 const overrides = computed(() => createNaiveTheme(tokens.value))
 </script>

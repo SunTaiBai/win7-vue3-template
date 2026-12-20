@@ -9,7 +9,7 @@ export function firstPaint(): Plugin {
     name: 'first-paint',
     transformIndexHtml(html) {
       const code = buildSync({
-        entryPoints: ['src/theme/first.ts'],
+        entryPoints: ['src/core/theme/first.ts'],
         bundle: true,
         write: false,
         target: 'chrome92',

@@ -1,4 +1,4 @@
-import themeConfig from '../config/theme'
+import themeConfig from '../../config/theme'
 import { browserStorage } from '../utils/storage'
 import { normalize, pickPreferences, record } from './preferences'
 

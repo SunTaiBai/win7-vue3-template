@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import BaseIcon from '@/components/base/BaseIcon.vue'
-import { useTheme } from '@/composables/useTheme'
-import { cn } from '@/utils/cn'
+import { useTheme } from '@/core/composables/useTheme'
+import { cn } from '@/core/utils/cn'
+
+import BaseIcon from './BaseIcon.vue'
 const { preferences, setMode } = useTheme()
 const modes = { light: '浅色', dark: '深色', system: '系统' }
 </script>

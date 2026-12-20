@@ -1,4 +1,4 @@
-import { defineTheme } from '../define'
+import { defineTheme } from '../../core/theme/define'
 
 /**
  * 蓝色皮肤，也是完整配置示例。只需 name 和 primary 就能使用。

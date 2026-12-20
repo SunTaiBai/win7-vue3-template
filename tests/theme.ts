@@ -3,16 +3,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import themeConfig, { defaults } from '@/config/theme'
-import { defineTheme, defineThemeConfig, presets, resolveTheme } from '@/theme'
-import { chartColors } from '@/theme/adapters/chart'
-import { toCssVariables } from '@/theme/adapters/css'
-import { createNaiveTheme } from '@/theme/adapters/naive'
-import { alpha, solid } from '@/theme/algorithms/color'
-import { defaultPreferences } from '@/theme/define'
-import { tokensFor } from '@/theme/tokens/semantic'
-import { buttonTypes } from '@/theme/types'
+import { defineTheme, defineThemeConfig, presets, resolveTheme } from '@/core/theme'
+import { chartColors } from '@/core/theme/adapters/chart'
+import { toCssVariables } from '@/core/theme/adapters/css'
+import { createNaiveTheme } from '@/core/theme/adapters/naive'
+import { alpha, solid } from '@/core/theme/algorithms/color'
+import { defaultPreferences } from '@/core/theme/define'
+import { tokensFor } from '@/core/theme/tokens/semantic'
+import { buttonTypes } from '@/core/theme/types'
 
-import type { ThemeTokens } from '@/theme'
+import type { ThemeTokens } from '@/core/theme'
 
 function assertReadable(t: ThemeTokens, id: string) {
   const c = t.colors

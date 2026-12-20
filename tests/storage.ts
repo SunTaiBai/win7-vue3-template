@@ -4,13 +4,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { defaults } from '@/config/theme'
-import { useThemeStore } from '@/stores/modules/theme'
-import { resolveTheme } from '@/theme'
-import { applyTheme } from '@/theme/apply'
-import { normalize } from '@/theme/preferences'
-import { key, readOverrides, restore, save, themeStorage } from '@/theme/storage'
+import { useThemeStore } from '@/core/stores/theme'
+import { resolveTheme } from '@/core/theme'
+import { applyTheme } from '@/core/theme/apply'
+import { normalize } from '@/core/theme/preferences'
+import { key, readOverrides, restore, save, themeStorage } from '@/core/theme/storage'
 
-import type { ThemePreferences } from '@/theme'
+import type { ThemePreferences } from '@/core/theme'
 
 function memoryStorage() {
   const data = new Map<string, string>()

@@ -1,7 +1,7 @@
-import themeConfig from '../config/theme'
+import themeConfig from '../../config/theme'
+import { presets } from '../../config/themes'
 import { solid } from './algorithms/color'
 import { isDark, normalize } from './preferences'
-import { presets } from './presets'
 import { tokensFor } from './tokens/semantic'
 
 import type { ResolvedTheme, ThemePreferences, ThemeStyles } from './types'

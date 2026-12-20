@@ -1,5 +1,5 @@
 import type { Nullable, Recordable } from '#/common'
-import type { ThemeTokens } from '~/src/theme'
+import type { ThemeTokens } from '~/src/core/theme'
 import type { RouteMeta } from 'vue-router'
 export const meta: RouteMeta = { title: 'preview' }
 export const item: Recordable<Nullable<ThemeTokens>> = { sample: null }

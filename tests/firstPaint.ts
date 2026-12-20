@@ -4,12 +4,12 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 
 import themeConfig, { defaults } from '@/config/theme'
-import { presets, resolveTheme } from '@/theme'
-import { key } from '@/theme/storage'
+import { presets, resolveTheme } from '@/core/theme'
+import { key } from '@/core/theme/storage'
 
 void test('首屏内联脚本与运行时在所有皮肤和模式下使用相同的背景', () => {
   const js = buildSync({
-    entryPoints: ['src/theme/first.ts'],
+    entryPoints: ['src/core/theme/first.ts'],
     bundle: true,
     write: false,
     target: 'chrome92',

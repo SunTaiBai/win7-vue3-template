@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { NColorPicker, NSlider } from 'naive-ui'
 
-import ModeSwitch from '@/components/common/ModeSwitch.vue'
-import { useTheme } from '@/composables/useTheme'
-import { presets } from '@/theme'
-import { limits } from '@/theme/define'
+import { limits, ModeSwitch, presets, useTheme } from '@/core'
 const {
   preferences: p,
   tokens,

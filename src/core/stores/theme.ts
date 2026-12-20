@@ -2,12 +2,12 @@ import { usePreferredDark } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import { computed, shallowRef, watch } from 'vue'
 
-import { resolveTheme } from '@/theme'
-import { normalize, pickPreferences } from '@/theme/preferences'
-import { readOverrides, save, themeStorage } from '@/theme/storage'
+import { resolveTheme } from '@/core/theme'
+import { normalize, pickPreferences } from '@/core/theme/preferences'
+import { readOverrides, save, themeStorage } from '@/core/theme/storage'
 
-import type { ThemePreferences as P } from '@/theme'
-import type { PreferenceOverrides } from '@/theme/preferences'
+import type { ThemePreferences as P } from '@/core/theme'
+import type { PreferenceOverrides } from '@/core/theme/preferences'
 
 export const useThemeStore = defineStore('theme', () => {
   const storage = themeStorage()
