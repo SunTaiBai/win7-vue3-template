@@ -13,6 +13,7 @@ const props = defineProps<{
   horizontal?: boolean
   collapsed?: boolean
   mirror?: boolean
+  level?: number
   menu?: LayoutConfig['menu']
 }>()
 const emit = defineEmits<{ select: [key: string] }>()
@@ -106,7 +107,7 @@ function appearance(m: LayoutMenuItem) {
       height: lengthCss(item.height ?? 40),
       color: state?.color ?? item.color,
       opacity: state?.opacity ?? item.opacity,
-      borderRadius: shape === 'rounded' ? 'var(--radius,6px)' : '0',
+      borderRadius: shape === 'rounded' ? 'var(--jsj-menu-radius,var(--radius,6px))' : '0',
       clipPath:
         shape === 'custom'
           ? item.clipPath
@@ -122,7 +123,8 @@ const rows = computed(() => props.menus.map(appearance))
   <div
     ref="root"
     class="jsj-menu"
-    :class="{ 'jsj-row': horizontal }"
+    :class="{ 'jsj-row': horizontal, 'jsj-plain': industrial === false }"
+    :style="{ '--jsj-indent': (props.level ?? 0) * 24 + 'px' }"
     @keydown.esc="escape"
   >
     <div
@@ -148,12 +150,14 @@ const rows = computed(() => props.menus.map(appearance))
           :mirror="mirror"
           :transparent-image="imageMenu"
         />
-        <slot
-          name="icon"
-          :item="m"
-        >
-          <span v-if="m.icon || collapsed">{{ m.icon || m.title.slice(0, 1) }}</span>
-        </slot>
+        <span class="jsj-glyph">
+          <slot
+            name="icon"
+            :item="m"
+          >
+            <span v-if="m.icon || collapsed">{{ m.icon || m.title.slice(0, 1) }}</span>
+          </slot>
+        </span>
         <span
           v-if="!collapsed"
           class="jsj-label"
@@ -172,8 +176,9 @@ const rows = computed(() => props.menus.map(appearance))
           <path d="m4 6 4 4 4-4" />
         </svg>
       </button>
-      <template v-if="m.children?.length && opened.includes(m.key)">
+      <Transition :name="floating ? 'fly' : 'unfold'">
         <div
+          v-if="m.children?.length && opened.includes(m.key)"
           :ref="
             (el) => {
               if (el) popup = el as HTMLElement
@@ -184,6 +189,7 @@ const rows = computed(() => props.menus.map(appearance))
         >
           <LayoutMenu
             :menus="m.children"
+            :level="floating ? 0 : (level ?? 0) + 1"
             :active-key="activeKey"
             :menu="horizontal ? undefined : menu"
             @select="choose"
@@ -199,7 +205,7 @@ const rows = computed(() => props.menus.map(appearance))
             </template>
           </LayoutMenu>
         </div>
-      </template>
+      </Transition>
     </div>
   </div>
 </template>
@@ -274,5 +280,105 @@ svg {
   background: rgb(var(--color-surface, 255 255 255));
   color: rgb(var(--color-foreground, 31 41 55));
   box-shadow: 0 6px 24px #10182726;
+}
+.jsj-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.jsj-glyph:empty {
+  display: none;
+}
+.jsj-plain {
+  gap: 2px;
+}
+.jsj-plain.jsj-row {
+  --jsj-menu-radius: 6px;
+  gap: var(--jsj-gap, 2px);
+}
+.jsj-plain > div > button {
+  gap: 8px;
+  padding: 0 12px 0 calc(8px + var(--jsj-indent));
+  font-size: 14px;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    padding 0.15s;
+}
+.jsj-plain > div > button.jsj-mini {
+  padding: 0;
+}
+.jsj-plain.jsj-row > div > button {
+  padding: 0 10px;
+}
+.jsj-plain .jsj-nested {
+  padding: 2px 0 0;
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.jsj-plain .jsj-glyph {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.25s;
+}
+.jsj-plain .jsj-glyph :deep(svg) {
+  width: 16px;
+  height: 16px;
+}
+.jsj-plain button:not(:disabled):hover .jsj-glyph {
+  transform: scale(1.2);
+}
+.jsj-plain button > svg {
+  transition: transform 0.25s ease;
+}
+.jsj-plain button:not(:disabled):hover {
+  background: var(--jsj-hover);
+}
+.jsj-plain button.jsj-current {
+  background: var(--jsj-active);
+  color: var(--jsj-active-text);
+}
+.jsj-plain:not(.jsj-row) > div > button.jsj-current[aria-expanded]:not(.jsj-mini):not(:hover) {
+  background: transparent;
+}
+.jsj-plain > div > button.jsj-current:not([aria-expanded]) {
+  background: var(--jsj-active);
+}
+.jsj-plain button:focus-visible {
+  outline-offset: -2px;
+}
+.unfold-enter-active,
+.unfold-leave-active {
+  transition:
+    grid-template-rows 0.25s ease,
+    opacity 0.2s;
+  overflow: hidden;
+}
+.unfold-enter-active > .jsj-menu,
+.unfold-leave-active > .jsj-menu {
+  min-height: 0;
+}
+.jsj-plain .jsj-nested.unfold-enter-from,
+.jsj-plain .jsj-nested.unfold-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.fly-enter-active,
+.fly-leave-active {
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s;
+  transform-origin: top;
+}
+.fly-enter-from,
+.fly-leave-to {
+  opacity: 0;
+  transform: translateY(-3px) scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .jsj-menu * {
+    transition: none !important;
+  }
 }
 </style>

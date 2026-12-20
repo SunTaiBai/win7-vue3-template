@@ -19,10 +19,10 @@ export function mergeLayoutConfig(...parts: LayoutConfig[]): LayoutConfig {
 export const defaults: LayoutConfig = {
   mode: 'sidebar',
   header: { height: 50 },
-  sidebar: { width: 224, collapsedWidth: 64 },
+  sidebar: { width: 224, collapsedWidth: 60 },
   brand: { title: 'JSJ' },
-  navigation: { gap: 6 },
-  menu: { item: { height: 40, shape: 'rounded' } },
+  navigation: { gap: 2 },
+  menu: { item: { height: 42, shape: 'rounded' } },
   tabbar: { height: 38 },
   content: { padding: 16 },
 }

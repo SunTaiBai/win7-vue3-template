@@ -12,7 +12,12 @@ import { trail } from './navigation'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
 defineOptions({ name: 'JsjLayout' })
-const props = defineProps<{ config?: LayoutConfig; menus?: LayoutMenuItem[]; activeKey?: string }>()
+const props = defineProps<{
+  config?: LayoutConfig
+  menus?: LayoutMenuItem[]
+  activeKey?: string
+  maximized?: boolean
+}>()
 const emit = defineEmits<{ select: [key: string] }>()
 const c = computed(() => resolveLayout(props.config))
 provide(
@@ -36,8 +41,34 @@ const hasSide = computed(
   () => c.value.sidebar?.enabled !== false && (mixed.value || c.value.mode === 'sidebar'),
 )
 const isSmall = useMediaQuery('(max-width: 760px)')
+const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+const content = ref<HTMLElement>()
+watch(
+  () => props.activeKey,
+  () => {
+    if (!reducedMotion.value && c.value.mode !== 'industrial') {
+      content.value?.animate(
+        [
+          { opacity: 0.45, transform: 'translateX(-10px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 240, easing: 'ease-out' },
+      )
+    }
+  },
+  { flush: 'post' },
+)
 const drawer = ref(false),
   folded = ref(false)
+const pinned = ref(true)
+function toggleSide() {
+  if (isSmall.value) {
+    drawer.value = !drawer.value
+    return
+  }
+  pinned.value = true
+  folded.value = !folded.value
+}
 watch(
   () => c.value.sidebar?.collapsed,
   (v) => {
@@ -70,6 +101,7 @@ function chooseTop(key: string) {
 <template>
   <div
     class="jsj-layout"
+    :class="{ 'jsj-standard': c.mode !== 'industrial', 'jsj-maximized': maximized }"
     @keydown.esc="drawer = false"
   >
     <LayoutBackground :background="c.background" />
@@ -83,7 +115,11 @@ function chooseTop(key: string) {
     <aside
       v-if="hasSide && (!isSmall || drawer)"
       :class="{ 'jsj-drawer': isSmall }"
+      :data-collapsed="collapsed"
       :style="{ width: sideWidth }"
+      @mouseenter="!pinned && (folded = false)"
+      @mouseleave="!pinned && (folded = true)"
+      @focusin="!pinned && (folded = false)"
     >
       <LayoutBackground :background="c.sidebar?.background" />
       <div
@@ -93,7 +129,14 @@ function chooseTop(key: string) {
         <LayoutBrand
           :brand="c.brand"
           :collapsed="collapsed"
-        />
+        >
+          <template
+            v-if="$slots['sidebar-logo']"
+            #logo
+          >
+            <slot name="sidebar-logo" />
+          </template>
+        </LayoutBrand>
       </div>
       <div class="jsj-list">
         <slot
@@ -119,6 +162,40 @@ function chooseTop(key: string) {
           </LayoutMenu>
         </slot>
       </div>
+      <div
+        v-if="!isSmall"
+        class="jsj-rail-controls"
+      >
+        <button
+          type="button"
+          :title="collapsed ? '展开侧栏' : '收起侧栏'"
+          :aria-label="collapsed ? '展开侧栏' : '收起侧栏'"
+          @click="toggleSide"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            :style="{ transform: collapsed ? 'rotate(180deg)' : undefined }"
+          >
+            <path d="M3 5h9M3 10h5M3 15h9m5-10-5 5 5 5" />
+          </svg>
+        </button>
+        <button
+          v-if="!collapsed"
+          type="button"
+          :aria-pressed="pinned"
+          :title="pinned ? '取消固定侧栏' : '固定侧栏'"
+          :aria-label="pinned ? '取消固定侧栏' : '固定侧栏'"
+          @click="pinned = !pinned"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M7 3h10l-1 9 3 3H5l3-3-1-9ZM12 15v7" />
+            <path
+              v-if="!pinned"
+              d="M3 3l18 18"
+            />
+          </svg>
+        </button>
+      </div>
     </aside>
     <div class="jsj-body">
       <header
@@ -133,7 +210,7 @@ function chooseTop(key: string) {
             class="jsj-toggle"
             aria-label="切换菜单"
             :aria-expanded="isSmall ? drawer : !collapsed"
-            @click="isSmall ? (drawer = !drawer) : (folded = !folded)"
+            @click="toggleSide"
           >
             <svg
               width="18"
@@ -143,14 +220,10 @@ function chooseTop(key: string) {
               fill="none"
               stroke-width="1.5"
             >
-              <rect
-                x="2"
-                y="3"
-                width="16"
-                height="14"
-                rx="2"
+              <path
+                d="M3 5h14M3 10h14M3 15h14"
+                stroke-linecap="round"
               />
-              <path d="M8 3v14" />
             </svg>
           </button>
           <template v-if="c.mode === 'sidebar'">
@@ -167,6 +240,13 @@ function chooseTop(key: string) {
                   v-for="m in path"
                   :key="m.key"
                 >
+                  <slot
+                    v-if="m.icon"
+                    name="icon"
+                    :item="m"
+                  >
+                    {{ m.icon }}
+                  </slot>
                   {{ m.title }}
                 </span>
               </slot>
@@ -202,7 +282,10 @@ function chooseTop(key: string) {
         <LayoutBackground :background="c.tabbar?.background" />
         <slot name="tabs" />
       </div>
-      <main :style="{ padding: lengthCss(c.content?.padding) }">
+      <main
+        ref="content"
+        :style="{ padding: lengthCss(c.content?.padding) }"
+      >
         <LayoutBackground :background="c.content?.background" />
         <slot />
       </main>
@@ -288,11 +371,6 @@ header {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.jsj-crumb span + span:before {
-  content: '/';
-  margin: 0 12px;
-  opacity: 0.35;
-}
 .jsj-crumb span:not(:last-child) {
   opacity: 0.6;
 }
@@ -308,6 +386,106 @@ main {
 .jsj-mask {
   position: absolute;
   inset: 0 auto 0 0;
+}
+.jsj-standard {
+  --line: rgb(var(--color-default, 229 231 235));
+  --jsj-menu-radius: 8px;
+  --jsj-active: rgb(var(--color-primary, 37 99 235) / 15%);
+  --jsj-active-text: rgb(var(--color-accent, 37 99 235));
+  --jsj-hover: rgb(var(--color-foreground, 30 41 59) / 6%);
+}
+:global(.dark .jsj-standard) {
+  --jsj-active: rgb(var(--color-foreground, 255 255 255) / 10%);
+  --jsj-active-text: rgb(var(--color-foreground, 255 255 255));
+}
+.jsj-standard aside {
+  transition: width 0.3s ease-out;
+}
+.jsj-standard aside[data-collapsed='true'] .jsj-list {
+  padding-inline: 6px;
+}
+.jsj-standard aside[data-collapsed='false'] :deep(.jsj-brand) {
+  justify-content: flex-start;
+  padding: 0 16px;
+  gap: 8px;
+  font-weight: 600;
+  overflow: hidden;
+}
+.jsj-standard .jsj-list {
+  padding: 8px;
+  scrollbar-width: thin;
+}
+.jsj-rail-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  min-height: 40px;
+}
+aside[data-collapsed='true'] .jsj-rail-controls {
+  justify-content: center;
+}
+.jsj-rail-controls button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--jsj-hover);
+  border-radius: 5px;
+  color: rgb(var(--color-secondary));
+  transition: color 0.15s;
+}
+.jsj-rail-controls button:hover {
+  color: var(--jsj-active-text);
+}
+.jsj-rail-controls svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.jsj-standard header {
+  padding: 0 12px 0 8px;
+  gap: 8px;
+}
+.jsj-standard .jsj-toggle {
+  width: 32px;
+  height: 32px;
+  transition: background-color 0.15s;
+}
+.jsj-crumb span {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 5px;
+}
+.jsj-crumb :deep(svg) {
+  width: 16px;
+  height: 16px;
+}
+.jsj-crumb span + span:before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  transform: rotate(-45deg);
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  opacity: 0.65;
+  margin: 0 8px 0 12px;
+}
+.jsj-maximized > aside,
+.jsj-maximized > .jsj-body > header,
+.jsj-maximized > .jsj-body > footer,
+.jsj-maximized > .jsj-mask {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jsj-layout aside {
+    transition: none;
+  }
 }
 .jsj-mask {
   width: 100%;

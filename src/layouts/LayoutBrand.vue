@@ -19,8 +19,12 @@ defineProps<{ brand: Brand; collapsed?: boolean }>()
         :src="brand.logo"
         alt=""
       />
+      <slot
+        v-else
+        name="logo"
+      />
       <span
-        v-if="!collapsed || !brand.logo"
+        v-if="!collapsed || (!brand.logo && !$slots.logo)"
         :style="{
           color: brand.text?.color,
           fontWeight: brand.text?.fontWeight,

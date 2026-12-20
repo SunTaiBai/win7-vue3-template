@@ -33,12 +33,12 @@ export const industrial = {
 export const horizontal = {
   mode: 'horizontal',
   brand: { position: 'start' },
-  navigation: { gap: 8 },
+  menu: { item: { height: 40 } },
 } satisfies LayoutConfig
 export const mixed = {
   mode: 'mixed',
   brand: { position: 'sidebar' },
-  navigation: { gap: 12 },
+  menu: { item: { height: 40 } },
 } satisfies LayoutConfig
 export const screen = {
   mode: 'screen',

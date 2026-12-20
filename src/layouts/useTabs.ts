@@ -3,6 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 export interface Tab {
   key: string
   title: string
+  icon?: string
   fixed: boolean
   version: number
 }
@@ -24,6 +25,7 @@ export function useTabs(enabled: () => boolean, limit: () => number) {
         tabs.value.push({
           key,
           title: route.meta.title ?? route.path,
+          icon: typeof route.meta.icon === 'string' ? route.meta.icon : undefined,
           fixed: !!route.meta.affix,
           version: 0,
         })

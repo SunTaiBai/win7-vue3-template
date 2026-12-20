@@ -83,7 +83,7 @@ export const visibility = [
 export const dimensions = [
   number('header.height', '顶部高度', '顶部导航区域的像素高度。', 40, 180, 50),
   number('sidebar.width', '侧栏宽度', '侧栏展开时的像素宽度。', 144, 480, 224),
-  number('sidebar.collapsedWidth', '折叠宽度', '侧栏收起时保留的像素宽度。', 44, 120, 64),
+  number('sidebar.collapsedWidth', '折叠宽度', '侧栏收起时保留的像素宽度。', 44, 120, 60),
   number('tabbar.height', '标签高度', '标签栏占用的像素高度。', 30, 80, 38),
   number('content.padding', '内容边距', '页面与布局边界之间的留白，单位为像素。', 0, 96, 16),
   number('content.maxCache', '缓存上限', '超出数量后释放最早访问的页面缓存。', 1, 100, 10),
@@ -125,7 +125,7 @@ export const menu = [
     '填写 CSS clip-path，例如 polygon(0 0,100% 0,90% 100%,0 100%)。',
   ),
   length('menu.item.width', '菜单宽度', '顶部菜单的单项宽度，清空后随内容变化。'),
-  number('menu.item.height', '菜单高度', '每个菜单按钮的像素高度。', 24, 160, 40),
+  number('menu.item.height', '菜单高度', '每个菜单按钮的像素高度。', 24, 160, 42),
   color('menu.item.color', '文字颜色', '默认菜单文字颜色，清空后跟随主题。'),
 ]
 export const group = (side: 'left' | 'right') => [

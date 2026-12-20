@@ -28,6 +28,13 @@ const { draft, config, policy, saved, update } = usePreferences(
   () => props.preferences,
 )
 const visible = ref(false)
+const maximized = ref(false)
+watch(
+  () => config.value.tabbar?.enabled,
+  (enabled) => {
+    if (enabled === false) maximized.value = false
+  },
+)
 const loaded = ref(false)
 const enabled = computed(() => policy.value.enabled)
 const floating = computed(
@@ -78,6 +85,7 @@ function select(key: string) {
     :config="config"
     :menus="menus"
     :active-key="active"
+    :maximized="maximized"
     @select="select"
   >
     <template
@@ -99,6 +107,7 @@ function select(key: string) {
     </template>
     <template #tabs>
       <LayoutTabs
+        v-model:maximized="maximized"
         :tabs="openTabs"
         :active="route.fullPath"
         @select="select"
@@ -106,7 +115,17 @@ function select(key: string) {
         @others="others"
         @refresh="(t) => t.version++"
         @pin="(t) => (t.fixed = !t.fixed)"
-      />
+      >
+        <template
+          v-if="$slots.icon"
+          #icon="scope"
+        >
+          <slot
+            name="icon"
+            v-bind="scope"
+          />
+        </template>
+      </LayoutTabs>
     </template>
     <RouterView v-slot="{ Component }">
       <template v-if="config?.content?.keepAlive && recent.length">

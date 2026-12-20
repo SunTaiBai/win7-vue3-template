@@ -19,6 +19,14 @@ function iconName({ item }: { item?: LayoutMenuItem }) {
       :preferences="preferences"
     >
       <template #icon="scope"><BaseIcon :name="iconName(scope)" /></template>
+      <template #sidebar-logo>
+        <img
+          src="/layers.svg"
+          width="28"
+          height="28"
+          alt=""
+        />
+      </template>
     </BasicLayout>
   </div>
 </template>

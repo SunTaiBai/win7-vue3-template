@@ -8,6 +8,27 @@
   margin: 12px auto;
   grid-template-columns: minmax(0, 1fr);
 }
+.demo-layout .jsj-standard .demo-page {
+  margin: 0;
+  max-width: none;
+  gap: 16px;
+}
+.demo-layout .jsj-standard .demo-page h1 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.demo-layout .jsj-standard .demo-metrics {
+  gap: 16px;
+}
+.demo-layout .jsj-standard .demo-metrics strong,
+.demo-layout .jsj-standard .demo-page a {
+  color: rgb(var(--color-accent));
+}
+@media (min-width: 761px) {
+  .demo-layout .jsj-standard .demo-page article {
+    padding: 20px;
+  }
+}
 .demo-page header {
   display: flex;
   align-items: center;
