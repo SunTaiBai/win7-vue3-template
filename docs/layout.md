@@ -4,7 +4,7 @@
 
 ## 用子路由接入
 
-在现有路由数组追加一个父路由。示例复用首页展示接入方式，业务中换成自己的页面。首页演示有 `min-h-screen`，嵌入时可把页面根高度改为容器的 100%，避免额外滚动。
+在现有路由数组追加一个父路由。示例复用主题实验室，业务中换成自己的页面。主题实验室有 `min-h-screen`，嵌入时可把页面根高度改为容器的 100%，避免额外滚动。
 
 ```ts
 {
@@ -104,12 +104,16 @@ export const config = mergeLayoutConfig(industrial, {
 
 示例图片路径需要换成实际地址。配置按对象递归合并，数组整组替换。每个 background 可以是对象或从底到顶的图层数组。尺寸和偏移可用数字像素或 CSS 长度。镜像只改变右侧装饰和斜边方向。定位支持 inner、outer、even 和 center。形状支持 rectangle、rounded、parallelogram、trapezoid，或 custom 配合 clipPath。详细类型见 [types.ts](../src/layouts/types.ts)。
 
-## 独立工作台
+## 布局工作台和演示
 
-运行 `npm run layout:studio`。工作台使用独立 Vite 配置、示例数据、内存路由和浅深色示例变量，不读取业务路由或用户的主题偏好。预览区使用正式组件，可切换分辨率。左侧选区域，右侧改属性。可上传图片、增删图层、撤销重做、复制 TypeScript、下载配置或保存 JSON 后再次导入。只导入可信的本工具配置。浏览器刷新前请先保存。
+运行 `npm run dev` 后从首页进入 `/layout-studio`，或运行 `npm run layout:studio` 直接打开。工作台与 `/layout-demo` 共用真实子路由、页面和一份布局配置。两者都只在开发环境注册。
+
+1. 在左侧选择区域，或点击“选取区域”后直接点预览中的标题、菜单、标签页或内容。右侧修改属性，预览会立即更新。
+2. 点击“查看完整演示”打开当前子页面，点击“编辑当前布局”回到工作台。预览可切换尺寸和明暗模式，临时明暗效果仅用于预览。
+3. 布局配置在同一浏览器标签页中自动保存。切换预设会重新加载对应默认配置。关闭标签页前请导出 TypeScript 或保存 JSON。浏览器禁用存储或图片过大时仅保留内存中的修改。只导入可信的本工具配置。
 
 本地上传的图片以内嵌 Data URL 保存，导出可直接使用。较大的图片建议改成业务资源导入。手填 URL 会保留原值，需确保实际项目可访问。未提供自由拖拽设计画布。
 
 `npm run layout:check` 单独检查工具与布局类型并执行布局测试。业务仍使用原有构建命令。Tailwind 排除 layouts 和 layout-presets，组件使用局部 CSS，项目扩展的工具类放在业务页面。
 
-如需精简模板，可删除 tools/layout-studio 和 package.json 的两条 layout 命令。工作台自动发现现有预设，删除预设文件后仍能使用默认后台。业务未引入时可一起删除 src/layout-presets、src/layouts 和工具目录，无需修改应用入口。
+如需精简模板，可删除 tools/layout-studio 和 package.json 的两条 layout 命令。工作台自动发现现有预设，删除预设文件后仍能使用默认后台。完全移除演示时删除 src/router/index.ts 中的开发环境路由块、对应类型导入和 src/views/layout-demo。业务未引入时可同时移除 src/layout-presets 和 src/layouts。
