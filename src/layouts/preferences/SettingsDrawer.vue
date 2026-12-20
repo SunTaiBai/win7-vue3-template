@@ -50,6 +50,7 @@ const tab = ref('布局'),
   region = ref('顶部导航'),
   side = ref<'left' | 'right'>('left')
 const body = ref<HTMLElement>()
+const folded = ref(new Set<string>())
 const {
   mode,
   can,
@@ -144,7 +145,6 @@ function fieldDisplay(field: Field) {
   if (field.key === 'menu.item.align')
     return value ?? (mode.value === 'sidebar' ? 'start' : 'center')
   if (field.key === 'menu.item.paddingLeft' || field.key === 'menu.item.paddingRight') {
-    if (industrial.value) return value ?? 14
     if (mode.value === 'sidebar') return value ?? (field.key.endsWith('Left') ? 8 : 12)
     return value ?? 10
   }
@@ -371,54 +371,76 @@ watch(show, (v) => {
           v-for="g in groups[tab]"
           :key="g.title"
         >
-          <h3>{{ g.title }}</h3>
-          <p
-            v-if="g.title === '菜单尺寸与对齐' && imageShape"
-            class="hint"
-          >
-            菜单轮廓由图片决定。移除所有状态的图片后，可重新设置形状。
-          </p>
-          <p
-            v-if="g.title === '菜单组定位' && sides.length === 2"
-            class="hint"
-          >
-            联动时左右水平偏移相反，垂直偏移和排列同步。点击链条可单独调整。
-          </p>
-          <div
-            v-if="g.title === '菜单组定位' && sides.length > 1"
-            class="segments"
-          >
+          <h3 v-if="tab !== '导航'">{{ g.title }}</h3>
+          <h3 v-else>
             <button
-              :aria-pressed="side === 'left'"
-              @click="side = 'left'"
+              type="button"
+              class="section-toggle"
+              :aria-expanded="!folded.has(g.title)"
+              @click="folded.has(g.title) ? folded.delete(g.title) : folded.add(g.title)"
             >
-              左侧菜单组
+              {{ g.title }}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
             </button>
-            <button
-              :aria-pressed="side === 'right'"
-              @click="side = 'right'"
+          </h3>
+          <div v-show="tab !== '导航' || !folded.has(g.title)">
+            <p
+              v-if="g.title === '菜单尺寸与对齐' && imageShape"
+              class="hint"
             >
-              右侧菜单组
-            </button>
+              有图的状态按图片轮廓显示，纯色状态保留原形状。移除菜单图片后可编辑形状。
+            </p>
+            <p
+              v-if="g.title === '菜单组定位' && sides.length === 2"
+              class="hint"
+            >
+              联动时左右水平偏移相反，垂直偏移和排列同步。点击链条可单独调整。
+            </p>
+            <div
+              v-if="g.title === '菜单组定位' && sides.length > 1"
+              class="segments"
+            >
+              <button
+                :aria-pressed="side === 'left'"
+                @click="side = 'left'"
+              >
+                左侧菜单组
+              </button>
+              <button
+                :aria-pressed="side === 'right'"
+                @click="side = 'right'"
+              >
+                右侧菜单组
+              </button>
+            </div>
+            <SettingField
+              v-for="f in g.fields"
+              :key="f.label"
+              :field="f"
+              :value="fieldDisplay(f)"
+              :linkable="linkable(f.key)"
+              :linked="!unlinked.has(linkId(f.key))"
+              @link="toggleLink(f)"
+              @change="editField(f, $event)"
+            />
+            <NButton
+              v-if="g.title === '导航字体' && showBackground && available.includes('菜单项')"
+              block
+              secondary
+              @click="background('菜单项')"
+            >
+              状态文字颜色与背景 →
+            </NButton>
           </div>
-          <SettingField
-            v-for="f in g.fields"
-            :key="f.label"
-            :field="f"
-            :value="fieldDisplay(f)"
-            :linkable="linkable(f.key)"
-            :linked="!unlinked.has(linkId(f.key))"
-            @link="toggleLink(f)"
-            @change="editField(f, $event)"
-          />
-          <NButton
-            v-if="g.title === '导航字体' && showBackground && available.includes('菜单项')"
-            block
-            secondary
-            @click="background('菜单项')"
-          >
-            状态文字颜色与背景 →
-          </NButton>
         </section>
         <template v-if="tab === '标题'">
           <label

@@ -158,6 +158,33 @@ nav button:hover {
 section {
   padding: 1px 0 10px;
 }
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.section-toggle::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: rgb(var(--color-primary));
+}
+.section-toggle svg {
+  margin-left: auto;
+  color: rgb(var(--color-secondary));
+  transition: transform 0.15s;
+}
+.section-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.section-toggle:hover {
+  color: rgb(var(--color-accent));
+}
 .prefs :deep(.pref-row) {
   margin: 18px 0;
   gap: 0;

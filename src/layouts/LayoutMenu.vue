@@ -5,7 +5,7 @@ import { computed, inject, nextTick, type Ref, ref, watch } from 'vue'
 import { lengthCss, mergeLayoutConfig } from './config'
 import LayoutBackground from './LayoutBackground.vue'
 import MenuIcon from './MenuIcon.vue'
-import { hasMenuImage, trail } from './navigation'
+import { trail } from './navigation'
 
 import type { ItemStyle, LayoutConfig, LayoutMenuItem } from './types'
 const props = defineProps<{
@@ -91,16 +91,13 @@ function appearance(m: LayoutMenuItem) {
       : hover.value === m.key || focus.value === m.key
         ? item.hover
         : undefined
-  const shape =
-    props.horizontal && industrial?.value && hasMenuImage(item)
-      ? 'rectangle'
-      : (item.shape ?? 'rounded')
   const background = state?.background ?? item.background
   // 菱形等透明素材由图片决定轮廓。独立添加的纯色图层仍按原顺序保留。
   const imageMenu =
     props.horizontal &&
     industrial?.value &&
     (Array.isArray(background) ? background.some((layer) => layer.image) : !!background?.image)
+  const shape = imageMenu ? 'rectangle' : (item.shape ?? 'rounded')
   return {
     m,
     active,
@@ -116,7 +113,10 @@ function appearance(m: LayoutMenuItem) {
       '--icon-size': lengthCss(item.iconSize),
       gap: lengthCss(item.contentGap),
       justifyContent: props.collapsed ? undefined : item.align,
-      paddingLeft: props.collapsed ? undefined : lengthCss(item.paddingLeft),
+      paddingLeft:
+        props.collapsed || item.paddingLeft === undefined
+          ? undefined
+          : `calc(${item.paddingLeft}px + var(--jsj-indent, 0px))`,
       paddingRight: props.collapsed ? undefined : lengthCss(item.paddingRight),
       paddingTop: lengthCss(item.paddingTop),
       paddingBottom: lengthCss(item.paddingBottom),

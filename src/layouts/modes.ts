@@ -20,6 +20,9 @@ export const industrial = {
   menu: {
     item: {
       width: 136,
+      paddingLeft: 10,
+      paddingRight: 10,
+      contentGap: 6,
       height: 42,
       shape: 'parallelogram',
       color: '#c4e4ff',
