@@ -14,11 +14,11 @@ import {
   useThemeVars,
 } from 'naive-ui'
 
+import ThemePanel from '@/components/ThemePanel.vue'
 import { title } from '@/config/app'
 import { BaseIcon, buttonTypes, ModeSwitch, useTheme } from '@/core'
 
 import PreviewTable from './components/PreviewTable.vue'
-import ThemePanel from './components/ThemePanel.vue'
 
 import type { ButtonType } from '@/core'
 const { tokens, resetTheme } = useTheme()

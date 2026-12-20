@@ -11,14 +11,14 @@
 
 ## 旧代码迁移
 
-| 原位置或导入                                             | 现在使用                                                                  |
-| -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `src/theme/presets`                                      | [src/config/themes](../src/config/themes/)，注册键保持不变                |
-| `src/config/theme.ts` 中的 `components`、`light`、`dark` | 按原层级移到 [themes/common.ts](../src/config/themes/common.ts)，无需注册 |
-| `@/composables/useTheme`、`@/composables/useTableTheme`  | `import { useTheme, useTableTheme } from '@/core'`                        |
-| `BaseIcon`、`ModeSwitch` 的组件路径及 `@/utils/cn`       | `import { BaseIcon, ModeSwitch, cn } from '@/core'`                       |
-| `src/theme`、`src/styles`、`src/stores/modules/theme.ts` | `src/core/theme`、`src/core/styles`、`src/core/stores/theme.ts`           |
-| 首页的 `PreviewTable.vue`、`ThemePanel.vue`              | [首页私有组件](../src/views/home/components/)                             |
+| 原位置或导入                                             | 现在使用                                                                                                                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/theme/presets`                                      | [src/config/themes](../src/config/themes/)，注册键保持不变                                                                                                |
+| `src/config/theme.ts` 中的 `components`、`light`、`dark` | 按原层级移到 [themes/common.ts](../src/config/themes/common.ts)，无需注册                                                                                 |
+| `@/composables/useTheme`、`@/composables/useTableTheme`  | `import { useTheme, useTableTheme } from '@/core'`                                                                                                        |
+| `BaseIcon`、`ModeSwitch` 的组件路径及 `@/utils/cn`       | `import { BaseIcon, ModeSwitch, cn } from '@/core'`                                                                                                       |
+| `src/theme`、`src/styles`、`src/stores/modules/theme.ts` | `src/core/theme`、`src/core/styles`、`src/core/stores/theme.ts`                                                                                           |
+| 主题设置与表格预览                                       | [ThemePanel](../src/components/ThemePanel.vue) 供主题实验室和偏好弹窗共用，[PreviewTable](../src/views/home/components/PreviewTable.vue) 保留在主题实验室 |
 
 业务目录的职责见[文件放在哪里](development.md#文件放在哪里)。`@/` 指向 src，`~/` 指向仓库根，`#/` 指向 types，仅供类型导入。别名在 [构建配置](../build/aliases.ts) 和 [TypeScript 配置](../tsconfig.json) 中保持一致。浏览器代码由 tsconfig.app.json 检查，工具及测试由 tsconfig.node.json 检查。
 

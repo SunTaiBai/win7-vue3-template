@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 
-import { NButton, NColorPicker, NSlider, useMessage } from 'naive-ui'
+import { NButton, NColorPicker, NInputNumber, NSlider, useMessage } from 'naive-ui'
 
 import { formatThemeDefaults, limits, ModeSwitch, presets, useTheme } from '@/core'
+
+import HelpTip from './HelpTip.vue'
+defineProps<{ embedded?: boolean }>()
 const {
   preferences: p,
   tokens,
@@ -43,14 +46,31 @@ function changeHex(event: Event) {
 </script>
 <template>
   <aside class="rounded-lg border border-default bg-surface">
-    <h2 class="border-b border-default px-5 py-4">主题设置</h2>
+    <h2
+      v-if="!embedded"
+      class="border-b border-default px-5 py-4"
+    >
+      主题设置
+    </h2>
     <div class="grid gap-6 p-5">
       <section>
-        <h3>主题模式</h3>
+        <h3>
+          主题模式
+          <HelpTip
+            label="主题模式"
+            help="切换浅色、深色或跟随系统，作用于整个应用。"
+          />
+        </h3>
         <ModeSwitch />
       </section>
       <section>
-        <h3>预设主题</h3>
+        <h3>
+          预设主题
+          <HelpTip
+            label="预设主题"
+            help="应用一套现有皮肤，替换当前自定义主色。"
+          />
+        </h3>
         <div class="flex flex-wrap gap-4 p-1">
           <button
             v-for="(preset, key) in presets"
@@ -71,7 +91,13 @@ function changeHex(event: Event) {
         </div>
       </section>
       <section>
-        <h3>自定义主色</h3>
+        <h3>
+          自定义主色
+          <HelpTip
+            label="自定义主色"
+            help="选择颜色或输入六位 HEX 色值，用于按钮和菜单高亮。"
+          />
+        </h3>
         <div class="control flex items-center gap-3 border border-default px-2">
           <NColorPicker
             style="width: 26px; height: 24px"
@@ -95,7 +121,17 @@ function changeHex(event: Event) {
         v-for="s in sliders"
         :key="s.key"
       >
-        <h3>{{ s.name }}</h3>
+        <h3>
+          {{ s.name }}
+          <HelpTip
+            :label="s.name"
+            :help="
+              s.key === 'radius'
+                ? '设置控件的圆角半径，单位为像素。'
+                : '调整全局基础文字大小，单位为像素。'
+            "
+          />
+        </h3>
         <div class="flex items-center gap-4">
           <NSlider
             :min="s.min"
@@ -103,11 +139,26 @@ function changeHex(event: Event) {
             :value="p[s.key]"
             @update:value="s.update"
           />
-          <output class="rounded-control bg-hover px-3">{{ p[s.key] }}px</output>
+          <NInputNumber
+            :input-props="{ 'aria-label': s.name }"
+            :value="p[s.key]"
+            size="small"
+            button-placement="both"
+            style="width: 118px; flex: none"
+            :min="s.min"
+            :max="s.max"
+            @update:value="s.update($event ?? p[s.key])"
+          />
         </div>
       </section>
       <section>
-        <h3>密度</h3>
+        <h3>
+          密度
+          <HelpTip
+            label="密度"
+            help="调整表格、输入框和按钮等控件的高度与留白。"
+          />
+        </h3>
         <div class="flex rounded-control border border-default bg-hover">
           <button
             v-for="(label, key) in densities"
@@ -121,7 +172,10 @@ function changeHex(event: Event) {
           </button>
         </div>
       </section>
-      <section class="min-w-0 border-t border-default pt-4">
+      <section
+        v-if="!embedded"
+        class="min-w-0 border-t border-default pt-4"
+      >
         <NButton
           block
           type="primary"
