@@ -170,6 +170,43 @@ void test('component preferences merge, remove one, clear all and reset without 
   disposePinia(pinia)
 })
 
+void test('独立主题支持个人覆盖和重置，退出时恢复全局偏好', () => {
+  const pinia = createPinia()
+  const s = useThemeStore(pinia)
+  s.setMode('light')
+  s.setPrimaryColor('#123456')
+  const global = s.preferences
+  const profile = { mode: 'dark', preset: 'industrial' } as const
+  const leave = s.enterScope('layout:industrial', profile)
+  assert.equal(s.resolved.dark, true)
+  assert.equal(s.preferences.preset, profile.preset)
+  assert.equal(s.preferences.primaryColor, null)
+  s.setMode('light')
+  s.setPrimaryColor('#456789')
+  leave()
+  assert.deepEqual(s.preferences, global)
+  const exit = s.enterScope('layout:industrial', profile)
+  assert.equal(s.preferences.mode, 'light')
+  assert.equal(s.preferences.primaryColor, '#456789')
+  s.resetTheme()
+  assert.equal(s.preferences.mode, 'dark')
+  assert.equal(s.preferences.primaryColor, null)
+  exit()
+  assert.deepEqual(s.preferences, global)
+  disposePinia(pinia)
+})
+
+void test('独立主题存储、重置均不修改全局记录', () => {
+  const storage = memoryStorage()
+  const scoped = `${key}:layout:industrial`
+  save(storage, { mode: 'light' }, true)
+  save(storage, { mode: 'dark' }, true, scoped)
+  assert.deepEqual(readOverrides(storage, scoped), { mode: 'dark' })
+  save(storage, {}, true, scoped)
+  assert.equal(storage.getItem(scoped), null)
+  assert.deepEqual(readOverrides(storage), { mode: 'light' })
+})
+
 void test('clean scoped variables', () => {
   const values = new Map<string, string>()
   const el = {

@@ -13,8 +13,8 @@ export const key = 'jsj:theme'
  * 从存储端口读取并解析主题记录。
  * 获取存储本身就可能抛出异常；读取失败时禁止覆盖，坏 JSON 则可由下次有效操作修复。
  */
-function readRecord(storage: StoragePort): Record<string, unknown> {
-  const raw = storage.getItem(key)
+function readRecord(storage: StoragePort, storageKey: string): Record<string, unknown> {
+  const raw = storage.getItem(storageKey)
   if (!raw) {
     return {}
   }
@@ -32,12 +32,15 @@ function supported(version: unknown): boolean {
 }
 
 /** 旧版 v1 的完整记录继续保留；新记录只含实际操作过的字段。 */
-export function readOverrides(storage: StoragePort | undefined): PreferenceOverrides {
+export function readOverrides(
+  storage: StoragePort | undefined,
+  storageKey = key,
+): PreferenceOverrides {
   if (!storage) {
     return {}
   }
   try {
-    const data = readRecord(storage)
+    const data = readRecord(storage, storageKey)
     if (!supported(data.version)) {
       return {}
     }
@@ -76,20 +79,21 @@ export function save(
   storage: StoragePort | undefined,
   preferences: Partial<ThemePreferences>,
   persist: boolean = themeConfig.persist,
+  storageKey = key,
 ): boolean {
   if (!persist || !storage) {
     return false
   }
   try {
     // 写入和重置前都要复核版本，以保护另一个标签页写入的新版数据。
-    if (!supported(readRecord(storage).version)) {
+    if (!supported(readRecord(storage, storageKey).version)) {
       return false
     }
     const changes = pickPreferences(preferences)
     if (!Object.keys(changes).length && storage.removeItem) {
-      storage.removeItem(key)
+      storage.removeItem(storageKey)
     } else {
-      storage.setItem(key, JSON.stringify({ version: 1, ...changes }))
+      storage.setItem(storageKey, JSON.stringify({ version: 1, ...changes }))
     }
     return true
   } catch {

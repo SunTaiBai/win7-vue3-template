@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { computed, provide, ref, watch } from 'vue'
+import { computed, inject, onActivated, onDeactivated, provide, ref, watch } from 'vue'
+
+import { layoutThemes } from '@/config/layoutThemes'
+import { themeScopeKey } from '@/core/theme/scope'
 
 import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
@@ -21,6 +24,20 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [key: string] }>()
 const c = computed(() => resolveLayout(props.config))
+const enterScope = inject(themeScopeKey, undefined)
+if (enterScope) {
+  const visible = ref(true)
+  onActivated(() => (visible.value = true))
+  onDeactivated(() => (visible.value = false))
+  watch(
+    () => (visible.value ? c.value.mode : undefined),
+    (mode, _, onCleanup) => {
+      const defaults = mode && layoutThemes[mode]
+      if (mode && defaults) onCleanup(enterScope(`layout:${mode}`, defaults))
+    },
+    { immediate: true },
+  )
+}
 provide(
   'jsj-layout-images',
   computed(() => c.value.mode === 'industrial'),
