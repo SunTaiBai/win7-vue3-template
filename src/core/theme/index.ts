@@ -20,7 +20,10 @@ export type {
 
 // 允许测试和独立预览注入自己的注册表，不要求修改应用中的预设键类型。
 type Registry = Record<string, ThemeStyles & { primary: string }>
+
+/** 根据用户偏好与系统深色状态解析最终只读主题。 */
 export function resolveTheme(input: ThemePreferences, systemDark: boolean): ResolvedTheme
+/** 根据指定皮肤注册表解析最终只读主题（用于测试或独立预览）。 */
 export function resolveTheme<R extends Registry>(
   input: Omit<ThemePreferences, 'preset'> & { preset: keyof R & string },
   systemDark: boolean,

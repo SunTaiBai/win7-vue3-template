@@ -9,16 +9,20 @@ import type {
   ThemeStyles,
 } from './types'
 
-// 面板、用户输入校验和配置文件使用同一组范围。
+/** 面板、用户输入校验和配置文件共用的尺寸范围限制。 */
 export const limits = {
+  /** 控件圆角允许范围（px）。 */
   radius: { min: 0, max: 18 },
+  /** 基础字号允许范围（px）。 */
   fontSize: { min: 12, max: 20 },
 } as const
 
+/** 抛出带配置路径的统一类型错误。 */
 function invalid(path: string, expected: string): never {
   throw new TypeError(`[主题配置] ${path} 应为${expected}`)
 }
 
+/** 校验数值是否为指定闭区间内的整数（单位 px）。 */
 function checkSize(path: string, value: unknown, { min, max }: { min: number; max: number }) {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
     invalid(path, `${min}–${max} 之间的整数（单位 px）`)
@@ -29,6 +33,7 @@ function checkSize(path: string, value: unknown, { min, max }: { min: number; ma
 const gradient =
   /^linear-gradient\(\s*(?:-?\d+(?:\.\d+)?deg\s*,\s*)?#[\da-f]{6}(?:\s*,\s*#[\da-f]{6})+\s*\)$/i
 
+/** 校验背景值是否为六位 HEX 纯色或受限格式的线性渐变。 */
 function checkBackground(key: string, value: unknown) {
   if (!solid(value) && !(typeof value === 'string' && gradient.test(value))) {
     invalid(key, ' #RRGGBB 或 linear-gradient(120deg, #RRGGBB, #RRGGBB)')
@@ -37,6 +42,7 @@ function checkBackground(key: string, value: unknown) {
 
 const backgroundFields = ['background', 'hoverBackground', 'pressedBackground']
 
+/** 校验组件级样式覆盖对象的各个字段。 */
 function checkComponents(path: string, styles?: ComponentStyles) {
   if (!styles) {
     return
@@ -73,6 +79,7 @@ function checkComponents(path: string, styles?: ComponentStyles) {
   }
 }
 
+/** 校验主题样式对象中的公共组件样式与明暗模式差异。 */
 function checkStyles(path: string, styles: ThemeStyles) {
   checkComponents(`${path}.components`, styles.components)
   for (const mode of ['light', 'dark'] as const) {

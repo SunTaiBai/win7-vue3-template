@@ -1,6 +1,9 @@
 import type { ThemePreferences } from './types'
 
-// 与 src/config/theme.ts 的粘贴区保持一致。只导出面板选项，不导出缓存或计算后的颜色。
+/**
+ * 将当前主题偏好格式化为可直接粘贴到 `src/config/theme.ts` 的默认配置片段。
+ * 仅导出面板选项，不导出缓存版本号或计算后的衍生颜色。
+ */
 export function formatThemeDefaults(preferences: Readonly<ThemePreferences>) {
   const { preset, mode, primaryColor, radius, fontSize, density } = preferences
   return Object.entries({ preset, mode, primaryColor, radius, fontSize, density })

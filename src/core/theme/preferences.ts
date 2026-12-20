@@ -8,14 +8,17 @@ import type { ThemePreferences } from './types'
 /** 只记用户设置过的字段。缺省表示将来仍跟随项目配置。 */
 export type PreferenceOverrides = Partial<Omit<ThemePreferences, 'version'>>
 
+/** 根据外观模式与系统深色状态判断是否应启用深色主题。 */
 export function isDark(mode: ThemePreferences['mode'], systemDark: boolean): boolean {
   return mode === 'system' ? systemDark : mode === 'dark'
 }
 
+/** 判断未知值是否为非数组的普通键值对象。 */
 export function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+/** 判断未知值是否为指定闭区间内的整数。 */
 function inRange(value: unknown, range: { min: number; max: number }): value is number {
   return (
     typeof value === 'number' && Number.isInteger(value) && value >= range.min && value <= range.max

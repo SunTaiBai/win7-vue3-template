@@ -1,4 +1,6 @@
 const applied = new WeakMap<HTMLElement, string[]>()
+
+/** 将计算后的 CSS 变量与明暗类名应用到目标 DOM 元素，并清理上次残留的旧变量。 */
 export function applyTheme(target: HTMLElement, variables: Readonly<Record<string, string>>): void {
   for (const k of applied.get(target) ?? []) {
     if (!(k in variables)) {

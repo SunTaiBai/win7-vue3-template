@@ -6,9 +6,13 @@ import type { StoragePort } from '../utils/storage'
 import type { PreferenceOverrides } from './preferences'
 import type { ThemePreferences } from './types'
 
+/** 主题偏好在浏览器存储中的键名。 */
 export const key = 'jsj:theme'
 
-// 获取存储本身就可能抛出异常。读取失败时禁止覆盖，坏 JSON 则可由下次有效操作修复。
+/**
+ * 从存储端口读取并解析主题记录。
+ * 获取存储本身就可能抛出异常；读取失败时禁止覆盖，坏 JSON 则可由下次有效操作修复。
+ */
 function readRecord(storage: StoragePort): Record<string, unknown> {
   const raw = storage.getItem(key)
   if (!raw) {
@@ -22,6 +26,7 @@ function readRecord(storage: StoragePort): Record<string, unknown> {
   }
 }
 
+/** 判断存储记录的版本号是否受当前代码支持。 */
 function supported(version: unknown): boolean {
   return version === undefined || version === 0 || version === 1
 }
@@ -58,6 +63,7 @@ export function themeStorage(
   return persist ? (storage ?? browserStorage()) : undefined
 }
 
+/** 从存储恢复完整的主题偏好，缺失字段回退到默认配置。 */
 export function restore(
   storage?: StoragePort,
   persist: boolean = themeConfig.persist,
@@ -65,6 +71,7 @@ export function restore(
   return normalize(readOverrides(themeStorage(persist, storage)))
 }
 
+/** 将用户调整后的主题偏好写入存储；无有效覆盖项时移除存储键。 */
 export function save(
   storage: StoragePort | undefined,
   preferences: Partial<ThemePreferences>,
