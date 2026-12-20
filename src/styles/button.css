@@ -1,19 +1,65 @@
-/* Naive UI 2.42.0 的文字、弱化、自定义色按钮也可能有 primary 类名。
-   仅匹配使用主题聚焦色的实心按钮，保留其他变体与禁用态的原生样式。 */
-.n-button--primary-type[style*='var(--button-primary-color)']:not(.n-button--disabled) {
-  background-color: var(--button-primary-color);
-  background-image: var(--button-gradient);
+/* Naive UI 2.42 的 type="tertiary" 和 default 共用主题字段，按实际类型绑定背景和文字。 */
+.n-button--default-type[style*='var(--button-solid-color)'] {
+  --solid-normal: var(--button-default-normal);
+  --solid-normal-text: var(--button-default-normal-text);
+  --solid-hover: var(--button-default-hover);
+  --solid-hover-text: var(--button-default-hover-text);
+  --solid-pressed: var(--button-default-pressed);
+  --solid-pressed-text: var(--button-default-pressed-text);
 }
 
-.n-button--primary-type[style*='var(--button-primary-color)']:not(.n-button--disabled):hover {
-  background-color: var(--n-color-hover);
-  background-image: var(--button-hover-gradient);
+.n-button--primary-type {
+  --solid-normal: var(--button-primary-normal);
+  --solid-hover: var(--button-primary-hover);
+  --solid-pressed: var(--button-primary-pressed);
 }
 
-.n-button--primary-type[style*='var(--button-primary-color)']:not(.n-button--disabled):is(
+.n-button--info-type {
+  --solid-normal: var(--button-info-normal);
+  --solid-hover: var(--button-info-hover);
+  --solid-pressed: var(--button-info-pressed);
+}
+
+.n-button--success-type {
+  --solid-normal: var(--button-success-normal);
+  --solid-hover: var(--button-success-hover);
+  --solid-pressed: var(--button-success-pressed);
+}
+
+.n-button--warning-type {
+  --solid-normal: var(--button-warning-normal);
+  --solid-hover: var(--button-warning-hover);
+  --solid-pressed: var(--button-warning-pressed);
+}
+
+.n-button--error-type {
+  --solid-normal: var(--button-error-normal);
+  --solid-hover: var(--button-error-hover);
+  --solid-pressed: var(--button-error-pressed);
+}
+
+.n-button--tertiary-type[style*='var(--button-solid-color)'] {
+  --solid-normal: var(--button-tertiary-normal);
+  --solid-normal-text: var(--button-tertiary-normal-text);
+  --solid-hover: var(--button-tertiary-hover);
+  --solid-hover-text: var(--button-tertiary-hover-text);
+  --solid-pressed: var(--button-tertiary-pressed);
+  --solid-pressed-text: var(--button-tertiary-pressed-text);
+}
+
+/* 仅实心按钮的聚焦色使用该变量，避免覆盖文字、弱化、幽灵、显式 color 和禁用按钮。 */
+.n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(.n-button--disabled) {
+  --button-solid-color: transparent;
+  background: var(--solid-normal);
+}
+
+.n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(.n-button--disabled):hover {
+  background: var(--solid-hover);
+}
+
+.n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(.n-button--disabled):is(
     :active,
     .n-button--pressed
   ) {
-  background-color: var(--n-color-pressed);
-  background-image: var(--button-pressed-gradient);
+  background: var(--solid-pressed);
 }

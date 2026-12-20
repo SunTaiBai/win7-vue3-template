@@ -2,23 +2,45 @@ import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
 export function makeButton(t: ThemeTokens): NonNullable<GlobalThemeOverrides['Button']> {
   const c = t.colors
-  const { normal, hover, pressed } = t.components.button
+  const { primary, info, success, warning, error } = t.components.buttons
   const radius = `${t.components.buttonRadius}px`
+  // 保留组件对显式 text-color 的处理，文字颜色仍通过 Naive UI 的接口传入。
+  function textColors(type: string, { normal, hover, pressed }: typeof primary) {
+    return {
+      [`textColor${type}`]: normal.text,
+      [`textColorFocus${type}`]: normal.text,
+      [`textColorHover${type}`]: hover.text,
+      [`textColorPressed${type}`]: pressed.text,
+    }
+  }
+  // 只有实心按钮读取 colorFocus，button.css 通过该变量识别。
+  const solidFocus = 'var(--button-solid-color)'
   return {
     borderRadiusTiny: radius,
     borderRadiusSmall: radius,
     borderRadiusMedium: radius,
     borderRadiusLarge: radius,
     colorPrimary: c.primary,
-    colorHoverPrimary: hover.color,
-    colorPressedPrimary: pressed.color,
-    // 只有实心主按钮使用该变量。button.css 用它区分没有独立类名的 text、tertiary 等变体。
-    colorFocusPrimary: 'var(--button-primary-color)',
+    colorHoverPrimary: primary.hover.color,
+    colorPressedPrimary: primary.pressed.color,
+    colorFocus: solidFocus,
+    colorFocusPrimary: solidFocus,
+    colorFocusInfo: solidFocus,
+    colorFocusSuccess: solidFocus,
+    colorFocusWarning: solidFocus,
+    colorFocusError: solidFocus,
     colorDisabledPrimary: c['primary-disabled'],
-    textColorPrimary: normal.text,
-    textColorFocusPrimary: normal.text,
-    textColorHoverPrimary: hover.text,
-    textColorPressedPrimary: pressed.text,
+    ...textColors('Primary', primary),
+    ...textColors('Info', info),
+    ...textColors('Success', success),
+    ...textColors('Warning', warning),
+    ...textColors('Error', error),
+    // default 与 type="tertiary" 共用交互字段，由 CSS 按实际类型解析，弱化按钮保留原色。
+    textColor: `var(--solid-normal-text, ${c.secondary})`,
+    textColorTertiary: `var(--solid-normal-text, ${c.disabled})`,
+    textColorFocus: 'var(--solid-normal-text)',
+    textColorHover: 'var(--solid-hover-text)',
+    textColorPressed: 'var(--solid-pressed-text)',
     textColorDisabledPrimary: c.disabled,
   }
 }

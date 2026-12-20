@@ -1,8 +1,19 @@
 import { channels } from '../algorithms/color'
+import { buttonTypes } from '../types'
 
 import type { ThemeTokens } from '../types'
 export function toCssVariables(t: ThemeTokens): Readonly<Record<string, string>> {
+  const buttons: Record<string, string> = {}
+  for (const type of buttonTypes) {
+    const states = t.components.buttons[type]
+    for (const [state, bg] of Object.entries(states)) {
+      const key = `--button-${type}-${state}`
+      buttons[key] = `${bg.image} ${bg.color}`
+      if (type === 'default' || type === 'tertiary') buttons[`${key}-text`] = bg.text
+    }
+  }
   return Object.freeze({
+    ...buttons,
     ...Object.fromEntries(Object.entries(t.colors).map(([k, v]) => [`--color-${k}`, channels(v)])),
     ...Object.fromEntries(Object.entries(t.scale).map(([k, v]) => [`--primary-${k}`, channels(v)])),
     '--radius': `${t.radius}px`,

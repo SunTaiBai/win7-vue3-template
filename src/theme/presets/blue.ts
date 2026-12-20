@@ -22,12 +22,21 @@ export default defineTheme({
     components: {
       //     dataTable: { headerBackground: '#EDF2F9', rowHover: '#EFF6FF', rowSelected: '#DBEAFE' },
       select: { selectedBackground: 'linear-gradient(100deg, #DBEAFE, #EFF6FF)' },
-      // 实心主按钮默认跟随主色生成渐变。取消注释可固定背景，改成 '#2563EB' 即为纯色。
-      // 只填 background 即可，悬停和按下会自动推导，也可分别指定。
+      // 按 NButton 的 type 分开写。省略 type 的按钮使用 default。
+      // 只填 background 即可自动推导悬停和按下背景，填六位纯色可关闭该类型的渐变。
+      // 未配置的类型跟随主题。若浅深色共用，请将 button 整段放到外层 components。
       // button: {
-      //   background: 'linear-gradient(110deg, #2563EB, #4338CA)',
-      //   hoverBackground: 'linear-gradient(110deg, #1D4ED8, #3730A3)',
-      //   pressedBackground: '#1E3A8A',
+      //   default: { background: 'linear-gradient(110deg, #FFFFFF, #EDF2F9)' },
+      //   primary: { background: 'linear-gradient(110deg, #2563EB, #4338CA)' },
+      //   info: { background: 'linear-gradient(110deg, #0369A1, #075985)' },
+      //   success: {
+      //     background: 'linear-gradient(110deg, #15803D, #166534)',
+      //     hoverBackground: 'linear-gradient(110deg, #166534, #14532D)',
+      //     pressedBackground: '#14532D',
+      //   },
+      //   warning: { background: '#A35305' },
+      //   error: { background: 'linear-gradient(110deg, #C62828, #991B1B)' },
+      //   tertiary: { background: '#EDF2F9' }, // 对应 type="tertiary"，不影响弱化属性 tertiary
       // },
     },
   },

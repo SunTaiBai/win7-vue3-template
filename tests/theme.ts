@@ -10,12 +10,15 @@ import { createNaiveTheme } from '@/theme/adapters/naive'
 import { alpha, solid } from '@/theme/algorithms/color'
 import { defaultPreferences } from '@/theme/define'
 import { tokensFor } from '@/theme/tokens/semantic'
+import { buttonTypes } from '@/theme/types'
 
 import type { ThemeTokens } from '@/theme'
 
 function assertReadable(t: ThemeTokens, id: string) {
   const c = t.colors
-  for (const state of Object.values(t.components.button)) {
+  for (const state of Object.values(t.components.buttons).flatMap((button) =>
+    Object.values(button),
+  )) {
     for (const stop of state.image.match(/#[\da-f]{6}/gi) ?? [state.color]) {
       assert.ok(readability(state.text, stop) >= 4.5, `${id}：按钮文字与 ${stop} 对比度不足`)
     }
@@ -106,6 +109,48 @@ void test('主按钮随主色生成渐变，支持纯色、按状态覆盖及明
     /components\.button\.background/,
   )
 })
+void test('实心按钮按类型和交互状态独立合并，旧平铺字段仅作用于 primary', () => {
+  const gradient = 'linear-gradient(90deg, #123456, #234567)'
+  const project = defineThemeConfig({
+    ...themeConfig,
+    light: {},
+    dark: {},
+    components: {
+      button: { primary: { background: '#335577' }, success: { pressedBackground: '#004433' } },
+    },
+  })
+  for (const type of buttonTypes) {
+    const skin = defineTheme({
+      name: type,
+      primary: '#2563EB',
+      components: { button: { background: '#112233', [type]: { background: gradient } } },
+      dark: { components: { button: { [type]: { hoverBackground: '#FFFFFF' } } } },
+    })
+    const light = tokensFor(defaults, false, skin.primary, skin, project)
+    const dark = tokensFor(defaults, true, skin.primary, skin, project)
+    const buttons = dark.components.buttons
+    assert.equal(buttons[type].normal.image, gradient)
+    assert.equal(buttons[type].hover.image, 'none')
+    assert.equal(buttons[type].hover.color, '#FFFFFF')
+    assert.match(light.components.buttons[type].hover.image, /gradient/)
+    assert.equal(buttons.success.pressed.color, '#004433')
+    assert.equal(buttons.primary.normal.color, type === 'primary' ? '#123456' : '#112233')
+    assert.equal(toCssVariables(dark)[`--button-${type}-normal`], `${gradient} #123456`)
+    for (const other of buttonTypes) {
+      if (other !== type) assert.notEqual(buttons[other].normal.image, gradient)
+    }
+  }
+  assert.throws(
+    () =>
+      defineTheme({
+        name: '异常',
+        primary: '#123456',
+        components: { button: { error: { pressedBackground: 'url(bad)' } } },
+      }),
+    /components\.button\.error\.pressedBackground/,
+  )
+})
+
 void test('独立预览新增皮肤，无需改页面或项目默认值', () => {
   const original = resolveTheme(defaults, false).tokens
   const snapshot = structuredClone(original)

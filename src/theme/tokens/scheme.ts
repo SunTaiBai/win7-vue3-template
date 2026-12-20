@@ -1,3 +1,4 @@
+import { buttonTypes } from '../types'
 import night from './dark'
 import light from './light'
 
@@ -45,6 +46,22 @@ export function componentStyles(
       continue
     }
     for (const name of Object.keys(layer) as (keyof ComponentStyles)[]) {
+      if (name === 'button' && layer.button) {
+        // 每层先将旧版平铺字段归到 primary，再按类型、状态合并，保留其他层未覆盖的状态。
+        const { radius, background, hoverBackground, pressedBackground, ...byType } = layer.button
+        const button: NonNullable<ComponentStyles['button']> = (result.button ??= {})
+        if (radius !== undefined) button.radius = radius
+        const primary = (button.primary ??= {})
+        if (background !== undefined) primary.background = background
+        if (hoverBackground !== undefined) primary.hoverBackground = hoverBackground
+        if (pressedBackground !== undefined) primary.pressedBackground = pressedBackground
+        for (const type of buttonTypes) {
+          if (byType[type]) {
+            button[type] = { ...button[type], ...byType[type] }
+          }
+        }
+        continue
+      }
       result[name] = { ...result[name], ...layer[name] }
     }
   }

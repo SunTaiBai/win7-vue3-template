@@ -3,7 +3,7 @@ import { readability } from '@ctrl/tinycolor'
 import { mix, solid } from '../algorithms/color'
 import { foreground } from '../algorithms/contrast'
 
-import type { ComponentStyles } from '../types'
+import type { ButtonBackground } from '../types'
 
 // 配置校验已限定为六位 HEX 色标。以对比度最差的色标为准，在黑白文字中择优。
 function background(value: string) {
@@ -17,11 +17,11 @@ function background(value: string) {
   }
 }
 
-export function buttonBackgrounds(primary: string, button?: ComponentStyles['button']) {
+export function buttonBackgrounds(primary: string, button?: ButtonBackground, end?: string) {
   // 向远离文字颜色的方向生成渐变，避免浅色主色配黑字时背景变得过暗。
   const edge = foreground(primary) === '#ffffff' ? '#000000' : '#ffffff'
   const normal =
-    button?.background ?? `linear-gradient(110deg, ${primary}, ${mix(primary, edge, 24)})`
+    button?.background ?? `linear-gradient(110deg, ${primary}, ${end ?? mix(primary, edge, 24)})`
   const base = background(normal)
   // 纯黑、纯白继续加深或减淡没有变化，改向文字色靠近。
   const shade =

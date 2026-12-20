@@ -1,4 +1,5 @@
 import { solid } from './algorithms/color'
+import { buttonTypes } from './types'
 
 import type {
   ComponentStyles,
@@ -28,6 +29,14 @@ function checkSize(path: string, value: unknown, { min, max }: { min: number; ma
 const gradient =
   /^linear-gradient\(\s*(?:-?\d+(?:\.\d+)?deg\s*,\s*)?#[\da-f]{6}(?:\s*,\s*#[\da-f]{6})+\s*\)$/i
 
+function checkBackground(key: string, value: unknown) {
+  if (!solid(value) && !(typeof value === 'string' && gradient.test(value))) {
+    invalid(key, ' #RRGGBB 或 linear-gradient(120deg, #RRGGBB, #RRGGBB)')
+  }
+}
+
+const backgroundFields = ['background', 'hoverBackground', 'pressedBackground']
+
 function checkComponents(path: string, styles?: ComponentStyles) {
   if (!styles) {
     return
@@ -37,15 +46,26 @@ function checkComponents(path: string, styles?: ComponentStyles) {
       const key = `${path}.${component}.${field}`
       if (field === 'radius') {
         checkSize(key, value, limits.radius)
-      } else if (
-        (component === 'select' &&
-          (field === 'selectedBackground' || field === 'pendingBackground')) ||
-        (component === 'button' &&
-          ['background', 'hoverBackground', 'pressedBackground'].includes(field))
-      ) {
-        if (!solid(value) && !(typeof value === 'string' && gradient.test(value))) {
-          invalid(key, ' #RRGGBB 或 linear-gradient(120deg, #RRGGBB, #RRGGBB)')
+      } else if (component === 'button' && !backgroundFields.includes(field)) {
+        if (
+          !buttonTypes.some((type) => type === field) ||
+          !value ||
+          typeof value !== 'object' ||
+          Array.isArray(value)
+        ) {
+          invalid(key, '按钮类型对应的背景配置对象')
         }
+        for (const [state, bg] of Object.entries(value)) {
+          if (!backgroundFields.includes(state))
+            invalid(`${key}.${state}`, backgroundFields.join('、'))
+          checkBackground(`${key}.${state}`, bg)
+        }
+      } else if (
+        component === 'button' ||
+        (component === 'select' &&
+          (field === 'selectedBackground' || field === 'pendingBackground'))
+      ) {
+        checkBackground(key, value)
       } else if (!solid(value)) {
         invalid(key, ' #RRGGBB')
       }

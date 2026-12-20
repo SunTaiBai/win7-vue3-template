@@ -14,17 +14,33 @@ export interface ThemePreferences {
   components?: { tableHeader?: string; buttonRadius?: number }
 }
 
+export const buttonTypes = [
+  'default',
+  'primary',
+  'info',
+  'success',
+  'warning',
+  'error',
+  'tertiary',
+] as const
+export type ButtonType = (typeof buttonTypes)[number]
+
+export interface ButtonBackground {
+  /** 常态和聚焦背景。可填纯色或线性渐变，省略时跟随对应的主题色。 */
+  background?: string
+  /** 悬停和按下背景。省略时由常态背景推导。 */
+  hoverBackground?: string
+  pressedBackground?: string
+}
+
 /** 只写需要单独调整的组件。圆角填 0–18 的整数，颜色填 #RRGGBB。 */
 export interface ComponentStyles {
-  button?: {
-    /** 按钮圆角，省略时跟随全局圆角。 */
-    radius?: number
-    /** 实心主按钮背景。可填纯色或线性渐变，省略时随主色生成渐变。 */
-    background?: string
-    /** 悬浮、按下背景。省略时由常态背景推导。 */
-    hoverBackground?: string
-    pressedBackground?: string
-  }
+  /** 按 NButton 的 type 分别设置。旧版平铺背景字段仅用于 primary。 */
+  button?: ButtonBackground &
+    Partial<Record<ButtonType, ButtonBackground>> & {
+      /** 按钮圆角，省略时跟随全局圆角。 */
+      radius?: number
+    }
   input?: {
     /** 输入框圆角。 */
     radius?: number
