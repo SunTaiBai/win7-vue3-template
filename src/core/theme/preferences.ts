@@ -74,6 +74,10 @@ export function normalize(
 ): ThemePreferences {
   const changes = pickPreferences(raw, registry)
   const result = { ...fallback, ...changes }
+  // 用户主动选择皮肤时使用其原色，兼容旧缓存中只保存 preset 的记录。
+  if (changes.preset !== undefined && changes.primaryColor === undefined) {
+    result.primaryColor = null
+  }
   if (fallback.components) {
     result.components = { ...fallback.components, ...changes.components }
   }

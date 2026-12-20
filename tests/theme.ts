@@ -1,6 +1,7 @@
 import { readability } from '@ctrl/tinycolor'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 
 import themeConfig, { defaults } from '@/config/theme'
 import { defineTheme, defineThemeConfig, presets, resolveTheme } from '@/core/theme'
@@ -9,6 +10,7 @@ import { toCssVariables } from '@/core/theme/adapters/css'
 import { createNaiveTheme } from '@/core/theme/adapters/naive'
 import { alpha, solid } from '@/core/theme/algorithms/color'
 import { defaultPreferences } from '@/core/theme/define'
+import { formatThemeDefaults } from '@/core/theme/formatDefaults'
 import { tokensFor } from '@/core/theme/tokens/semantic'
 import { buttonTypes } from '@/core/theme/types'
 
@@ -49,7 +51,10 @@ function assertReadable(t: ThemeTokens, id: string) {
 void test('所有已注册皮肤均可生成浅深两种主题，CSS 与 Naive UI 共用一组颜色', () => {
   for (const preset of Object.keys(presets) as (keyof typeof presets)[]) {
     for (const mode of ['light', 'dark'] as const) {
-      const t = resolveTheme({ ...defaults, preset, mode }, mode === 'light').tokens
+      const t = resolveTheme(
+        { ...defaults, preset, mode, primaryColor: null },
+        mode === 'light',
+      ).tokens
       const css = toCssVariables(t),
         naive = createNaiveTheme(t)
       assert.equal(t.dark, mode === 'dark')
@@ -159,6 +164,7 @@ void test('独立预览新增皮肤，无需改页面或项目默认值', () => 
     {
       ...defaults,
       preset: 'cyan',
+      primaryColor: null,
       mode: 'dark',
       components: { buttonRadius: 15, tableHeader: '#ABCDEF' },
     },
@@ -251,6 +257,41 @@ void test('项目、皮肤、模式和用户逐字段覆盖，适配器不丢失
   assert.equal(personal.components.header, '#000000')
   assert.equal(personal.components.rowSelected, '#CCDDEE')
 })
+void test('面板导出的六项默认值可直接用于配置，保留系统模式和自定义主色', () => {
+  for (const primaryColor of [null, '#1042AB']) {
+    const input = {
+      ...defaults,
+      primaryColor,
+      mode: 'system',
+      radius: 0,
+      fontSize: 20,
+      density: 'compact',
+      components: { buttonRadius: 3 },
+    } as const
+    const code = formatThemeDefaults(input)
+    const values = runInNewContext(`({${code}})`) as Partial<typeof themeConfig>
+    assert.deepEqual(Object.keys(values), [
+      'preset',
+      'mode',
+      'primaryColor',
+      'radius',
+      'fontSize',
+      'density',
+    ])
+    const config = defineThemeConfig({ ...themeConfig, ...values })
+    assert.equal(config.heights, themeConfig.heights)
+    assert.equal(config.persist, themeConfig.persist)
+    assert.deepEqual(defaultPreferences(config, presets), {
+      ...defaults,
+      primaryColor,
+      mode: 'system',
+      radius: 0,
+      fontSize: 20,
+      density: 'compact',
+    })
+  }
+})
+
 void test('配置错误明确指出皮肤名和字段位置', () => {
   const valid = { name: '示例', primary: '#123456' }
   assert.throws(() => defineTheme({ ...valid, primary: '#abc' }), /示例.*primary.*#RRGGBB/)
@@ -268,6 +309,10 @@ void test('配置错误明确指出皮肤名和字段位置', () => {
     /input\.radius/,
   )
   assert.throws(() => defineThemeConfig({ ...themeConfig, radius: -1 }), /theme\.radius/)
+  assert.throws(
+    () => defineThemeConfig({ ...themeConfig, primaryColor: '#fff' }),
+    /theme\.primaryColor/,
+  )
   assert.throws(
     () => defineThemeConfig({ ...themeConfig, heights: { ...themeConfig.heights, loose: 0 } }),
     /heights\.loose/,

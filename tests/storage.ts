@@ -83,6 +83,15 @@ void test('sparse preferences follow new defaults but preserve explicit choices 
   assert.equal(storage.getItem('another:app'), 'keep')
 })
 
+void test('自定义默认主色仅在用户未选皮肤时生效，清空偏好后恢复', () => {
+  const custom = { ...defaults, primaryColor: '#123456' }
+  assert.equal(normalize({ radius: 3 }, undefined, custom).primaryColor, '#123456')
+  assert.equal(normalize({ preset: defaults.preset }, undefined, custom).primaryColor, null)
+  assert.equal(normalize({ primaryColor: null }, undefined, custom).primaryColor, null)
+  assert.equal(normalize({ primaryColor: '#ABCDEF' }, undefined, custom).primaryColor, '#ABCDEF')
+  assert.deepEqual(normalize({}, undefined, custom), custom)
+})
+
 void test('persistence disabled skips all storage operations', () => {
   let calls = 0
   const storage = {

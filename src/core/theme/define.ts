@@ -104,6 +104,13 @@ export function defineTheme(theme: ThemePreset) {
 
 /** 代码中的配置错误要明确报出路径，浏览器中的无效偏好另行容错。 */
 export function defineThemeConfig(config: ThemeConfig): Readonly<ThemeConfig> {
+  if (
+    config.primaryColor !== undefined &&
+    config.primaryColor !== null &&
+    !solid(config.primaryColor)
+  ) {
+    invalid('theme.primaryColor', ' #RRGGBB 或 null')
+  }
   if (!['system', 'light', 'dark'].includes(config.mode)) {
     invalid('theme.mode', ' system、light 或 dark')
   }
@@ -135,5 +142,6 @@ export function defaultPreferences(
   if (!Object.prototype.hasOwnProperty.call(registry, preset)) {
     invalid('theme.preset', `已注册的皮肤键（${Object.keys(registry).join('、')}）`)
   }
-  return Object.freeze({ version: 1, preset, mode, primaryColor: null, radius, fontSize, density })
+  const primaryColor = config.primaryColor?.toUpperCase() ?? null
+  return Object.freeze({ version: 1, preset, mode, primaryColor, radius, fontSize, density })
 }

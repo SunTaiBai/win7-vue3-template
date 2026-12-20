@@ -26,7 +26,7 @@ npm run dev
 | 改应用标题、默认主题或某套皮肤 | [.env](.env)、[theme.ts](src/config/theme.ts)、[themes](src/config/themes/) |
 | 使用框架组件或主题能力         | 从 [@/core](src/core/index.ts) 导入，如 `import { useTheme } from '@/core'` |
 
-首页是可替换的主题实验室。使用左侧面板切换皮肤、明暗模式，预览按钮、下拉框和表格。浏览器会记住偏好，检查交付默认值时先点“恢复默认”。
+首页是可替换的主题实验室。调整外观后，点击“复制主题默认值”，替换 [src/config/theme.ts](src/config/theme.ts) 两条默认值标记之间的 6 行，保存并重新打包。浏览器会记住偏好，检查交付默认值时先点“恢复默认”。
 
 ## 提交前检查
 

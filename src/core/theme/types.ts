@@ -123,6 +123,8 @@ export interface ThemePreset extends ThemeStyles {
 export interface ThemeConfig extends ThemeStyles {
   /** 注册表中的键，编辑器会列出可选值。 */
   preset: ThemePreferences['preset']
+  /** 初始自定义主色。省略或填 null 时使用皮肤原色。 */
+  primaryColor?: ThemePreferences['primaryColor']
   /** 首次进入时的外观。 */
   mode: ThemePreferences['mode']
   /** 控件圆角，0–18px。 */

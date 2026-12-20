@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { NColorPicker, NSlider } from 'naive-ui'
+import { computed, nextTick, ref } from 'vue'
 
-import { limits, ModeSwitch, presets, useTheme } from '@/core'
+import { NButton, NColorPicker, NSlider, useMessage } from 'naive-ui'
+
+import { formatThemeDefaults, limits, ModeSwitch, presets, useTheme } from '@/core'
 const {
   preferences: p,
   tokens,
@@ -11,6 +13,23 @@ const {
   setDensity,
   setPrimaryColor,
 } = useTheme()
+const message = useMessage()
+const snippet = computed(() => formatThemeDefaults(p.value))
+const manualCopy = ref(false)
+const copyField = ref<HTMLTextAreaElement>()
+
+async function copyDefaults() {
+  try {
+    await navigator.clipboard.writeText(snippet.value)
+    manualCopy.value = false
+    message.success('已复制，请替换 src/config/theme.ts 中的主题默认值并重新打包')
+  } catch {
+    // 内网 HTTP 或浏览器拒绝剪贴板权限时，仍可用键盘或右键复制。
+    manualCopy.value = true
+    await nextTick()
+    copyField.value?.select()
+  }
+}
 const densities = { compact: '紧凑', medium: '标准', loose: '宽松' }
 const sliders = [
   { key: 'radius', name: '圆角', ...limits.radius, update: setRadius },
@@ -101,6 +120,35 @@ function changeHex(event: Event) {
             {{ label }}
           </button>
         </div>
+      </section>
+      <section class="min-w-0 border-t border-default pt-4">
+        <NButton
+          block
+          type="primary"
+          @click="copyDefaults"
+        >
+          复制主题默认值
+        </NButton>
+        <p class="mt-2 text-xs leading-5 text-secondary">
+          替换 src/config/theme.ts 中两条标记之间的 6 行，保存后重新打包。
+        </p>
+        <template v-if="manualCopy">
+          <p
+            role="status"
+            class="my-2 text-sm"
+          >
+            无法自动复制，请选中下方代码手动复制。
+          </p>
+          <textarea
+            ref="copyField"
+            aria-label="主题默认值代码"
+            readonly
+            rows="6"
+            wrap="off"
+            class="w-full rounded-control border border-default bg-background p-2 font-mono text-xs"
+            :value="snippet"
+          />
+        </template>
       </section>
     </div>
   </aside>

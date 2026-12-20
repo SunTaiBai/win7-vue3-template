@@ -9,21 +9,21 @@ import { presets } from './themes'
  * 颜色使用 #RRGGBB，尺寸使用数字，单位统一为 px。
  */
 const themeConfig = defineThemeConfig({
-  // 默认皮肤。可选值由 src/config/themes/index.ts 的注册键自动推导。
-  // 填 blue、green、purple、orange 等键名，不能填写中文名称或色值。
+  // 首页点“复制主题默认值”，替换下面两条标记之间的 6 行，保存后重新打包。
+  // preset 填 src/config/themes/index.ts 注册的键名，如 blue、green、purple、orange。
+  // mode 可选 system（跟随系统）、light（浅色）、dark（深色）。
+  // primaryColor 为 null 时使用皮肤原色，填 '#RRGGBB' 可固定默认主色。
+  // radius 为 0–18 的整数，fontSize 为 12–20 的整数，单位 px。
+  // density 可选 compact（紧凑）、medium（标准）、loose（宽松）。
+  // 主题默认值开始
   preset: 'blue',
-
-  // 初始模式。system 跟随系统，light 固定浅色，dark 固定深色。
-  // 用户仍可随时通过面板切换，不受这里的默认模式限制。
   mode: 'system',
-
-  // 通用控件圆角。0 为直角，最大 18。只改某种控件请用 components。
+  primaryColor: null,
   radius: 6,
-  // 基础字号，整数 12–20。影响页面正文及 Naive UI 中号控件。
   fontSize: 14,
-
-  // 默认密度。compact 紧凑、medium 标准、loose 宽松。
   density: 'medium',
+  // 主题默认值结束
+
   // 三档实际高度。影响按钮、输入、下拉选项及表格间距。
   // 每项为不小于 20 的整数。大字号请给上下留出足够空间。
   heights: { compact: 30, medium: 36, loose: 44 },
