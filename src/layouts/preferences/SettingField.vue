@@ -37,28 +37,28 @@ function changeNumber(value: number | null, suffix = unit.value) {
         :help="field.help"
       />
     </span>
-    <div class="control-box">
-      <button
-        v-if="linkable"
-        type="button"
-        class="link-icon"
-        :aria-pressed="linked"
-        :aria-label="'同步' + field.label"
-        :title="linked ? '取消联动，保留当前值' : '同步此项到其他状态或另一侧，后续修改一起生效'"
-        @click="emit('link')"
+    <button
+      v-if="linkable"
+      type="button"
+      class="link-icon"
+      :aria-pressed="linked"
+      :aria-label="'同步' + field.label"
+      :title="linked ? '取消联动，保留当前值' : '同步此项到其他状态或另一侧，后续修改一起生效'"
+      @click="emit('link')"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-width="2"
+        width="16"
+        height="16"
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-linecap="round"
-          stroke-width="2"
-          width="16"
-          height="16"
-        >
-          <path d="M9 15l6-6m-4-2 2-2a4.3 4.3 0 0 1 6 6l-2 2m-4 4-2 2a4.3 4.3 0 0 1-6-6l2-2" />
-        </svg>
-      </button>
+        <path d="M9 15l6-6m-4-2 2-2a4.3 4.3 0 0 1 6 6l-2 2m-4 4-2 2a4.3 4.3 0 0 1-6-6l2-2" />
+      </svg>
+    </button>
+    <div class="control-box">
       <NSwitch
         v-if="field.kind === 'switch'"
         :aria-label="field.label"
@@ -102,6 +102,7 @@ function changeNumber(value: number | null, suffix = unit.value) {
       />
       <template v-else-if="field.kind === 'number' || field.kind === 'length'">
         <NInputNumber
+          :class="{ 'has-unit': field.kind === 'length' || field.unit }"
           size="small"
           button-placement="both"
           :input-props="{ 'aria-label': field.label }"
@@ -111,55 +112,64 @@ function changeNumber(value: number | null, suffix = unit.value) {
           :step="field.step ?? 1"
           placeholder="自动"
           @update:value="changeNumber($event)"
-        />
-        <button
-          v-if="field.kind === 'length'"
-          class="unit"
-          type="button"
-          :aria-label="field.label + '单位'"
-          title="切换像素和百分比"
-          @click="changeNumber(numeric ?? 0, unit === 'px' ? '%' : 'px')"
         >
-          {{ unit }}
-        </button>
-        <span
-          v-else-if="field.unit"
-          class="unit"
-        >
-          {{ field.unit }}
-        </span>
+          <template
+            v-if="field.kind === 'length' || field.unit"
+            #suffix
+          >
+            <button
+              v-if="field.kind === 'length'"
+              class="unit"
+              type="button"
+              :aria-label="field.label + '单位'"
+              title="切换像素和百分比"
+              @mousedown.prevent
+              @click.stop="changeNumber(numeric ?? 0, unit === 'px' ? '%' : 'px')"
+            >
+              {{ unit }}
+            </button>
+            <span
+              v-else-if="field.unit"
+              class="unit"
+            >
+              {{ field.unit }}
+            </span>
+          </template>
+        </NInputNumber>
       </template>
-      <template v-else>
-        <NColorPicker
+      <NInput
+        v-else
+        size="small"
+        :input-props="{ 'aria-label': field.label }"
+        :value="String(display ?? '').startsWith('data:') ? '' : String(display ?? '')"
+        clearable
+        :placeholder="String(display ?? '').startsWith('data:') ? '本地图片' : '默认'"
+        @update:value="emit('change', $event || undefined)"
+      >
+        <template
           v-if="field.kind === 'color'"
-          size="small"
-          :value="String(display ?? '') || null"
-          :render-label="() => ''"
-          :modes="['hex']"
-          style="width: 30px; flex: none"
-          @update:value="emit('change', $event)"
-        />
-        <NInput
-          size="small"
-          :input-props="{ 'aria-label': field.label }"
-          :value="String(display ?? '').startsWith('data:') ? '' : String(display ?? '')"
-          clearable
-          :placeholder="String(display ?? '').startsWith('data:') ? '本地图片' : '默认'"
-          @update:value="emit('change', $event || undefined)"
-        />
-      </template>
+          #prefix
+        >
+          <NColorPicker
+            :value="String(display ?? '') || null"
+            :render-label="() => ''"
+            :modes="['hex']"
+            :show-alpha="true"
+            style="width: 20px; height: 20px"
+            @click.stop
+            @update:value="emit('change', $event)"
+          />
+        </template>
+      </NInput>
     </div>
   </div>
 </template>
 <style scoped>
-.field,
-.control-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
 .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto var(--control-width);
+  align-items: center;
+  gap: 6px;
   min-height: 40px;
   margin: var(--field-gap, 4px) 0;
   border-radius: 6px;
@@ -171,33 +181,51 @@ function changeNumber(value: number | null, suffix = unit.value) {
   background: rgb(var(--color-foreground) / 0.05);
 }
 .field > span {
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  line-height: 1.35;
 }
 .control-box {
+  display: flex;
+  grid-column: 3;
   justify-content: flex-end;
   min-width: 0;
-  width: 56%;
 }
 .align {
-  width: 165px;
-  max-width: 100%;
+  width: 100%;
 }
 .align button {
   display: grid;
   place-items: center;
 }
 .control-box :deep(.n-input-number) {
-  width: 165px;
+  width: 100%;
   min-width: 0;
 }
 .control-box :deep(.n-input-number input) {
   text-align: center;
 }
-.control-box :deep(.n-input-number .n-input) {
-  --n-height: var(--stepper-height, 34px) !important;
+.control-box :deep(.has-unit .n-input__prefix) {
+  padding-inline-end: 32px;
+}
+.control-box :deep(.n-input),
+.control-box :deep(.n-base-selection) {
+  --n-height: 32px !important;
   --n-border-radius: 6px !important;
+  --n-border: 1px solid rgb(var(--color-foreground) / 16%) !important;
   background: transparent;
   box-shadow: 0 1px 2px #0000000d;
+}
+.control-box :deep(.n-input-number .n-input-wrapper) {
+  padding-inline: 6px;
+}
+.control-box :deep(.n-color-picker-trigger) {
+  border-radius: 5px;
+}
+.unit {
+  width: 22px;
+  height: 20px;
+  line-height: 1;
 }
 .control-box :deep(.n-switch) {
   --n-rail-height: var(--switch-height, 20px) !important;
@@ -210,13 +238,15 @@ function changeNumber(value: number | null, suffix = unit.value) {
   display: grid;
   place-items: center;
   padding: 0;
-  width: 26px;
-  height: 26px;
   flex: none;
   border-radius: 6px;
   color: rgb(var(--color-foreground));
   background: rgb(var(--color-foreground) / 0.055);
   font-size: 12px;
+}
+.link-icon {
+  width: 24px;
+  height: 24px;
 }
 .link-icon:hover,
 button.unit:hover,

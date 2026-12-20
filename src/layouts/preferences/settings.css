@@ -1,4 +1,5 @@
 .prefs {
+  --control-width: 56%;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -187,11 +188,16 @@ section {
 }
 .prefs :deep(.pref-row) {
   margin: 18px 0;
+  padding: 0 8px;
   gap: 0;
 }
 .prefs :deep(.pref-row .n-select) {
-  width: 55%;
+  width: var(--control-width);
   margin-left: auto;
+}
+.prefs :deep(.pref-row .n-base-selection) {
+  --n-height: 32px !important;
+  --n-border: 1px solid rgb(var(--color-foreground) / 16%) !important;
 }
 .prefs :deep(.upload) {
   margin: 14px 0;
@@ -225,7 +231,6 @@ footer .actions {
   --edge: 1px solid rgb(var(--color-foreground) / 10%);
   --muted: rgb(var(--color-foreground) / 7%);
   --field-gap: 8px;
-  --stepper-height: 36px;
   --switch-height: 18px;
   --switch-width: 32px;
   container-type: inline-size;
