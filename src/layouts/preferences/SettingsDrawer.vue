@@ -165,11 +165,14 @@ watch(show, (v) => {
     resizable
     @update:width="drawerWidth = $event"
   >
-    <div class="prefs">
+    <div
+      class="prefs"
+      :class="{ 'standard-prefs': mode !== 'industrial' }"
+    >
       <header>
         <div class="pref-heading">
           <h2>偏好设置</h2>
-          <p>自定义偏好设置，实时预览</p>
+          <p>{{ mode === 'industrial' ? '自定义偏好设置，实时预览' : '实时预览' }}</p>
         </div>
         <NTooltip v-if="can('theme')">
           <template #trigger>

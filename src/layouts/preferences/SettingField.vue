@@ -128,7 +128,7 @@ function changeNumber(value: number | null, suffix = unit.value) {
 }
 .field {
   min-height: 40px;
-  margin: 4px 0;
+  margin: var(--field-gap, 4px) 0;
   border-radius: 6px;
   padding: 3px 8px;
   transition: background-color 150ms;
@@ -153,14 +153,14 @@ function changeNumber(value: number | null, suffix = unit.value) {
   text-align: center;
 }
 .control-box :deep(.n-input-number .n-input) {
-  --n-height: 34px !important;
+  --n-height: var(--stepper-height, 34px) !important;
   --n-border-radius: 6px !important;
   background: transparent;
   box-shadow: 0 1px 2px #0000000d;
 }
 .control-box :deep(.n-switch) {
-  --n-rail-height: 20px !important;
-  --n-rail-width: 36px !important;
+  --n-rail-height: var(--switch-height, 20px) !important;
+  --n-rail-width: var(--switch-width, 36px) !important;
   --n-button-height: 16px !important;
   --n-button-width: 16px !important;
 }
