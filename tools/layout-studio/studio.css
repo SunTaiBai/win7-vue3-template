@@ -1,0 +1,258 @@
+:root {
+  --color-background: 244 246 250;
+  --color-surface: 255 255 255;
+  --color-foreground: 32 43 64;
+  --color-primary: 45 103 229;
+  --color-hover: 237 242 251;
+  --radius: 6px;
+  color: rgb(var(--color-foreground));
+  font:
+    14px/1.55 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+}
+:root.night {
+  --color-background: 17 23 35;
+  --color-surface: 29 38 54;
+  --color-foreground: 224 233 246;
+  --color-hover: 44 59 85;
+  --color-primary: 110 167 255;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+input,
+select,
+button,
+.action {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #8491a635;
+  border-radius: 6px;
+  background: transparent;
+  min-width: 0;
+  padding: 5px 9px;
+}
+button,
+select,
+.action,
+.upload {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.workbench {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr) 288px;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  font-size: 13px;
+  --edge: 1px solid #e1e5ed;
+}
+.bar,
+.bottom,
+.display,
+.choices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.bar {
+  grid-column: 1/-1;
+  border-bottom: var(--edge);
+  flex-wrap: wrap;
+}
+.bar strong {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  gap: 9px;
+  margin-right: 24px;
+}
+.mark {
+  font-size: 22px;
+  line-height: 30px;
+  text-align: center;
+  border-radius: 8px;
+  background: #245ee8;
+  color: white;
+  width: 30px;
+}
+.grow {
+  flex: 1;
+}
+.workbench button {
+  border-color: transparent;
+}
+.workbench button:hover:not(:disabled),
+.action:hover {
+  background: #eff4ff;
+  color: #245ee8;
+}
+.workbench .primary {
+  background: #245ee8;
+  color: white;
+  padding-inline: 15px;
+}
+.tree,
+.inspector {
+  overflow: auto;
+  padding: 10px;
+  border-right: var(--edge);
+}
+.tree button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  margin-bottom: 3px;
+}
+.tree span {
+  width: 16px;
+  color: #8291a9;
+}
+.tree .child {
+  padding-left: 28px;
+}
+.selected,
+.selected span {
+  color: #245ee8;
+  background: #eaf1ff;
+  font-weight: 600;
+}
+.workbench h3 {
+  font-size: 14px;
+  margin: 10px 0 16px;
+}
+.tree h3 {
+  margin-left: 12px;
+}
+.canvas {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 0;
+}
+.display {
+  padding: 8px;
+  justify-content: center;
+}
+.display span {
+  color: #68748a;
+}
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #eff2f7 radial-gradient(#cfd6e2 0.8px, transparent 1px) 0 0/16px 16px;
+  border-block: var(--edge);
+}
+iframe {
+  position: absolute;
+  border: none;
+  box-shadow: 0 8px 34px #20315320;
+  background: white;
+}
+textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 20px;
+  border: 0;
+  resize: none;
+}
+.bottom {
+  justify-content: space-between;
+  padding: 7px 14px;
+}
+.inspector {
+  border-left: var(--edge);
+  border-right: none;
+  padding: 10px 18px 32px;
+}
+.inspector section + section {
+  margin-top: 20px;
+  border-top: var(--edge);
+  padding-top: 8px;
+}
+.field {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+  margin: 9px 0;
+  color: #59687e;
+}
+.field input,
+.field select {
+  width: 100%;
+  color: #202c40;
+  background: #f8f9fb;
+}
+.choices {
+  padding: 0;
+}
+.choices select {
+  flex: 1;
+}
+.upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  border: 1px dashed #becce2;
+  color: #3460bb;
+  border-radius: 6px;
+  margin: 10px 0;
+}
+.upload img {
+  max-width: 50%;
+  max-height: 50px;
+}
+@media (max-width: 920px) {
+  .workbench {
+    grid-template-columns: 140px minmax(0, 1fr) 235px;
+  }
+  .display {
+    flex-wrap: wrap;
+  }
+  .tree .child {
+    padding-left: 14px;
+  }
+}
+@media (max-width: 680px) {
+  .workbench {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .tree {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .tree button {
+    width: auto;
+    padding: 5px;
+  }
+  .tree h3 {
+    display: none;
+  }
+  .canvas {
+    height: 390px;
+    flex: none;
+  }
+  .inspector {
+    overflow: visible;
+  }
+  .bar strong {
+    margin: 0;
+  }
+  .grow {
+    display: none;
+  }
+}
