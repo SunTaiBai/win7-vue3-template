@@ -30,6 +30,7 @@ function close() {
   if (floating.value) opened.value = []
 }
 function place() {
+  if (!floating.value || !opened.value.length) return
   const r = trigger.value?.getBoundingClientRect(),
     el = popup.value
   if (!r || !el) return
@@ -98,7 +99,12 @@ function appearance(m: LayoutMenuItem) {
       color: state?.color ?? item.color,
       opacity: state?.opacity ?? item.opacity,
       borderRadius: shape === 'rounded' ? 'var(--radius,6px)' : '0',
-      clipPath: shape === 'custom' ? item.clipPath : shapes[shape],
+      clipPath:
+        shape === 'custom'
+          ? item.clipPath
+          : shape === 'parallelogram' && props.mirror
+            ? 'polygon(0 0,90% 0,100% 100%,10% 100%)'
+            : shapes[shape],
     },
   }
 }
@@ -109,7 +115,7 @@ const rows = computed(() => props.menus.map(appearance))
     ref="root"
     class="jsj-menu"
     :class="{ 'jsj-row': horizontal }"
-    @keydown.esc.stop="escape"
+    @keydown.esc="escape"
   >
     <div
       v-for="{ m, active, background, style } in rows"
@@ -203,6 +209,7 @@ const rows = computed(() => props.menus.map(appearance))
   flex: 1 0 auto;
 }
 button {
+  overflow: hidden;
   position: relative;
   isolation: isolate;
   display: flex;

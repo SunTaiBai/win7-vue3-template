@@ -17,7 +17,12 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [key: string] }>()
 const nav = computed(() => props.navigation ?? {})
-const position = computed(() => props.brand?.position ?? 'start')
+const position = computed(() => {
+  if (props.brand?.enabled === false) return false
+  const value = props.brand?.position
+  if (value === 'sidebar') return 'start'
+  return value ?? (nav.value.split !== undefined ? 'center' : 'start')
+})
 const centered = computed(() => !!props.brand && position.value === 'center' && !nav.value.items)
 const groups = computed(() => {
   const n = nav.value,
@@ -52,7 +57,7 @@ const groups = computed(() => {
 <template>
   <nav
     class="jsj-navigation"
-    :class="{ 'jsj-centered': centered }"
+    :class="{ 'jsj-centered': centered, 'jsj-flow': typeof position === 'number' || !!nav.items }"
     :style="{ '--jsj-gap': lengthCss(nav.gap) }"
   >
     <LayoutBackground :background="nav.background" />
@@ -156,6 +161,15 @@ const groups = computed(() => {
 }
 .jsj-navigation {
   white-space: nowrap;
+}
+.jsj-flow {
+  overflow-x: auto;
+}
+.jsj-flow > .jsj-group,
+.jsj-flow > :deep(.jsj-brand),
+.jsj-flow > :deep(.jsj-menu) {
+  flex: none;
+  overflow: visible;
 }
 .jsj-group {
   overflow-x: auto;

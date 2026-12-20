@@ -16,7 +16,7 @@ export const industrial = {
   navigation: { gap: 10, split: 'auto', align: 'inner', mirrorBackground: true },
   menu: {
     item: {
-      width: 114,
+      width: 136,
       height: 42,
       shape: 'parallelogram',
       color: '#c4e4ff',

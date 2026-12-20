@@ -43,7 +43,7 @@ const sideBrand = computed(
   () =>
     hasSide.value &&
     (c.value.brand?.position === 'sidebar' ||
-      (c.value.mode === 'sidebar' && !c.value.brand?.position && c.value.brand?.position !== 0)),
+      (c.value.mode === 'sidebar' && c.value.brand?.position === undefined)),
 )
 const sideWidth = computed(() =>
   lengthCss(collapsed.value ? c.value.sidebar?.collapsedWidth : c.value.sidebar?.width),
@@ -54,6 +54,7 @@ function choose(key: string) {
   emit('select', key)
 }
 function chooseTop(key: string) {
+  if (!mixed.value) return choose(key)
   let target = menus.value.find((m) => m.key === key)
   while (target?.children?.length) target = target.children.find((m) => !m.disabled)
   if (target) choose(target.key)
