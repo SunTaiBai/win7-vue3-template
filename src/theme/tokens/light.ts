@@ -1,0 +1,15 @@
+export default {
+  background: '#F1F5FA',
+  surface: '#FFFFFF',
+  elevated: '#FFFFFF',
+  foreground: '#172033',
+  secondary: '#536179',
+  disabled: '#98A4B6',
+  default: '#D8E0EC',
+  divider: '#E4EAF2',
+  hover: '#EDF2F9',
+  success: '#15803D',
+  warning: '#A35305',
+  error: '#C62828',
+  info: '#1961BC',
+}

@@ -1,0 +1,117 @@
+import { solid } from './algorithms/color'
+
+import type {
+  ComponentStyles,
+  ThemeConfig,
+  ThemePreferences,
+  ThemePreset,
+  ThemeStyles,
+} from './types'
+
+// 面板、用户输入校验和配置文件使用同一组范围。
+export const limits = {
+  radius: { min: 0, max: 18 },
+  fontSize: { min: 12, max: 20 },
+} as const
+
+function invalid(path: string, expected: string): never {
+  throw new TypeError(`[主题配置] ${path} 应为${expected}`)
+}
+
+function checkSize(path: string, value: unknown, { min, max }: { min: number; max: number }) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+    invalid(path, `${min}–${max} 之间的整数（单位 px）`)
+  }
+}
+
+// 仅允许纯色和由六位 HEX 色标构成的线性渐变，避免把任意 CSS 写入变量。
+const gradient =
+  /^linear-gradient\(\s*(?:-?\d+(?:\.\d+)?deg\s*,\s*)?#[\da-f]{6}(?:\s*,\s*#[\da-f]{6})+\s*\)$/i
+
+function checkComponents(path: string, styles?: ComponentStyles) {
+  if (!styles) {
+    return
+  }
+  for (const [component, fields] of Object.entries(styles)) {
+    for (const [field, value] of Object.entries(fields)) {
+      const key = `${path}.${component}.${field}`
+      if (field === 'radius') {
+        checkSize(key, value, limits.radius)
+      } else if (
+        component === 'select' &&
+        (field === 'selectedBackground' || field === 'pendingBackground')
+      ) {
+        if (!solid(value) && !(typeof value === 'string' && gradient.test(value))) {
+          invalid(key, ' #RRGGBB 或 linear-gradient(120deg, #RRGGBB, #RRGGBB)')
+        }
+      } else if (!solid(value)) {
+        invalid(key, ' #RRGGBB')
+      }
+    }
+  }
+}
+
+function checkStyles(path: string, styles: ThemeStyles) {
+  checkComponents(`${path}.components`, styles.components)
+  for (const mode of ['light', 'dark'] as const) {
+    const scheme = styles[mode]
+    if (!scheme) {
+      continue
+    }
+    for (const [key, value] of Object.entries(scheme)) {
+      if (key !== 'components' && !solid(value)) {
+        invalid(`${path}.${mode}.${key}`, ' #RRGGBB')
+      }
+    }
+    checkComponents(`${path}.${mode}.components`, scheme.components)
+  }
+}
+
+/** 皮肤文件使用。保留 label 供已有菜单和业务代码读取。 */
+export function defineTheme(theme: ThemePreset) {
+  if (typeof theme.name !== 'string' || !theme.name.trim()) {
+    invalid('name', '非空的皮肤名称')
+  }
+  const path = `皮肤「${theme.name}」`
+  if (!solid(theme.primary)) {
+    invalid(`${path}.primary`, ' #RRGGBB')
+  }
+  checkStyles(path, theme)
+  return Object.freeze({ ...theme, label: theme.name })
+}
+
+/** 代码中的配置错误要明确报出路径，浏览器中的无效偏好另行容错。 */
+export function defineThemeConfig(config: ThemeConfig): Readonly<ThemeConfig> {
+  if (!['system', 'light', 'dark'].includes(config.mode)) {
+    invalid('theme.mode', ' system、light 或 dark')
+  }
+  if (!['compact', 'medium', 'loose'].includes(config.density)) {
+    invalid('theme.density', ' compact、medium 或 loose')
+  }
+  if (typeof config.persist !== 'boolean') {
+    invalid('theme.persist', ' true 或 false')
+  }
+  checkSize('theme.radius', config.radius, limits.radius)
+  checkSize('theme.fontSize', config.fontSize, limits.fontSize)
+  for (const density of ['compact', 'medium', 'loose'] as const) {
+    // 表格上下内边距由高度减去 20px 的内容区域计算。
+    const height = config.heights?.[density]
+    if (!Number.isInteger(height) || height < 20) {
+      invalid(`theme.heights.${density}`, '至少 20 的整数')
+    }
+  }
+  checkStyles('theme', config)
+  return Object.freeze(config)
+}
+
+/** 项目配置与用户偏好分离，禁止把皮肤定义或存储策略写入浏览器。 */
+export function defaultPreferences(
+  config: ThemeConfig,
+  registry: Record<string, unknown>,
+): Readonly<ThemePreferences> {
+  const { preset, mode, radius, fontSize, density } = config
+  if (!Object.prototype.hasOwnProperty.call(registry, preset)) {
+    invalid('theme.preset', `已注册的皮肤键（${Object.keys(registry).join('、')}）`)
+  }
+  return Object.freeze({ version: 1, preset, mode, primaryColor: null, radius, fontSize, density })
+}

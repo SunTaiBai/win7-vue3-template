@@ -1,0 +1,10 @@
+html {
+  scrollbar-color: rgb(var(--color-disabled)) transparent;
+}
+body::-webkit-scrollbar-thumb {
+  background: rgb(var(--color-disabled));
+  border-radius: 8px;
+}
+body::-webkit-scrollbar {
+  width: 8px;
+}

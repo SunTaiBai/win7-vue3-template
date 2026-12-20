@@ -1,0 +1,16 @@
+@media (prefers-reduced-motion: no-preference) {
+  .control {
+    transition: background-color var(--duration);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    transition-duration: 0.01ms;
+  }
+}

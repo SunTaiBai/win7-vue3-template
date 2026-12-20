@@ -1,0 +1,18 @@
+import { mix } from './color'
+export function palette(primary: string) {
+  const tint = (n: number) => mix(primary, '#ffffff', n)
+  const shade = (n: number) => mix(primary, '#000000', n)
+  return Object.freeze({
+    50: tint(92),
+    100: tint(83),
+    200: tint(68),
+    300: tint(49),
+    400: tint(26),
+    500: primary,
+    600: shade(10),
+    700: shade(23),
+    800: shade(36),
+    900: shade(49),
+    950: shade(62),
+  })
+}

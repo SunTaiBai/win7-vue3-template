@@ -1,0 +1,81 @@
+import { defaults } from '../config/theme'
+import { solid } from './algorithms/color'
+import { limits } from './define'
+import { presets } from './presets'
+
+import type { ThemePreferences } from './types'
+
+/** 只记用户设置过的字段。缺省表示将来仍跟随项目配置。 */
+export type PreferenceOverrides = Partial<Omit<ThemePreferences, 'version'>>
+
+export function isDark(mode: ThemePreferences['mode'], systemDark: boolean): boolean {
+  return mode === 'system' ? systemDark : mode === 'dark'
+}
+
+export function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function inRange(value: unknown, range: { min: number; max: number }): value is number {
+  return (
+    typeof value === 'number' && Number.isInteger(value) && value >= range.min && value <= range.max
+  )
+}
+
+/** 从存储或操作参数中提取有效偏好。这里不能补默认值，否则会把未改过的选项写回缓存。 */
+export function pickPreferences(
+  raw: unknown,
+  registry: Record<string, unknown> = presets,
+): PreferenceOverrides {
+  if (!record(raw)) {
+    return {}
+  }
+  const { mode, preset, primaryColor, radius, fontSize, density, components } = raw
+  const result: PreferenceOverrides = {}
+  if (mode === 'system' || mode === 'dark' || mode === 'light') {
+    result.mode = mode
+  }
+  if (typeof preset === 'string' && Object.prototype.hasOwnProperty.call(registry, preset)) {
+    result.preset = preset as ThemePreferences['preset']
+  }
+  if (primaryColor === null || solid(primaryColor)) {
+    result.primaryColor = primaryColor?.toUpperCase() ?? null
+  }
+  if (inRange(radius, limits.radius)) {
+    result.radius = radius
+  }
+  if (inRange(fontSize, limits.fontSize)) {
+    result.fontSize = fontSize
+  }
+  if (density === 'medium' || density === 'compact' || density === 'loose') {
+    result.density = density
+  }
+  if (record(components)) {
+    const { tableHeader, buttonRadius } = components
+    const overrides: NonNullable<ThemePreferences['components']> = {}
+    if (solid(tableHeader)) {
+      overrides.tableHeader = tableHeader
+    }
+    if (inRange(buttonRadius, limits.radius)) {
+      overrides.buttonRadius = buttonRadius
+    }
+    if (Object.keys(overrides).length) {
+      result.components = overrides
+    }
+  }
+  return result
+}
+
+/** 仅在读取时补全默认值，显式选择“跟随系统”和“标准”也始终生效。 */
+export function normalize(
+  raw: unknown,
+  registry: Record<string, unknown> = presets,
+  fallback: Readonly<ThemePreferences> = defaults,
+): ThemePreferences {
+  const changes = pickPreferences(raw, registry)
+  const result = { ...fallback, ...changes }
+  if (fallback.components) {
+    result.components = { ...fallback.components, ...changes.components }
+  }
+  return result
+}

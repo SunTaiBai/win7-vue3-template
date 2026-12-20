@@ -1,0 +1,42 @@
+import themeConfig from '../config/theme'
+import { solid } from './algorithms/color'
+import { isDark, normalize } from './preferences'
+import { presets } from './presets'
+import { tokensFor } from './tokens/semantic'
+
+import type { ResolvedTheme, ThemePreferences, ThemeStyles } from './types'
+export { presets }
+export { defineTheme, defineThemeConfig } from './define'
+export type {
+  ComponentStyles,
+  ResolvedTheme,
+  ThemeConfig,
+  ThemePreferences,
+  ThemePreset,
+  ThemeTokens,
+} from './types'
+
+// 允许测试和独立预览注入自己的注册表，不要求修改应用中的预设键类型。
+type Registry = Record<string, ThemeStyles & { primary: string }>
+export function resolveTheme(input: ThemePreferences, systemDark: boolean): ResolvedTheme
+export function resolveTheme<R extends Registry>(
+  input: Omit<ThemePreferences, 'preset'> & { preset: keyof R & string },
+  systemDark: boolean,
+  registry: R,
+): ResolvedTheme
+export function resolveTheme(
+  input: Omit<ThemePreferences, 'preset'> & { preset: string },
+  systemDark: boolean,
+  registry: Registry = presets,
+): ResolvedTheme {
+  const p = normalize(input, registry)
+  const dark = isDark(p.mode, systemDark)
+  const preset = registry[p.preset] ?? presets[themeConfig.preset]
+  if (!solid(preset.primary)) {
+    throw new TypeError(`[主题配置] presets.${p.preset}.primary 应为 #RRGGBB`)
+  }
+  return Object.freeze({
+    dark,
+    tokens: tokensFor(p, dark, p.primaryColor ?? preset.primary, preset, themeConfig),
+  })
+}

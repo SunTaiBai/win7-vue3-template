@@ -1,0 +1,52 @@
+import night from './dark'
+import light from './light'
+
+import type { ComponentStyles, ThemeStyles } from '../types'
+
+/** 首屏与运行时共用。只合并颜色，不加载色阶和组件库。 */
+export function schemeFor(dark: boolean, project: ThemeStyles, preset: ThemeStyles) {
+  const key = dark ? 'dark' : 'light'
+  const base = dark ? night : light
+  const style = { ...project[key], ...preset[key] }
+  return {
+    background: style.background ?? base.background,
+    surface: style.surface ?? base.surface,
+    elevated: style.elevated ?? base.elevated,
+    foreground: style.text ?? base.foreground,
+    secondary: style.secondary ?? base.secondary,
+    disabled: style.disabled ?? base.disabled,
+    default: style.border ?? base.default,
+    divider: style.divider ?? base.divider,
+    hover: style.hover ?? base.hover,
+    selected: style.selected,
+    success: style.success ?? base.success,
+    warning: style.warning ?? base.warning,
+    error: style.error ?? base.error,
+    info: style.info ?? base.info,
+  }
+}
+
+/** 按字段叠加，某层只改表头时，其余层的行颜色仍然保留。 */
+export function componentStyles(
+  dark: boolean,
+  project: ThemeStyles,
+  preset: ThemeStyles,
+): ComponentStyles {
+  const mode = dark ? 'dark' : 'light'
+  const layers = [
+    project.components,
+    project[mode]?.components,
+    preset.components,
+    preset[mode]?.components,
+  ]
+  const result: ComponentStyles = {}
+  for (const layer of layers) {
+    if (!layer) {
+      continue
+    }
+    for (const name of Object.keys(layer) as (keyof ComponentStyles)[]) {
+      result[name] = { ...result[name], ...layer[name] }
+    }
+  }
+  return result
+}

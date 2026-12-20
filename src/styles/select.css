@@ -1,0 +1,10 @@
+/* Naive UI 2.42.0 只开放了纯色变量。限于带菜单标记的下拉层，选中优先于高亮。 */
+.theme-options
+  .n-base-select-option--pending:not(.n-base-select-option--disabled):not(
+    .n-base-select-option--selected
+  )::before {
+  background-image: var(--pending-gradient);
+}
+.theme-options .n-base-select-option--selected::before {
+  background-image: var(--select-gradient);
+}

@@ -1,0 +1,13 @@
+#app {
+  font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-size: var(--font-size);
+  line-height: 1.55;
+  color: rgb(var(--color-foreground));
+}
+h2 {
+  font-size: 1.25em;
+}
+.control {
+  height: var(--height);
+  border-radius: var(--radius);
+}
