@@ -4,7 +4,13 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 
 import themeConfig, { defaults } from '@/config/theme'
-import { defineTheme, defineThemeConfig, presets, resolveTheme } from '@/core/theme'
+import {
+  defineCommonTheme,
+  defineTheme,
+  defineThemeConfig,
+  presets,
+  resolveTheme,
+} from '@/core/theme'
 import { chartColors } from '@/core/theme/adapters/chart'
 import { toCssVariables } from '@/core/theme/adapters/css'
 import { createNaiveTheme } from '@/core/theme/adapters/naive'
@@ -89,25 +95,19 @@ void test('主按钮随主色生成渐变，支持纯色、按状态覆盖及明
     light: { components: { button: { background: gradient, pressedBackground: '#FFFFFF' } } },
     dark: { components: { button: { background: '#FFFFFF', hoverBackground: gradient } } },
   })
-  const light = tokensFor(defaults, false, skin.primary, skin, themeConfig)
+  const light = tokensFor(defaults, false, skin.primary, skin, {}, themeConfig.heights)
   const css = toCssVariables(light)
   assert.equal(css['--button-gradient'], gradient)
   assert.match(css['--button-hover-gradient'] ?? '', /^linear-gradient\(120deg/)
   assert.notEqual(css['--button-hover-gradient'], gradient)
   assert.equal(css['--button-pressed-gradient'], 'none')
   assert.equal(createNaiveTheme(light).Button?.textColorPressedPrimary, '#000000')
-  const dark = tokensFor(defaults, true, skin.primary, skin, themeConfig)
+  const dark = tokensFor(defaults, true, skin.primary, skin, {}, themeConfig.heights)
   assert.equal(toCssVariables(dark)['--button-gradient'], 'none')
   assert.equal(toCssVariables(dark)['--button-hover-gradient'], gradient)
   assert.equal(toCssVariables(dark)['--button-pressed-gradient'], 'none')
   assert.notEqual(dark.components.button.pressed.color, '#ffffff')
-  const auto = tokensFor(
-    defaults,
-    false,
-    '#2563EB',
-    {},
-    { ...themeConfig, components: {}, light: {} },
-  )
+  const auto = tokensFor(defaults, false, '#2563EB', {}, {}, themeConfig.heights)
   assert.match(auto.components.button.normal.image, /#2563EB/)
   assert.throws(
     () => defineTheme({ ...skin, components: { button: { background: 'url(bad)' } } }),
@@ -116,10 +116,7 @@ void test('主按钮随主色生成渐变，支持纯色、按状态覆盖及明
 })
 void test('实心按钮按类型和交互状态独立合并，旧平铺字段仅作用于 primary', () => {
   const gradient = 'linear-gradient(90deg, #123456, #234567)'
-  const project = defineThemeConfig({
-    ...themeConfig,
-    light: {},
-    dark: {},
+  const common = defineCommonTheme({
     components: {
       button: { primary: { background: '#335577' }, success: { pressedBackground: '#004433' } },
     },
@@ -131,8 +128,8 @@ void test('实心按钮按类型和交互状态独立合并，旧平铺字段仅
       components: { button: { background: '#112233', [type]: { background: gradient } } },
       dark: { components: { button: { [type]: { hoverBackground: '#FFFFFF' } } } },
     })
-    const light = tokensFor(defaults, false, skin.primary, skin, project)
-    const dark = tokensFor(defaults, true, skin.primary, skin, project)
+    const light = tokensFor(defaults, false, skin.primary, skin, common, themeConfig.heights)
+    const dark = tokensFor(defaults, true, skin.primary, skin, common, themeConfig.heights)
     const buttons = dark.components.buttons
     assert.equal(buttons[type].normal.image, gradient)
     assert.equal(buttons[type].hover.image, 'none')
@@ -178,12 +175,14 @@ void test('独立预览新增皮肤，无需改页面或项目默认值', () => 
   assert.ok(Object.isFrozen(original.colors))
   assert.ok(Object.isFrozen(next.components))
 })
-void test('项目、皮肤、模式和用户逐字段覆盖，适配器不丢失表格与浮层样式', () => {
+void test('公共样式、皮肤、模式和用户逐字段覆盖，适配器不丢失表格与浮层样式', () => {
   const project = defineThemeConfig({
     ...themeConfig,
     mode: 'light',
     density: 'medium',
     heights: { compact: 31, medium: 38, loose: 46 },
+  })
+  const common = defineCommonTheme({
     components: {
       input: { radius: 4 },
       button: { radius: 3 },
@@ -215,7 +214,7 @@ void test('项目、皮肤、模式和用户逐字段覆盖，适配器不丢失
     },
     dark: { components: { button: { radius: 11 }, select: { selectedBackground: '#123456' } } },
   })
-  const t = tokensFor(p, false, skin.primary, skin, project)
+  const t = tokensFor(p, false, skin.primary, skin, common, project.heights)
   const naive = createNaiveTheme(t),
     css = toCssVariables(t)
   assert.equal(t.colors.foreground, '#171717')
@@ -238,7 +237,7 @@ void test('项目、皮肤、模式和用户逐字段覆盖，适配器不丢失
   assert.equal(naive.DataTable?.tdColorHoverModal, '#DEEFFF')
   assert.equal(naive.DataTable?.tdColorStriped, '#F1F5FA')
   assert.equal(t.components.rowSelected, '#CCDDEE')
-  const night = tokensFor(p, true, skin.primary, skin, project)
+  const night = tokensFor(p, true, skin.primary, skin, common, project.heights)
   assert.equal(night.colors.background, '#121212')
   assert.equal(night.components.buttonRadius, 11)
   assert.equal(toCssVariables(night)['--select-gradient'], 'none')
@@ -251,12 +250,36 @@ void test('项目、皮肤、模式和用户逐字段覆盖，适配器不丢失
     false,
     skin.primary,
     skin,
-    project,
+    common,
+    project.heights,
   )
   assert.equal(personal.components.buttonRadius, 0)
   assert.equal(personal.components.header, '#000000')
   assert.equal(personal.components.rowSelected, '#CCDDEE')
 })
+void test('公共下拉渐变按模式继承，皮肤只覆盖明确指定的状态', () => {
+  const gradient = 'linear-gradient(180deg, #DBEAFE, #CCCCCC)'
+  const common = defineCommonTheme({
+    components: { select: { radius: 4, pendingBackground: '#123456' } },
+    light: { components: { select: { selectedBackground: gradient } } },
+    dark: { components: { select: { selectedBackground: '#112233' } } },
+  })
+  const skin = defineTheme({
+    name: '示例',
+    primary: '#2563EB',
+    components: { select: { pendingBackground: '#654321' } },
+    dark: { components: { select: { selectedBackground: '#222222' } } },
+  })
+  const light = tokensFor(defaults, false, skin.primary, skin, common, themeConfig.heights)
+  const night = tokensFor(defaults, true, skin.primary, skin, common, themeConfig.heights)
+  assert.equal(light.components.selectGradient, gradient)
+  assert.equal(light.components.selectPendingColor, '#654321')
+  assert.equal(night.components.selectRadius, 4)
+  assert.equal(night.components.selectActiveColor, '#222222')
+  assert.equal(night.components.selectGradient, 'none')
+  assert.equal(common.dark?.components?.select?.selectedBackground, '#112233')
+})
+
 void test('面板导出的六项默认值可直接用于配置，保留系统模式和自定义主色', () => {
   for (const primaryColor of [null, '#1042AB']) {
     const input = {
@@ -294,6 +317,15 @@ void test('面板导出的六项默认值可直接用于配置，保留系统模
 
 void test('配置错误明确指出皮肤名和字段位置', () => {
   const valid = { name: '示例', primary: '#123456' }
+  assert.throws(
+    () =>
+      defineCommonTheme({ light: { components: { select: { selectedBackground: 'url(bad)' } } } }),
+    /common\.light\.components\.select\.selectedBackground/,
+  )
+  for (const key of ['components', 'light', 'dark']) {
+    assert.throws(() => defineThemeConfig({ ...themeConfig, [key]: {} }), /themes\/common\.ts/)
+  }
+  assert.throws(() => defineCommonTheme({ ...valid, light: {} }), /common\.name/)
   assert.throws(() => defineTheme({ ...valid, primary: '#abc' }), /示例.*primary.*#RRGGBB/)
   assert.throws(() => defineTheme({ ...valid, dark: { text: 'red' } }), /dark\.text/)
   assert.throws(

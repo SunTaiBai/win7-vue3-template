@@ -1,18 +1,20 @@
 import themeConfig from '../../config/theme'
 import { presets } from '../../config/themes'
+import common from '../../config/themes/common'
 import { solid } from './algorithms/color'
 import { isDark, normalize } from './preferences'
 import { tokensFor } from './tokens/semantic'
 
 import type { ResolvedTheme, ThemePreferences, ThemeStyles } from './types'
 export { presets }
-export { defineTheme, defineThemeConfig } from './define'
+export { defineCommonTheme, defineTheme, defineThemeConfig } from './define'
 export type {
   ComponentStyles,
   ResolvedTheme,
   ThemeConfig,
   ThemePreferences,
   ThemePreset,
+  ThemeStyles,
   ThemeTokens,
 } from './types'
 
@@ -37,6 +39,13 @@ export function resolveTheme(
   }
   return Object.freeze({
     dark,
-    tokens: tokensFor(p, dark, p.primaryColor ?? preset.primary, preset, themeConfig),
+    tokens: tokensFor(
+      p,
+      dark,
+      p.primaryColor ?? preset.primary,
+      preset,
+      common,
+      themeConfig.heights,
+    ),
   })
 }

@@ -11,10 +11,11 @@ export function tokensFor(
   dark: boolean,
   primary: string,
   preset: ThemeStyles,
-  project: ThemeConfig,
+  common: ThemeStyles,
+  heights: ThemeConfig['heights'],
 ) {
-  const scheme = schemeFor(dark, project, preset)
-  const styles = componentStyles(dark, project, preset)
+  const scheme = schemeFor(dark, common, preset)
+  const styles = componentStyles(dark, common, preset)
   const scale = palette(primary)
   const target = foreground(primary)
   const hover = mix(primary, target, dark ? 21 : 14),
@@ -34,7 +35,7 @@ export function tokensFor(
     'primary-disabled': mix(scheme.surface, readable, 35),
   })
   return Object.freeze({
-    ...base(p, project.heights),
+    ...base(p, heights),
     dark,
     colors,
     scale,

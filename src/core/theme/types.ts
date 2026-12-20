@@ -120,7 +120,8 @@ export interface ThemePreset extends ThemeStyles {
   primary: string
 }
 
-export interface ThemeConfig extends ThemeStyles {
+/** theme.ts 只管理默认偏好和运行策略。公共样式与皮肤差异共用 ThemeStyles。 */
+export interface ThemeConfig {
   /** 注册表中的键，编辑器会列出可选值。 */
   preset: ThemePreferences['preset']
   /** 初始自定义主色。省略或填 null 时使用皮肤原色。 */

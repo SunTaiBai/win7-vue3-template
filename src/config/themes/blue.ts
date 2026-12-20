@@ -1,60 +1,31 @@
 import { defineTheme } from '../../core/theme/define'
 
 /**
- * 蓝色皮肤，也是完整配置示例。只需 name 和 primary 就能使用。
- * 可选项默认注释掉，方便直接复制。相同层级的 light、dark、components 各写一次。
- * 只改局部时请省略其他字段。写死的颜色不会随用户自定义主色重新计算。
+ * 蓝色皮肤。默认只需名称和主色，其他样式继承 common.ts。
+ * name 是面板显示名。存储使用 index.ts 中的注册键，修改名称不会丢失偏好。
+ * primary 填六位 HEX。自定义主色会替代它，已固定的组件背景保持不变。
+ *
+ * 只在蓝色皮肤需要不同外观时启用下列示例。相同层级的同名键只写一次。
+ * 未填写的属性仍会继承公共设置。例如只改选中背景，高亮背景仍取公共设置。
  */
 export default defineTheme({
-  // 中文名称用于面板提示。存储使用 index.ts 里的注册键，改显示名不会丢偏好。
   name: '蓝色',
-  // 六位 HEX，不支持缩写和透明色。色阶、悬浮色、按下色与按钮文字自动计算。
   primary: '#2563EB',
 
-  // 仅浅色模式下使用。background 页面、surface 容器、elevated 浮层。
-  light: {
-    //   background: '#F1F5FA',
-    //   surface: '#FFFFFF',
-    //   elevated: '#FFFFFF',
-    //   text: '#172033',       // 正文颜色
-    //   secondary: '#536179',  // 辅助文字
-    //   border: '#D8E0EC',     // 边框颜色
-    components: {
-      //     dataTable: { headerBackground: '#EDF2F9', rowHover: '#EFF6FF', rowSelected: '#DBEAFE' },
-      select: { selectedBackground: 'linear-gradient(100deg, #DBEAFE, #EFF6FF)' },
-      // 按 NButton 的 type 分开写。省略 type 的按钮使用 default。
-      // 只填 background 即可自动推导悬停和按下背景，填六位纯色可关闭该类型的渐变。
-      // 未配置的类型跟随主题。若浅深色共用，请将 button 整段放到外层 components。
-      // button: {
-      //   default: { background: 'linear-gradient(110deg, #FFFFFF, #EDF2F9)' },
-      //   primary: { background: 'linear-gradient(110deg, #2563EB, #4338CA)' },
-      //   info: { background: 'linear-gradient(110deg, #0369A1, #075985)' },
-      //   success: {
-      //     background: 'linear-gradient(110deg, #15803D, #166534)',
-      //     hoverBackground: 'linear-gradient(110deg, #166534, #14532D)',
-      //     pressedBackground: '#14532D',
-      //   },
-      //   warning: { background: '#A35305' },
-      //   error: { background: 'linear-gradient(110deg, #C62828, #991B1B)' },
-      //   tertiary: { background: '#EDF2F9' }, // 对应 type="tertiary"，不影响弱化属性 tertiary
-      // },
-    },
-  },
+  // 两种模式都生效。即使 common.ts 单独设置了深色按钮圆角，这里的圆角也会优先。
+  // components: { button: { radius: 8 } },
 
-  // 深色模式独立配置，未填写的属性使用深色默认值，不会沿用浅色配置。
-  // dark: {
-  //   background: '#101521',
-  //   text: '#EFF4FF',
+  // 仅蓝色浅色模式生效。需要所有皮肤都使用该渐变时，请在 common.ts 中配置。
+  // light: {
   //   components: {
-  //     dataTable: { headerBackground: '#303E55', rowHover: '#26364C', rowSelected: '#243C65' },
-  //     select: { selectedBackground: '#243C65' }, // 纯色可替换默认渐变
+  //     select: { selectedBackground: 'linear-gradient(100deg, #DBEAFE, #EFF6FF)' },
+  //     button: { primary: { background: 'linear-gradient(180deg, #2563EB, #0D2352)' } },
   //   },
   // },
 
-  // 两种模式共用的控件设置，半径为 0–18 的整数。留空时自动跟随全局圆角。
-  // components: {
-  //   button: { radius: 8 },
-  //   input: { radius: 6, focusBorder: '#2563EB' },
-  //   select: { radius: 6 },
+  // 仅蓝色深色模式生效。更多组件字段及渐变方向见 common.ts。
+  // dark: {
+  //   background: '#101521',
+  //   components: { select: { selectedBackground: '#243C65' } },
   // },
 })

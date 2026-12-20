@@ -5,10 +5,10 @@ import light from './light'
 import type { ComponentStyles, ThemeStyles } from '../types'
 
 /** 首屏与运行时共用。只合并颜色，不加载色阶和组件库。 */
-export function schemeFor(dark: boolean, project: ThemeStyles, preset: ThemeStyles) {
+export function schemeFor(dark: boolean, common: ThemeStyles, preset: ThemeStyles) {
   const key = dark ? 'dark' : 'light'
   const base = dark ? night : light
-  const style = { ...project[key], ...preset[key] }
+  const style = { ...common[key], ...preset[key] }
   return {
     background: style.background ?? base.background,
     surface: style.surface ?? base.surface,
@@ -30,13 +30,13 @@ export function schemeFor(dark: boolean, project: ThemeStyles, preset: ThemeStyl
 /** 按字段叠加，某层只改表头时，其余层的行颜色仍然保留。 */
 export function componentStyles(
   dark: boolean,
-  project: ThemeStyles,
+  common: ThemeStyles,
   preset: ThemeStyles,
 ): ComponentStyles {
   const mode = dark ? 'dark' : 'light'
   const layers = [
-    project.components,
-    project[mode]?.components,
+    common.components,
+    common[mode]?.components,
     preset.components,
     preset[mode]?.components,
   ]

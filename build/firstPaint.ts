@@ -1,5 +1,6 @@
 // 在开发服务器启动和生产构建时执行项目配置校验，避免把错误配置发布到浏览器。
 import '../src/config/theme'
+import '../src/config/themes/common'
 
 import { buildSync } from 'esbuild'
 

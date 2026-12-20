@@ -89,6 +89,17 @@ function checkStyles(path: string, styles: ThemeStyles) {
   }
 }
 
+/** common.ts 仅定义样式，不需要名称和主色，也不参与皮肤注册。 */
+export function defineCommonTheme(styles: ThemeStyles): Readonly<ThemeStyles> {
+  for (const key of Object.keys(styles)) {
+    if (!['components', 'light', 'dark'].includes(key)) {
+      throw new TypeError(`[主题配置] common.${key} 不支持，公共样式只接受 components、light、dark`)
+    }
+  }
+  checkStyles('common', styles)
+  return Object.freeze(styles)
+}
+
 /** 皮肤文件使用。保留 label 供已有菜单和业务代码读取。 */
 export function defineTheme(theme: ThemePreset) {
   if (typeof theme.name !== 'string' || !theme.name.trim()) {
@@ -129,7 +140,11 @@ export function defineThemeConfig(config: ThemeConfig): Readonly<ThemeConfig> {
       invalid(`theme.heights.${density}`, '至少 20 的整数')
     }
   }
-  checkStyles('theme', config)
+  for (const key of ['components', 'light', 'dark']) {
+    if (key in config) {
+      throw new TypeError(`[主题配置] 请将 theme.${key} 移至 src/config/themes/common.ts`)
+    }
+  }
   return Object.freeze(config)
 }
 
