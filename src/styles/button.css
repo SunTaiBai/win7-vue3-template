@@ -1,0 +1,19 @@
+/* Naive UI 2.42.0 的文字、弱化、自定义色按钮也可能有 primary 类名。
+   仅匹配使用主题聚焦色的实心按钮，保留其他变体与禁用态的原生样式。 */
+.n-button--primary-type[style*='var(--button-primary-color)']:not(.n-button--disabled) {
+  background-color: var(--button-primary-color);
+  background-image: var(--button-gradient);
+}
+
+.n-button--primary-type[style*='var(--button-primary-color)']:not(.n-button--disabled):hover {
+  background-color: var(--n-color-hover);
+  background-image: var(--button-hover-gradient);
+}
+
+.n-button--primary-type[style*='var(--button-primary-color)']:not(.n-button--disabled):is(
+    :active,
+    .n-button--pressed
+  ) {
+  background-color: var(--n-color-pressed);
+  background-image: var(--button-pressed-gradient);
+}

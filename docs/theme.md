@@ -11,7 +11,9 @@
 
 ## 新页面的组件接入
 
-常规按钮、输入框、弹窗与表头自动继承 Provider 设置。以下场景需要页面传入状态或指定样式作用域。可参考[完整表格示例](../src/views/home/PreviewTable.vue)。
+常规按钮、输入框、下拉框、弹窗与表头自动继承 Provider 设置。表格选中行和横向菜单的接入方式可参考[完整表格示例](../src/views/home/PreviewTable.vue)和下方说明。
+
+- **按钮渐变**。实心 `<NButton type="primary">` 自动使用 `components.button` 的背景。禁用、文字、幽灵、弱化、显式指定 `color` 的按钮保持组件原有样式。Naive UI 2.42.0 的部分变体共用相同类名，[按钮样式](../src/styles/button.css)通过实心主按钮独有的聚焦色变量区分。升级组件库或开启 `inline-theme-disabled` 前需要复测该选择器。
 
 - **下拉渐变**。所有 `NSelect`（含弹窗和浮层）自动生效，无需传菜单类名。通过组件自带的 `.n-select-menu` 限定范围。在主题的 `components.select` 中设置高亮背景 `pendingBackground` 和选中背景 `selectedBackground`，均支持纯色和线性渐变。Naive UI 2.42.0 负责提供纯色，[下拉样式](../src/styles/select.css)在选项的 `::before` 上保留背景图，通过透明度控制鼠标和键盘高亮。移出时直接移除渐变会短暂露出底色，引起闪烁。升级组件库时请检查快速划过、禁用项和选中项的显示。
 - **选中行背景**。在脚本中写 `const rowProps = useTableTheme(checked)`，将 `checked` 绑定到 `v-model:checked-row-keys` 并传入 `:row-props="rowProps"`。从 [@/composables/useTableTheme](../src/composables/useTableTheme.ts) 导入函数。默认匹配 `row.key`，其他键可用 `rowProps({ key: row.id })` 转换。选中优先于悬浮和隔行。当前版本未暴露选中行颜色，内部变量集中在该函数。

@@ -38,8 +38,10 @@ function checkComponents(path: string, styles?: ComponentStyles) {
       if (field === 'radius') {
         checkSize(key, value, limits.radius)
       } else if (
-        component === 'select' &&
-        (field === 'selectedBackground' || field === 'pendingBackground')
+        (component === 'select' &&
+          (field === 'selectedBackground' || field === 'pendingBackground')) ||
+        (component === 'button' &&
+          ['background', 'hoverBackground', 'pressedBackground'].includes(field))
       ) {
         if (!solid(value) && !(typeof value === 'string' && gradient.test(value))) {
           invalid(key, ' #RRGGBB 或 linear-gradient(120deg, #RRGGBB, #RRGGBB)')

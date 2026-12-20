@@ -1,0 +1,40 @@
+import { readability } from '@ctrl/tinycolor'
+
+import { mix, solid } from '../algorithms/color'
+import { foreground } from '../algorithms/contrast'
+
+import type { ComponentStyles } from '../types'
+
+// 配置校验已限定为六位 HEX 色标。以对比度最差的色标为准，在黑白文字中择优。
+function background(value: string) {
+  const stops = value.match(/#[\da-f]{6}/gi) ?? [value]
+  const contrast = (text: string) => Math.min(...stops.map((stop) => readability(stop, text)))
+  const white = contrast('#ffffff')
+  return {
+    color: stops[0] ?? value,
+    image: solid(value) ? 'none' : value,
+    text: white >= 4.5 || white >= contrast('#000000') ? '#ffffff' : '#000000',
+  }
+}
+
+export function buttonBackgrounds(primary: string, button?: ComponentStyles['button']) {
+  // 向远离文字颜色的方向生成渐变，避免浅色主色配黑字时背景变得过暗。
+  const edge = foreground(primary) === '#ffffff' ? '#000000' : '#ffffff'
+  const normal =
+    button?.background ?? `linear-gradient(110deg, ${primary}, ${mix(primary, edge, 24)})`
+  const base = background(normal)
+  // 纯黑、纯白继续加深或减淡没有变化，改向文字色靠近。
+  const shade =
+    readability(base.color, base.text) > 15
+      ? base.text
+      : base.text === '#ffffff'
+        ? '#000000'
+        : '#ffffff'
+  const shift = (amount: number) =>
+    normal.replace(/#[\da-f]{6}/gi, (stop) => mix(stop, shade, amount))
+  return {
+    normal: base,
+    hover: background(button?.hoverBackground ?? shift(12)),
+    pressed: background(button?.pressedBackground ?? shift(24)),
+  }
+}

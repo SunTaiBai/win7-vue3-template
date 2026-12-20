@@ -22,7 +22,13 @@ export default defineTheme({
     components: {
       //     dataTable: { headerBackground: '#EDF2F9', rowHover: '#EFF6FF', rowSelected: '#DBEAFE' },
       select: { selectedBackground: 'linear-gradient(100deg, #DBEAFE, #EFF6FF)' },
-      button: {},
+      // 实心主按钮默认跟随主色生成渐变。取消注释可固定背景，改成 '#2563EB' 即为纯色。
+      // 只填 background 即可，悬停和按下会自动推导，也可分别指定。
+      // button: {
+      //   background: 'linear-gradient(110deg, #2563EB, #4338CA)',
+      //   hoverBackground: 'linear-gradient(110deg, #1D4ED8, #3730A3)',
+      //   pressedBackground: '#1E3A8A',
+      // },
     },
   },
 

@@ -1,5 +1,6 @@
 import { mix, solid } from '../algorithms/color'
 import { foreground } from '../algorithms/contrast'
+import { buttonBackgrounds } from './button'
 
 import type { ComponentStyles, ThemePreferences } from '../types'
 
@@ -9,6 +10,7 @@ function optionBackground(value: string, fallback: string) {
 }
 
 interface ComponentColors {
+  primary: string
   accent: string
   surface: string
   elevated: string
@@ -30,6 +32,7 @@ export function components(p: ThemePreferences, colors: ComponentColors, styles:
   )
   return Object.freeze({
     buttonRadius: p.components?.buttonRadius ?? button?.radius ?? p.radius,
+    button: buttonBackgrounds(colors.primary, button),
     inputRadius: input?.radius ?? p.radius,
     inputFocus: input?.focusBorder ?? accent,
     selectRadius: select?.radius ?? p.radius,

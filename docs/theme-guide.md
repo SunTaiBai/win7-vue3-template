@@ -40,7 +40,7 @@ export default defineTheme({
   name: '青色',
   primary: '#0891B2',
   components: {
-    button: { radius: 10 },
+    button: { radius: 10, background: 'linear-gradient(110deg, #115E59, #0F766E)' },
     input: { radius: 4 },
   },
   light: {
@@ -67,16 +67,17 @@ export default defineTheme({
 - `mode` 可用 `system`、`light`、`dark`。通用圆角与组件圆角为 0–18 的整数，字号为 12–20 的整数。单位均为 px，填写数字即可。
 - `density` 可用 `compact`、`medium`、`loose`。三档高度由 `heights` 控制，分别默认为 30、36、44。改高度会同步改变表格间距。
 - `light`、`dark` 支持页面 `background`、容器 `surface`、浮层 `elevated`、正文 `text`、辅助文字 `secondary`、禁用 `disabled`、边框 `border`、分割线 `divider`、悬浮 `hover`、选中 `selected`，以及 `success`、`warning`、`error`、`info`。
-- 所有纯色均填六位 `#RRGGBB`。只有下拉框的选中、高亮背景还接受线性渐变，使用可选的角度和至少两个六位 HEX 色标，示例见上方。省略时随主色自动推导。
+- 所有纯色均填六位 `#RRGGBB`。实心主按钮和下拉选项的背景还接受线性渐变，使用可选的角度和至少两个六位 HEX 色标，示例见上方。省略时随主色自动推导。
+- 所有 `NSelect` 和实心 `<NButton type="primary">` 自动应用主题，无需添加类名。主按钮只填 `background` 就能生成悬停和按下背景。填纯色可关闭渐变。文字颜色自动选择黑或白，请避免在同一个渐变中混用极亮和极暗的颜色。
 
-| `components` 下的组件 | 可填字段                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------- |
-| `button` 按钮         | `radius` 圆角                                                                               |
-| `input` 输入框        | `radius` 圆角、`focusBorder` 聚焦边框色                                                     |
-| `select` 下拉框       | `radius` 圆角、`selectedBackground` 选中背景、`pendingBackground` 鼠标或键盘高亮背景        |
-| `dataTable` 表格      | `headerBackground` 表头背景、`rowHover` 悬浮行、`rowSelected` 选中行、`rowStriped` 隔行背景 |
-| `modal` 弹窗          | `background` 容器背景                                                                       |
-| `menu` 菜单           | `activeBackground` 当前项背景                                                               |
+| `components` 下的组件 | 可填字段                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `button` 按钮         | `radius` 圆角、`background` 常态和聚焦背景、`hoverBackground` 悬停背景、`pressedBackground` 按下背景 |
+| `input` 输入框        | `radius` 圆角、`focusBorder` 聚焦边框色                                                              |
+| `select` 下拉框       | `radius` 圆角、`selectedBackground` 选中背景、`pendingBackground` 鼠标或键盘高亮背景                 |
+| `dataTable` 表格      | `headerBackground` 表头背景、`rowHover` 悬浮行、`rowSelected` 选中行、`rowStriped` 隔行背景          |
+| `modal` 弹窗          | `background` 容器背景                                                                                |
+| `menu` 菜单           | `activeBackground` 当前项背景                                                                        |
 
 ## 改完如何验证
 

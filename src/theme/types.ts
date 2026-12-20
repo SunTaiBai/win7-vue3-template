@@ -16,8 +16,15 @@ export interface ThemePreferences {
 
 /** 只写需要单独调整的组件。圆角填 0–18 的整数，颜色填 #RRGGBB。 */
 export interface ComponentStyles {
-  /** 按钮圆角，省略时跟随全局圆角。 */
-  button?: { radius?: number }
+  button?: {
+    /** 按钮圆角，省略时跟随全局圆角。 */
+    radius?: number
+    /** 实心主按钮背景。可填纯色或线性渐变，省略时随主色生成渐变。 */
+    background?: string
+    /** 悬浮、按下背景。省略时由常态背景推导。 */
+    hoverBackground?: string
+    pressedBackground?: string
+  }
   input?: {
     /** 输入框圆角。 */
     radius?: number

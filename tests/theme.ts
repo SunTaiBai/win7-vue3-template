@@ -15,6 +15,11 @@ import type { ThemeTokens } from '@/theme'
 
 function assertReadable(t: ThemeTokens, id: string) {
   const c = t.colors
+  for (const state of Object.values(t.components.button)) {
+    for (const stop of state.image.match(/#[\da-f]{6}/gi) ?? [state.color]) {
+      assert.ok(readability(state.text, stop) >= 4.5, `${id}：按钮文字与 ${stop} 对比度不足`)
+    }
+  }
   for (const [a, b] of [
     [c.foreground, c.background],
     [c.foreground, c.surface],
@@ -67,6 +72,39 @@ void test('极端主色保留用户原色，分别计算交互文字与对比度
   }
   assert.equal(solid('216 68% 36% / 45%'), false)
   assert.throws(() => alpha('#FFFFFF', 2))
+})
+void test('主按钮随主色生成渐变，支持纯色、按状态覆盖及明暗切换', () => {
+  const gradient = 'linear-gradient(120deg, #123456, #234567, #345678)'
+  const skin = defineTheme({
+    name: '按钮',
+    primary: '#123456',
+    light: { components: { button: { background: gradient, pressedBackground: '#FFFFFF' } } },
+    dark: { components: { button: { background: '#FFFFFF', hoverBackground: gradient } } },
+  })
+  const light = tokensFor(defaults, false, skin.primary, skin, themeConfig)
+  const css = toCssVariables(light)
+  assert.equal(css['--button-gradient'], gradient)
+  assert.match(css['--button-hover-gradient'] ?? '', /^linear-gradient\(120deg/)
+  assert.notEqual(css['--button-hover-gradient'], gradient)
+  assert.equal(css['--button-pressed-gradient'], 'none')
+  assert.equal(createNaiveTheme(light).Button?.textColorPressedPrimary, '#000000')
+  const dark = tokensFor(defaults, true, skin.primary, skin, themeConfig)
+  assert.equal(toCssVariables(dark)['--button-gradient'], 'none')
+  assert.equal(toCssVariables(dark)['--button-hover-gradient'], gradient)
+  assert.equal(toCssVariables(dark)['--button-pressed-gradient'], 'none')
+  assert.notEqual(dark.components.button.pressed.color, '#ffffff')
+  const auto = tokensFor(
+    defaults,
+    false,
+    '#2563EB',
+    {},
+    { ...themeConfig, components: {}, light: {} },
+  )
+  assert.match(auto.components.button.normal.image, /#2563EB/)
+  assert.throws(
+    () => defineTheme({ ...skin, components: { button: { background: 'url(bad)' } } }),
+    /components\.button\.background/,
+  )
 })
 void test('独立预览新增皮肤，无需改页面或项目默认值', () => {
   const original = resolveTheme(defaults, false).tokens
