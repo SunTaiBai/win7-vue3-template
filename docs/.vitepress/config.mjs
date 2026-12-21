@@ -21,7 +21,7 @@ const guides = [
   {
     id: 'layout',
     text: '页面布局',
-    summary: '选择导航结构，配置菜单和标签页。',
+    summary: '配置导航、菜单和标签页。',
     collapsed: false,
     items: [
       { text: '布局对比与试用', link: '/layout' },
@@ -36,7 +36,7 @@ const guides = [
   {
     id: 'dock',
     text: '拖拽工作台',
-    summary: '组合业务面板，跨窗口拖放与联动。',
+    summary: '组合面板，跨窗口拖放与联动。',
     collapsed: false,
     items: [
       { text: '工作台接入', link: '/dock-layout' },
@@ -47,7 +47,7 @@ const guides = [
   {
     id: 'theme',
     text: '主题样式',
-    summary: '调试组件配色，导出项目默认主题。',
+    summary: '调试组件配色，导出默认主题。',
     collapsed: true,
     items: [
       { text: '调试与发布', link: '/theme-guide' },
