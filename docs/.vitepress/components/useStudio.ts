@@ -5,7 +5,6 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 
 import { layoutFile, snapshot } from '../../../src/layouts/preferences/editor/transfer'
-import { data as rules } from './layout.data'
 import { parseProject } from './validation'
 
 import type { LayoutProject } from '../../../src/layouts/project'
@@ -18,6 +17,7 @@ export function useStudio(initial: LayoutProject) {
   const project = shallowRef(initial)
   const design = ref(true)
   const ready = ref(false)
+  const validating = ref(false)
   const error = ref('')
   const query = ref('')
   const tab = ref('layout.ts')
@@ -33,6 +33,13 @@ export function useStudio(initial: LayoutProject) {
   let focusAfterMount: string | undefined
   let connected = false
   let timer: ReturnType<typeof setTimeout>
+  let editId = 0
+
+  function cancelValidation() {
+    clearTimeout(timer)
+    editId++
+    validating.value = false
+  }
 
   /** 只发往本示例自己的同源窗口。 */
   function send(type: string, key?: string) {
@@ -58,7 +65,7 @@ export function useStudio(initial: LayoutProject) {
     previous.value = code.value
     project.value = next
     if (source !== 'json') {
-      clearTimeout(timer)
+      cancelValidation()
       error.value = ''
       draft.value = JSON.stringify(next, null, 2)
     }
@@ -91,7 +98,7 @@ export function useStudio(initial: LayoutProject) {
   }
   onMounted(() => window.addEventListener('message', message))
   onUnmounted(() => {
-    clearTimeout(timer)
+    cancelValidation()
     window.removeEventListener('message', message)
   })
   /** 切换交付体验时剥离沙盒权限，不回写测试用户的操作。 */
@@ -108,19 +115,26 @@ export function useStudio(initial: LayoutProject) {
   }
   /** 导入或编辑失败时保留文本和最后一次成功预览。 */
   function edit(text: string, immediate = false) {
-    clearTimeout(timer)
+    cancelValidation()
+    const id = editId
     draft.value = text
-    function apply() {
+    async function apply() {
+      validating.value = true
       try {
+        // 仅编辑 JSON 时才需要 TypeScript 生成的类型图。等待期间可能已切换模式或再次输入。
+        const { data: rules } = await import('./layout.data')
+        if (id !== editId) return
         const next = parseProject(text, rules)
         error.value = ''
         change(next, 'json')
       } catch (cause) {
-        error.value = cause instanceof Error ? cause.message : 'JSON 格式错误'
+        if (id === editId) error.value = cause instanceof Error ? cause.message : 'JSON 格式错误'
+      } finally {
+        if (id === editId) validating.value = false
       }
     }
-    if (immediate) apply()
-    else timer = setTimeout(apply, 350)
+    if (immediate) void apply()
+    else timer = setTimeout(() => void apply(), 350)
   }
   function setMode(next: LayoutMode) {
     if (next !== mode.value) change({ ...project.value, mode: next })
@@ -141,6 +155,7 @@ export function useStudio(initial: LayoutProject) {
     query,
     design,
     ready,
+    validating,
     error,
     code,
     previous,

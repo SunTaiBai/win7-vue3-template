@@ -3,7 +3,7 @@
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, h, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { withBase } from 'vitepress'
 
@@ -16,7 +16,10 @@ import { useStudio } from './useStudio'
 import type { LayoutProject } from '../../../src/layouts/project'
 
 const props = defineProps<{ designer?: boolean; initial?: LayoutProject }>()
-const LayoutFields = defineAsyncComponent(() => import('./LayoutFields.vue'))
+const LayoutFields = defineAsyncComponent({
+  loader: () => import('./LayoutFields.vue'),
+  loadingComponent: () => h('div', { role: 'status', class: 'status' }, '正在加载字段 API…'),
+})
 const original: LayoutProject = props.initial ?? {
   mode: 'mixed',
   common: { brand: { title: '园区运维中心' }, content: { keepAlive: true } },
@@ -40,6 +43,7 @@ const {
   query,
   design,
   ready,
+  validating,
   error,
   code,
   previous,
@@ -380,11 +384,12 @@ function settings() {
           ><code><span v-for="(item,i) in lines" :key="i" :class="{changed:item.changed,comment:item.line.trim().startsWith('*')||item.line.startsWith('/')}">{{item.line || ' '}}</span></code></pre>
           <div
             class="status"
-            :class="{ invalid: error && tab === 'JSON' }"
+            :class="{ invalid: error && !validating && tab === 'JSON' }"
             role="status"
           >
             {{
               notice ||
+              (tab === 'JSON' && validating && '正在校验布局配置…') ||
               (tab === 'JSON'
                 ? error || '编辑后自动预览，备份包含全部模式。'
                 : tab === 'layout.ts'
