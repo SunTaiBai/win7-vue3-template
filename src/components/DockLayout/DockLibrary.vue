@@ -24,6 +24,11 @@ const fade = useTimeoutFn(() => {
 }, 5000)
 const query = ref('')
 const pending = ref(new Map<string, Mode>())
+const dockHint = computed(() =>
+  windowRoot(state.value, props.id)
+    ? '勾选「停靠」后，拖动标题到目标区域。'
+    : '工作区为空，勾选「停靠」会直接铺满。',
+)
 function wake() {
   faded.value = false
   if (!expanded.value) fade.start()
@@ -218,6 +223,7 @@ function toggle(item: Row, event: Event) {
                 <button
                   v-for="(text, key) in modes"
                   :key="key"
+                  :title="key === 'dock' ? dockHint : '自由移动，贴近边缘时保持悬浮'"
                   :disabled="item.fixed"
                   :aria-pressed="item.mode === key"
                   @click="choose(item, key)"
@@ -273,7 +279,14 @@ function toggle(item: Row, event: Event) {
             没有匹配的组件
           </div>
         </div>
-        <p>勾选表示当前窗口正在使用，取消勾选即关闭</p>
+        <p>
+          <template v-if="state.locked">布局已锁定。可点击组件名称定位，解锁后可编辑。</template>
+          <template v-else>
+            {{ dockHint }}
+            <br />
+            已勾选表示当前窗口在用。点名称定位，取消勾选关闭。
+          </template>
+        </p>
       </aside>
     </Transition>
   </div>

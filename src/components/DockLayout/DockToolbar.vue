@@ -1,15 +1,34 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
 import { useDockLayout } from './controller'
 
-defineProps<{ centerId?: string; fullscreen: boolean }>()
+const props = defineProps<{ centerId?: string; fullscreen: boolean }>()
 defineEmits<{ fullscreen: [] }>()
 const dock = useDockLayout()
 const { state, locked, past, future, plans } = dock
+const centerName = computed(() => {
+  const id = props.centerId ?? ''
+  const tab = dock.selected(id)[0]
+  return tab ? dock.title(tab) : (dock.panels.value.get(id)?.title ?? id)
+})
+const modeHint = computed(() =>
+  state.value.fixed
+    ? `当前为固定中心，点击解除对「${centerName.value}」的保护`
+    : `当前为自由布局，点击将「${centerName.value}」固定在主工作台，防止关闭或移走`,
+)
+function switchMode() {
+  const fixed = !state.value.fixed
+  dock.setFixed(fixed)
+  if (state.value.fixed !== fixed) {
+    dock.notify('无法固定中心，请检查中心组件是否已注册')
+    return
+  }
+  dock.notify(fixed ? `已固定「${centerName.value}」，仍可调整分区大小` : '已切换到自由布局')
+}
 const menu = ref(''),
   root = ref<HTMLElement>(),
   file = ref<HTMLInputElement>()
@@ -96,8 +115,11 @@ function save() {
       <button
         v-if="centerId"
         :disabled="locked"
-        title="切换中心区域模式"
-        @click="dock.setFixed(!state.fixed)"
+        :title="modeHint"
+        :aria-label="modeHint"
+        :aria-pressed="state.fixed"
+        :class="{ chosen: state.fixed }"
+        @click="switchMode"
       >
         {{ state.fixed ? '固定中心' : '自由布局' }}
         <AppIcon name="ion:swap-horizontal-outline" />

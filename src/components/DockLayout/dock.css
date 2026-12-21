@@ -266,6 +266,12 @@
   box-shadow: inset 0 3px var(--dk-blue);
   font-weight: 600;
 }
+.dk-dock-hint {
+  flex: none;
+  color: var(--dk-blue);
+  font-size: 12px;
+  margin: 0 6px;
+}
 .dk-actions {
   margin-left: auto;
 }

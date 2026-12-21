@@ -312,6 +312,19 @@ function escape() {
                   </button>
                 </div>
               </div>
+              <span
+                v-if="
+                  layer.frame?.dockable &&
+                  !layer.frame.parked &&
+                  !max &&
+                  p.w >= 360 &&
+                  allowed(p.group.active, 'move')
+                "
+                class="dk-dock-hint"
+                title="拖到面板中心合并标签，拖到边缘分屏"
+              >
+                拖动标题停靠
+              </span>
               <div
                 class="dk-actions"
                 @pointerdown.stop
