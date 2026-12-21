@@ -11,6 +11,8 @@ import { title } from '@/config/app'
 import { BaseIcon, useTheme } from '@/core'
 
 import ProjectPreview from './ProjectPreview.vue'
+/** 独立文档预览没有工作台路由。 */
+defineProps<{ embedded?: boolean }>()
 /** 按需加载 Naive UI 组件示例库。 */
 const NaiveGallery = defineAsyncComponent(() => import('./gallery/NaiveGallery.vue'))
 /** 当前主题令牌与恢复默认操作。 */
@@ -44,6 +46,7 @@ function showGallery(useNaive: boolean) {
           :title="version"
         >
           <RouterLink
+            v-if="!embedded"
             to="/"
             class="back"
           >
