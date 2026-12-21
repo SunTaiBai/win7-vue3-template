@@ -9,7 +9,7 @@ import { colorCss } from '@/core/theme/colorReference'
 import { resolveLayout } from '@/layouts/modes'
 import { access, displayConfig } from '@/layouts/preferences/access'
 import { appearanceGroups } from '@/layouts/preferences/appearance'
-import { readImport, styleFile, updateValue } from '@/layouts/preferences/editor'
+import { readImport, updateValue } from '@/layouts/preferences/editor'
 import { itemStyle } from '@/layouts/styles/menu'
 import { gradientCss, hasImage, isPaint, layerImage } from '@/layouts/styles/paint'
 import { resolveStyle, styleVariables } from '@/layouts/styles/resolve'
@@ -134,42 +134,6 @@ void test('外观面板只保留授权字段和可见区域，工业模式完全
   )
 })
 
-void test('导出的外观只记录当前模式差异，保留语义色和 CSS 变量', () => {
-  const config = resolveLayout({
-    mode: 'mixed',
-    brand: { title: '不导出业务标题' },
-    appearance: {
-      preset: 'simple',
-      menu: { active: { background: 'primary/19' } },
-      dark: { header: { background: 'var(--brand)' } },
-    },
-  })
-  const file = styleFile(config)
-  assert.match(file, /defineLayoutStyle\(/)
-  assert.match(file, /"mixed"/)
-  assert.match(file, /primary\/19/)
-  assert.match(file, /var\(--brand\)/)
-  assert.doesNotMatch(file, /不导出业务标题|--color-primary|collapsedWidth/)
-  assert.throws(() => styleFile({ mode: 'industrial' }))
-})
-void test('将实例差异写入模式配置后，两种主题结果仍与预览一致', () => {
-  const project = {
-    modes: { sidebar: { dark: { menu: { radius: 18, gap: 5 } } }, mixed: { menu: { gap: 8 } } },
-  }
-  const config = resolveLayout({ appearance: { menu: { radius: 0 }, light: { menu: { gap: 3 } } } })
-  const file = styleFile(config, project)
-  const exported = JSON.parse(
-    file.slice(
-      file.indexOf('defineLayoutStyle(') + 'defineLayoutStyle('.length,
-      file.lastIndexOf(')'),
-    ),
-  )
-  assert.deepEqual(exported.modes.mixed, project.modes.mixed)
-  for (const dark of [true, false]) {
-    assert.deepEqual(resolveStyle({}, { dark }, exported), resolveStyle(config, { dark }, project))
-  }
-  assert.equal(project.modes.sidebar.dark.menu.radius, 18)
-})
 void test('通栏与分离侧栏独立组合，默认值与移动前的混合标题兼容', () => {
   for (const mode of ['sidebar', 'mixed'] as const) {
     const config = resolveLayout({

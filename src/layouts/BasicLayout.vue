@@ -112,6 +112,7 @@ watch(
     v-model:show="visible"
     :config="config"
     :draft="draft"
+    :project="project"
     :policy="policy"
     :target="host?.root?.$el"
     :menus="host?.menus ?? []"

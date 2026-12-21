@@ -2,10 +2,13 @@
  * @file 管理布局草稿、撤销重做和配置导入导出。
  * @author SGJ
  */
-import { computed, onScopeDispose, provide, ref, shallowRef } from 'vue'
+import { computed, inject, onScopeDispose, provide, ref, shallowRef, watch } from 'vue'
 
-import { readImport, styleFile, updateValue } from './editor'
+import { editorHostKey } from './bridge'
+import { readBackup, updateValue } from './editor'
+import { downloadFile, layoutFile, snapshot } from './transfer'
 
+import type { LayoutProject } from '../project'
 import type { LayoutConfig, LayoutMode } from '../types'
 import type { access, Draft } from './access'
 import type { Field } from './fields'
@@ -13,6 +16,7 @@ import type { Field } from './fields'
 export function useEditor(
   props: {
     /** 当前可撤销的编辑快照。 */
+    project?: LayoutProject
     draft: Draft
     /** 当前允许的字段与布局模式。 */
     policy: ReturnType<typeof access>
@@ -99,9 +103,7 @@ export function useEditor(
           notice.value = 'TS 用于项目接入。请选择“导出配置”中的 JSON 备份。'
           return
         }
-        const value = readImport(await file.text())
-        if (!props.policy.list.includes(value.mode ?? 'sidebar')) throw Error()
-        replace(value)
+        commit(readBackup(await file.text(), props.policy.list, props.draft))
         notice.value = '已导入配置'
       }
     } catch {
@@ -116,31 +118,30 @@ export function useEditor(
     return url
   })
   onScopeDispose(() => files.forEach((_, url) => URL.revokeObjectURL(url)))
-  const portable = computed<LayoutConfig>(() =>
-    files.size
-      ? JSON.parse(
-          JSON.stringify(props.config, (k, v) => (k === 'image' ? (files.get(v) ?? v) : v)),
-        )
-      : props.config,
-  )
-  /** 导出用的格式化布局快照。 */
-  const json = computed(() => JSON.stringify(portable.value, null, 2))
-  /** 面向项目接入的代码片段。 */
-  const code = computed(
-    () =>
-      `import type { LayoutConfig } from '@/layouts'\n\nexport const layoutConfig = ${json.value} satisfies LayoutConfig\n`,
-  )
-  /** 将当前配置导出为本地文件。 */
-  function download(format: 'ts' | 'json' | 'style') {
-    const a = document.createElement('a')
-    const source =
-      format === 'style' ? styleFile(portable.value) : format === 'ts' ? code.value : json.value
-    a.href = URL.createObjectURL(new Blob([source], { type: 'text/plain' }))
-    a.download = format === 'style' ? 'layoutStyle.ts' : `layout.config.${format}`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  const portable = computed(() => {
+    const configs = { ...props.draft.configs, [mode.value]: props.config }
+    const result = snapshot(props.project ?? {}, { mode: mode.value, configs })
+    return files.size
+      ? (JSON.parse(
+          JSON.stringify(result, (k, v) => (k === 'image' ? (files.get(v) ?? v) : v)),
+        ) as LayoutProject)
+      : result
+  })
+  const host = inject(editorHostKey, undefined)
+  if (host)
+    watch(
+      () => props.draft,
+      () => host.changed(portable.value),
+    )
+  const code = computed(() => layoutFile(portable.value))
+  /** 导出全部已配置的模式。 */
+  function download(format: 'ts' | 'json') {
+    downloadFile(
+      `layout.${format}`,
+      format === 'ts' ? code.value : JSON.stringify(portable.value, null, 2),
+    )
   }
-  /** 复制接入代码，失败时显示可手动复制的内容。 */
+  /** 剪贴板不可用时切到可手动复制的源码。 */
   async function copy() {
     try {
       await navigator.clipboard.writeText(code.value)

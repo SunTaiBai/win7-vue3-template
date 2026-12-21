@@ -2,51 +2,13 @@
  * @file 布局字段路径读写、配置导入和左右菜单组定位。
  * @author SGJ
  */
-import { merge, mergeLayoutConfig } from '@/layouts/config'
-
+import { mergeLayoutConfig } from '../config'
 import { modes, resolveLayout } from '../modes'
+import { modeConfig } from '../project'
 
-import type { ProjectStyle } from '../styles/model'
-import type { LayoutConfig } from '@/layouts/types'
-
-/** 实例通用值比项目模式的明暗值优先。合并成同一层时去掉被覆盖的旧明暗字段。 */
-function inheritedFields(source: object, overrides: object) {
-  const result: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(source)) {
-    const next = (overrides as Record<string, unknown>)[key]
-    if (next === undefined) result[key] = value
-    else if (
-      key !== 'background' &&
-      key !== 'collapsedBackground' &&
-      !Array.isArray(value) &&
-      !Array.isArray(next) &&
-      value &&
-      typeof value === 'object' &&
-      next &&
-      typeof next === 'object'
-    ) {
-      const children = inheritedFields(value, next)
-      if (Object.keys(children).length) result[key] = children
-    }
-  }
-  return result
-}
-
-/** 导出项目默认配置和当前模式的显式差异，保留其他模式与语义色引用。 */
-export function styleFile(config: LayoutConfig, project: ProjectStyle = {}) {
-  const mode = config.mode ?? 'sidebar'
-  if (mode === 'industrial') throw Error('工业模式请使用布局配置导出')
-  const local = { ...project.modes?.[mode] }
-  const edited = config.appearance ?? {}
-  for (const scheme of ['light', 'dark'] as const) {
-    if (local[scheme]) local[scheme] = inheritedFields(local[scheme], edited)
-  }
-  const output = {
-    ...project,
-    modes: { ...project.modes, [mode]: merge(inheritedFields(local, edited), edited) },
-  }
-  return `/**\n * @file 普通布局外观配置。\n * @author SGJ\n */\nimport { defineLayoutStyle } from '../layouts/styles/model'\n\nexport default defineLayoutStyle(${JSON.stringify(output, null, 2)})\n`
-}
+import type { LayoutProject } from '../project'
+import type { Draft } from './access'
+import type { LayoutConfig, LayoutMode } from '@/layouts/types'
 
 /** 沿点分路径读取配置，缺失时返回 undefined。 */
 export function readValue(source: object, key: string): unknown {
@@ -91,6 +53,24 @@ export function readImport(json: string): LayoutConfig {
   )
     throw Error('菜单数据无效')
   return resolveLayout(mergeLayoutConfig(source))
+}
+
+/** 兼容旧版单模式备份。只恢复允许的布局值，权限、存储键和主题作用域由宿主决定。 */
+export function readBackup(json: string, allowed: readonly LayoutMode[], draft: Draft): Draft {
+  const value = JSON.parse(json)
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('无效配置')
+  const mode: LayoutMode = value.mode ?? 'sidebar'
+  if (!allowed.includes(mode)) throw Error('此布局未开放')
+  const configs = { ...draft.configs }
+  if ('common' in value || 'modes' in value || 'preferences' in value) {
+    const project: LayoutProject = value
+    for (const key of allowed) {
+      if (key === mode || project.modes?.[key]) {
+        configs[key] = readImport(JSON.stringify(modeConfig(project, key)))
+      }
+    }
+  } else configs[mode] = readImport(json)
+  return { mode, configs }
 }
 
 /** 将菜单组路径映射到对侧，其他字段保持原路径。 */

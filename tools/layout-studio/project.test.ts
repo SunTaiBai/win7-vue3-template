@@ -5,7 +5,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { resolveLayout } from '@/layouts/modes'
 import { displayConfig } from '@/layouts/preferences/access'
+import { readBackup } from '@/layouts/preferences/editor'
+import { layoutFile, snapshot } from '@/layouts/preferences/transfer'
 import { defineLayout, modeConfig, modeTheme } from '@/layouts/project'
 
 const project = defineLayout({
@@ -50,3 +53,57 @@ defineLayout({ modes: { horizontal: { sidebar: { width: 300 } } } })
 defineLayout({ modes: { industrial: { appearance: { preset: 'brand' } } } })
 // @ts-expect-error 全屏模式不渲染菜单
 defineLayout({ modes: { screen: { appearance: { menu: { radius: 4 } } } } })
+void test('精简和展开快照都能还原工业布局，保留零值、关停、空图层和主题引用', () => {
+  const project = defineLayout({
+    mode: 'industrial',
+    modes: {
+      sidebar: {
+        appearance: {
+          menu: { radius: 0, active: { background: 'primary/19' } },
+          dark: { header: { background: 'var(--brand)' } },
+        },
+      },
+      industrial: {
+        navigation: { gap: 0 },
+        brand: { background: [] },
+        header: { enabled: false },
+        theme: false,
+      },
+    },
+  })
+  for (const full of [true, false]) {
+    const output = snapshot(project, undefined, full)
+    const source = layoutFile(output)
+    assert.match(source, /defineLayout\(/)
+    assert.match(source, /primary\/19/)
+    assert.match(source, /var\(--brand\)/)
+    assert.doesNotMatch(source, /--color-primary/)
+    assert.equal(output.modes?.industrial?.theme, false)
+    assert.equal(output.modes?.industrial?.header?.enabled, false)
+    assert.equal(output.modes?.industrial?.navigation?.gap, 0)
+    assert.deepEqual(output.modes?.industrial?.brand?.background, [])
+    const backup = readBackup(JSON.stringify(output), ['industrial', 'sidebar'], {
+      mode: 'sidebar',
+      configs: {},
+    })
+    assert.deepEqual(backup.configs.industrial, resolveLayout(modeConfig(project)))
+    assert.deepEqual(backup.configs.sidebar, resolveLayout(modeConfig(project, 'sidebar')))
+  }
+  assert.equal(snapshot(project, undefined, false, true).modes?.sidebar, undefined)
+  assert.deepEqual(snapshot({ mode: 'industrial' }), { mode: 'industrial', preferences: false })
+})
+void test('一份 JSON 可以跨模式恢复，不写入授权或非开放的布局', () => {
+  const changed = resolveLayout({ ...modeConfig(project), sidebar: { detached: true, width: 280 } })
+  const output = snapshot(project, { mode: 'mixed', configs: { mixed: changed } })
+  assert.equal(output.modes?.mixed?.sidebar?.width, 280)
+  assert.equal(output.modes?.mixed?.brand?.title, undefined)
+  assert.equal(output.modes?.horizontal?.brand?.title, '车间')
+  const restored = readBackup(JSON.stringify({ ...output, preferences: true }), ['mixed'], {
+    mode: 'mixed',
+    configs: {},
+  })
+  assert.equal(restored.configs.horizontal, undefined)
+  assert.equal(restored.configs.mixed?.sidebar?.width, 280)
+  assert.equal('preferences' in restored, false)
+  assert.throws(() => readBackup(JSON.stringify(output), ['industrial'], restored))
+})

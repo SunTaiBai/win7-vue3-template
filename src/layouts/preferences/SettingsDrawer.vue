@@ -32,6 +32,7 @@ import SettingField from './SettingField.vue'
 import { useEditor } from './useEditor'
 import { usePicker } from './usePicker'
 
+import type { LayoutProject } from '../project'
 import type { LayoutConfig, LayoutMenuItem } from '../types'
 import type { access, Draft } from './access'
 import type { Field } from './fields'
@@ -39,6 +40,8 @@ import type { Field } from './fields'
 const props = defineProps<{
   /** 限制从页面拾取区域时的查找范围。 */
   target?: HTMLElement
+  /** 交付配置，独立于本次编辑所用的临时权限。 */
+  project?: LayoutProject
   /** 用于判断左右菜单组是否可见。 */
   menus: LayoutMenuItem[]
   /** 内容区最大化时隐藏不可见区域的配置。 */
@@ -107,12 +110,11 @@ const {
 )
 /** 工业模式允许图层和负菜单间距。 */
 const industrial = computed(() => mode.value === 'industrial')
-/** 统一展示交付文件和可重新编辑的备份，工业布局沿用自己的完整配置。 */
-const formats = computed(() => [
+/** 代码文件和可编辑备份共用一个结构。 */
+const formats = [
+  { key: 'ts', label: '项目入口 · layout.ts' },
   { key: 'json', label: 'JSON 备份 · 可重新导入' },
-  { key: 'ts', label: '布局配置 · layout.config.ts' },
-  ...(industrial.value ? [] : [{ key: 'style', label: '项目外观 · layoutStyle.ts' }]),
-])
+]
 const tokens = inject(themeTokensKey, undefined)
 /** 仅当当前模式存在已授权的外观控件时开放页签。 */
 const showAppearance = computed(
@@ -634,7 +636,7 @@ watch(show, (v) => {
             配置代码
             <HelpTip
               label="配置代码"
-              help="复制当前模式的配置到项目中。导出的配置不包含偏好设置权限。"
+              help="包含各模式的设置，保留项目原定的开放权限。"
             />
           </h3>
           <textarea
@@ -643,8 +645,8 @@ watch(show, (v) => {
             :value="code"
           />
           <p class="hint">
-            复制 TS 后，把 layoutConfig 传给
-            BasicLayout。需要稍后继续编辑时，请从底部“导出配置”中选择 JSON 备份。
+            将 TS 保存到 src/config/layout.ts，路由使用
+            AppLayout。需要稍后继续编辑时，请从底部“导出配置”中选择 JSON 备份。
           </p>
         </template>
       </div>
