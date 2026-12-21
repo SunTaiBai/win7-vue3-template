@@ -16,7 +16,10 @@ const targets: Record<string, string> = {
   '.jsj-layout': '布局',
 }
 /** 在指定布局内捕获指针操作，支持按 Esc 取消。 */
-export function usePicker(root: () => HTMLElement | undefined, done: (area?: string) => void) {
+export function usePicker(
+  root: () => HTMLElement | undefined,
+  done: (area?: string, state?: string) => void,
+) {
   /** 仅在拾取期间拦截布局内的点击事件。 */
   const picking = ref(false)
   /** 当前高亮元素，切换或退出时移除标记。 */
@@ -28,10 +31,10 @@ export function usePicker(root: () => HTMLElement | undefined, done: (area?: str
     el?.classList.add('lab-picked')
   }
   /** 退出拾取并回传区域名，取消时不传名称。 */
-  function finish(area?: string) {
+  function finish(area?: string, state?: string) {
     picking.value = false
     mark()
-    done(area)
+    done(area, state)
   }
   /** 移动时高亮命中区域，点击时拦截原操作并确认。 */
   function handle(event: MouseEvent) {
@@ -43,7 +46,26 @@ export function usePicker(root: () => HTMLElement | undefined, done: (area?: str
       if (event.type === 'click') {
         event.preventDefault()
         event.stopImmediatePropagation()
-        finish(label)
+        const zone = el.closest<HTMLElement>('[data-menu-area]')?.dataset.menuArea
+        const name =
+          zone === 'topMenu'
+            ? '顶部菜单'
+            : zone === 'sideMenu'
+              ? '侧边菜单'
+              : zone === 'popupMenu'
+                ? '弹出菜单'
+                : label
+        const state = el.dataset.state
+        finish(
+          name,
+          state === 'active'
+            ? '选中'
+            : state === 'disabled'
+              ? '禁用'
+              : state === 'hover'
+                ? '悬停'
+                : '普通',
+        )
       } else mark(el)
       break
     }

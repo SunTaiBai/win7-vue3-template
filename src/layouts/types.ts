@@ -169,6 +169,8 @@ export interface Navigation {
 export interface Appearance {
   /** 当前状态的图层，省略时继承普通背景。 */
   background?: Background
+  /** 图标支持主题色或固定色。 */
+  iconColor?: string
   /** 当前状态的文字颜色。 */
   color?: string
   /** 菜单项不透明度，范围为 0 到 1。 */
@@ -235,6 +237,8 @@ export interface LayoutConfig {
   menu?: {
     /** 所有菜单项的基础样式。 */
     item?: ItemStyle
+    /** 按原始菜单树层级覆盖，从 1 开始。 */
+    levels?: Record<number, ItemStyle>
     /** 按菜单唯一键覆盖公共样式。 */
     overrides?: Record<string, ItemStyle>
   }

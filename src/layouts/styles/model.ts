@@ -2,7 +2,7 @@
  * @file 普通布局的外观字段、默认值和局部覆盖类型。
  * @author SGJ
  */
-import type { LayoutMode } from '../types'
+import type { ItemStyle, LayoutMode } from '../types'
 
 /** 仅普通布局使用外观预设。 */
 export type StandardMode = Exclude<LayoutMode, 'industrial'>
@@ -15,6 +15,13 @@ export type Edges = number | [number, number, number, number]
 /** 区域共享的填充、文字与分隔效果。 */
 const surface = { background: 'surface', color: 'foreground', border: true, shadow: false }
 
+/** 菜单四种状态共用装饰，图标默认随文字变色。 */
+const decoration = {
+  iconColor: 'currentColor',
+  border: false,
+  borderColor: 'primary',
+  shadow: false,
+}
 /** 数字尺寸使用像素，时间使用毫秒。颜色引用主题变量，空字体继承页面。 */
 export const defaults = {
   sidebar: {
@@ -32,6 +39,7 @@ export const defaults = {
   header: { ...surface },
   footer: { ...surface, border: false },
   content: { background: 'transparent', radius: 0, shadow: false, inset: 0 },
+  popup: { ...surface, background: 'elevated', radius: 8, shadow: true },
   menu: {
     radius: 8,
     gap: 2,
@@ -40,15 +48,16 @@ export const defaults = {
     fontWeight: 400,
     letterSpacing: 0,
     italic: false,
-    normal: { color: 'foreground/80', background: 'transparent', opacity: 1 },
-    hover: { color: 'accent', background: 'foreground/6', opacity: 1 },
+    normal: { ...decoration, color: 'foreground/80', background: 'transparent', opacity: 1 },
+    hover: { ...decoration, color: 'accent', background: 'foreground/6', opacity: 1 },
     active: {
+      ...decoration,
       color: 'accent',
       background: 'primary/15',
       opacity: 1,
       indicator: 'none' as 'left' | 'bottom' | 'none',
     },
-    disabled: { color: 'foreground/80', background: 'transparent', opacity: 0.5 },
+    disabled: { ...decoration, color: 'foreground/80', background: 'transparent', opacity: 0.5 },
   },
   tabs: {
     ...surface,
@@ -71,7 +80,12 @@ export const defaults = {
 type Patch<T> = {
   [K in keyof T]?: T[K] extends unknown[] ? T[K] : T[K] extends object ? Patch<T[K]> : T[K]
 }
-export type StyleFields = Patch<typeof defaults>
+/** 局部菜单只需声明与公共样式不同的部分。 */
+export type MenuArea = 'topMenu' | 'sideMenu' | 'popupMenu'
+export type StyleFields = Patch<typeof defaults> &
+  Partial<Record<MenuArea, Patch<typeof defaults.menu> & MenuSize>>
+/** 分区仅按需覆盖通用导航尺寸。 */
+export type MenuSize = Pick<ItemStyle, 'height' | 'iconSize' | 'showIcon' | 'contentGap'>
 export type LayoutStyle = StyleFields & {
   /** 先套用风格，再覆盖各区域。 */
   preset?: StylePreset

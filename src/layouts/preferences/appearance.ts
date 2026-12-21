@@ -2,9 +2,9 @@
  * @file 普通布局外观控件的定义与区域可见性，编辑器按权限筛选完整路径。
  * @author SGJ
  */
-import { number, select, toggle, typography } from './fields'
+import { menu as geometry, number, select, toggle, typography } from './fields'
 
-import type { StylePreset } from '../styles/model'
+import type { MenuArea, StylePreset } from '../styles/model'
 import type { LayoutConfig } from '../types'
 import type { Field } from './fields'
 
@@ -48,16 +48,20 @@ const gap = px('gap', '间距', '相邻项目之间的距离。', 100)
 const states = { normal: '普通', hover: '悬停', active: '选中', disabled: '禁用' }
 
 /** 菜单支持四种状态，标签普通外观由标签栏本身控制。 */
-function stateFields(area: 'menu' | 'tabs') {
+function stateFields(area: 'menu' | MenuArea | 'tabs') {
   return Object.entries(states)
-    .filter(([key]) => area === 'menu' || key === 'hover' || key === 'active')
+    .filter(([key]) => area !== 'tabs' || key === 'hover' || key === 'active')
     .map(([key, label]) => ({
       label,
       fields: fields(`${area}.${key}`, [
         text,
         background,
-        ...(area === 'menu'
+        ...(area !== 'tabs'
           ? [
+              color('iconColor', '图标颜色'),
+              toggle('border', '菜单边框', '为当前状态的菜单项绘制细边框。', false),
+              color('borderColor', '边框颜色'),
+              shadow,
               number(
                 'opacity',
                 '整体透明度',
@@ -69,7 +73,7 @@ function stateFields(area: 'menu' | 'tabs') {
               ),
             ]
           : []),
-        ...(area === 'menu' && key === 'active'
+        ...(area !== 'tabs' && key === 'active'
           ? [
               select('indicator', '选中标识', '给选中的菜单添加一条与文字同色的标识线。', {
                 none: '无',
@@ -82,6 +86,13 @@ function stateFields(area: 'menu' | 'tabs') {
     }))
 }
 
+/** 视觉区域独立于导航数据结构，未设置的字段继承公共菜单。 */
+export const menuAreas = {
+  menu: '公共',
+  topMenu: '顶部',
+  sideMenu: '侧边',
+  popupMenu: '弹出',
+} as const
 /** 隐藏没有渲染的区域，并在切换白名单后重新计算可操作状态。 */
 export function appearanceGroups(config: LayoutConfig, can: (path: string) => boolean) {
   if (config.mode === 'industrial') return []
@@ -91,22 +102,30 @@ export function appearanceGroups(config: LayoutConfig, can: (path: string) => bo
   const menu = side || (header && config.mode !== 'sidebar')
   const available = (field: Field) => can(field.key)
   return [
-    {
-      title: '菜单',
-      visible: menu,
-      fields: fields('menu', [...(config.menu?.item?.shape === 'rounded' ? [radius] : []), gap]),
-      states: stateFields('menu'),
-    },
-    {
-      title: '菜单字体',
-      visible: menu,
-      fields: fields(
-        'menu',
-        typography
+    ...Object.entries(menuAreas).map(([area, label]) => ({
+      title: area === 'menu' ? '菜单' : `${label}菜单`,
+      menuArea: area as keyof typeof menuAreas,
+      visible:
+        area === 'topMenu'
+          ? header && config.mode !== 'sidebar'
+          : area === 'sideMenu'
+            ? side
+            : menu,
+      fields: fields(area, [
+        ...(config.menu?.item?.shape === 'rounded' || area === 'popupMenu' ? [radius] : []),
+        gap,
+        ...[
+          ...typography,
+          ...(area === 'menu'
+            ? []
+            : geometry.filter((f) => /\.(height|iconSize|showIcon|contentGap)$/.test(f.key))),
+        ]
           .filter((f) => f.kind !== 'color')
           .map((f) => ({ ...f, key: f.key.slice('menu.item.'.length) })),
-      ),
-    },
+      ]),
+      states: stateFields(area as 'menu' | MenuArea),
+    })),
+    { title: '弹出菜单容器', visible: menu, fields: fields('popup', [...surface, radius]) },
     {
       title: '侧边栏',
       visible: side,
@@ -208,6 +227,7 @@ export function appearanceGroups(config: LayoutConfig, can: (path: string) => bo
     .filter((group) => group.visible)
     .map((group) => ({
       title: group.title,
+      menuArea: 'menuArea' in group ? group.menuArea : undefined,
       fields: group.fields.filter(available),
       states:
         group.states

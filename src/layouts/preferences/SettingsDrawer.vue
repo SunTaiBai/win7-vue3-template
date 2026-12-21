@@ -296,6 +296,7 @@ watch(
 )
 /** 从业务页面选取的普通外观分组。 */
 const pickedGroup = ref('')
+const pickedState = ref<string>()
 watch(tab, (name) => {
   if (name !== '外观') pickedGroup.value = ''
   body.value?.scrollTo(0, 0)
@@ -308,7 +309,8 @@ function background(name: string) {
 /** 从页面选取区域，并在退出时恢复编辑状态。 */
 const { picking, finish } = usePicker(
   () => props.target,
-  (area) => {
+  (area, state) => {
+    pickedState.value = state
     if (area) {
       if (area === '系统标题') tab.value = '标题'
       else if (showAppearance.value && area !== '布局') {
@@ -565,6 +567,7 @@ watch(show, (v) => {
         <AppearancePanel
           v-if="tab === '外观' && showAppearance"
           :initial-group="pickedGroup"
+          :initial-state="pickedState"
           :config="config"
           :can="can"
           @change="replace"

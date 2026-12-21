@@ -10,6 +10,7 @@ import { resolveLayout } from '@/layouts/modes'
 import { access, displayConfig } from '@/layouts/preferences/access'
 import { appearanceGroups } from '@/layouts/preferences/appearance'
 import { readImport, styleFile, updateValue } from '@/layouts/preferences/editor'
+import { itemStyle } from '@/layouts/styles/menu'
 import { resolveStyle, styleVariables } from '@/layouts/styles/resolve'
 
 void test('默认外观保持原始圆角和明暗高亮，工业布局跳过解析', () => {
@@ -196,4 +197,42 @@ void test('通栏与分离侧栏独立组合，默认值与移动前的混合标
     assert.equal(styleVariables(custom)?.['--_jsj-work-margin'], '2px 5px 4px 0px')
   }
   assert.equal(resolveStyle({}, {}, {})?.sidebar.margin, 0)
+})
+void test('顶部、侧栏和弹出菜单分别继承，按原始层级和业务键叠加', () => {
+  const style = resolveStyle(
+    {
+      mode: 'mixed',
+      appearance: {
+        menu: { gap: 4 },
+        topMenu: { active: { background: 'primary' } },
+        sideMenu: { fontSize: 16 },
+        dark: { popupMenu: { gap: 8 } },
+      },
+    },
+    { dark: true },
+    {},
+  )
+  assert.equal(style?.sideMenu.gap, 4)
+  assert.equal(style?.topMenu.active.background, 'primary')
+  assert.equal(style?.sideMenu.active.background, 'foreground/8')
+  assert.equal(style?.popupMenu.gap, 8)
+  assert.equal(style?.popupMenu.fontSize, 14)
+  const config = {
+    item: { fontSize: 10 },
+    levels: { 2: { fontSize: 13, active: { color: 'accent' } } },
+    overrides: { unit: { fontSize: 17 } },
+  }
+  assert.equal(itemStyle(config, 2, 'other').fontSize, 13)
+  assert.deepEqual(itemStyle(config, 2, 'unit', true), {
+    fontSize: 17,
+    active: { color: 'accent' },
+  })
+  assert.equal(config.item.fontSize, 10)
+  assert.deepEqual(
+    appearanceGroups(
+      resolveLayout({ mode: 'sidebar' }),
+      access({ allow: ['appearance.topMenu'] }).can,
+    ),
+    [],
+  )
 })

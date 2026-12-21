@@ -4,13 +4,13 @@
  */
 import projectStyle from '../../config/layoutStyle'
 import { colorCss } from '../../core/theme/colorReference'
-import { merge } from '../config'
+import { defaults as layoutDefaults, merge } from '../config'
 import { defaults } from './model'
 import { night, presets } from './presets'
 
 import type { ThemeTokens } from '../../core/theme'
 import type { LayoutConfig } from '../types'
-import type { LayoutStyle, ProjectStyle, StylePreset } from './model'
+import type { LayoutStyle, MenuArea, ProjectStyle, StylePreset } from './model'
 
 /** 接受统一值或四个独立的非负值，防止无效的导入值破坏布局。 */
 function edges(value: unknown): value is [number, number, number, number] {
@@ -34,7 +34,7 @@ function apply(target: Record<string, unknown>, source: unknown) {
       apply(base as Record<string, unknown>, value)
     } else if (typeof value === typeof base) {
       if (
-        (key === 'color' || key === 'background' || key === 'borderColor') &&
+        (key === 'color' || key === 'background' || key === 'borderColor' || key === 'iconColor') &&
         !colorCss(String(value))
       )
         continue
@@ -92,19 +92,45 @@ export function resolveStyle(
       layer?.menu?.radius !== undefined ||
       layer?.[dark ? 'dark' : 'light']?.menu?.radius !== undefined,
   )
+  const topRadius = mode === 'mixed' && !customRadius ? radius : style.menu.radius
+  /** 分区总是先继承完整公共菜单，随后只应用该区的差异。 */
+  function area(key: MenuArea) {
+    const item = key === 'popupMenu' ? undefined : config.menu?.item
+    const result = {
+      ...(merge(undefined, style.menu) as typeof defaults.menu),
+      height:
+        item?.height ??
+        (mode === 'sidebar' && key !== 'popupMenu'
+          ? layoutDefaults.menu?.item?.height
+          : undefined) ??
+        40,
+      iconSize: item?.iconSize ?? 16,
+      showIcon: item?.showIcon !== false,
+      contentGap: item?.contentGap ?? 8,
+    }
+    if (key === 'topMenu') result.radius = topRadius
+    for (const layer of layers) {
+      apply(result, layer?.[key])
+      apply(result, layer?.[dark ? 'dark' : 'light']?.[key])
+    }
+    return result
+  }
   return {
     preset,
     ...style,
-    topRadius: mode === 'mixed' && !customRadius ? radius : style.menu.radius,
+    topRadius,
+    topMenu: area('topMenu'),
+    sideMenu: area('sideMenu'),
+    popupMenu: area('popupMenu'),
   }
 }
 
 /** 外部 --jsj-* 变量优先于配置，内部 --_jsj-* 仅供当前布局消费。 */
-export function styleVariables(style: ReturnType<typeof resolveStyle>) {
-  if (!style) return
+export function cssVariables(style: object) {
   const vars: Record<string, string> = {}
   function visit(source: object, prefix = '') {
     for (const [key, value] of Object.entries(source)) {
+      if (key.endsWith('Menu')) continue
       const name = prefix + key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
       if (edges(value)) {
         vars[`--_jsj-${name}`] = `var(--jsj-${name}, ${value.map((n) => `${n}px`).join(' ')})`
@@ -115,10 +141,10 @@ export function styleVariables(style: ReturnType<typeof resolveStyle>) {
         continue
       }
       let css: string
-      if (key === 'background' || key === 'color' || key === 'borderColor')
+      if (key === 'background' || key === 'color' || key === 'borderColor' || key === 'iconColor')
         css = colorCss(value) ?? 'inherit'
       else if (key === 'border') css = value ? '1px solid var(--line)' : 'none'
-      else if (key === 'shadow') css = value ? '0 3px 14px rgb(0 0 0 / 10%)' : 'none'
+      else if (key === 'shadow') css = value ? '0 3px 14px rgb(0 0 0 / 10%)' : '0 0 transparent'
       else if (key === 'italic') css = value ? 'italic' : 'normal'
       else if (key === 'fontFamily') css = value || 'inherit'
       else if (typeof value === 'number')
@@ -130,6 +156,12 @@ export function styleVariables(style: ReturnType<typeof resolveStyle>) {
     }
   }
   visit(style)
+  return vars
+}
+/** 分区菜单变量只写入对应菜单容器。 */
+export function styleVariables(style: ReturnType<typeof resolveStyle>) {
+  if (!style) return
+  const vars = cssVariables(style)
   const side = style.sidebar
   const [top, , bottom, left] = edges(side.margin) ? side.margin : Array(4).fill(side.margin)
   vars['--_jsj-work-margin'] = side.linkWorkspace

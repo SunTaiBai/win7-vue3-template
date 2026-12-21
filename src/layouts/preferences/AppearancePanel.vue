@@ -10,7 +10,7 @@ import ThemeColorInput from '@/components/theme/ThemeColorInput.vue'
 import { themeTokensKey } from '@/core/theme/scope'
 
 import { resolveStyle } from '../styles/resolve'
-import { appearanceGroups, names } from './appearance'
+import { appearanceGroups, menuAreas, names } from './appearance'
 import EdgeInput from './EdgeInput.vue'
 import { readValue, updateValue } from './editor'
 import SettingField from './SettingField.vue'
@@ -21,6 +21,8 @@ import type { Field } from './fields'
 const props = defineProps<{
   /** 从页面选取区域时首次展开该分组。 */
   initialGroup?: string
+  /** 从页面拾取时锁定当前按钮状态。 */
+  initialState?: string
   /** 当前布局的显式配置，不包含外观默认值。 */
   config: LayoutConfig
   /** 字段级授权。 */
@@ -38,6 +40,7 @@ const scheme = computed(() => (tokens?.value.dark ? 'dark' : 'light'))
 const style = computed(() => resolveStyle(props.config, tokens?.value))
 const scoped = ref(false)
 const states = reactive<Record<string, string>>({})
+if (props.initialGroup && props.initialState) states[props.initialGroup] = props.initialState
 /** 限定当前编辑路径，不因切换编辑范围而改变全局主题。 */
 function path(key: string) {
   return key.replace('appearance.', `appearance.${scheme.value}.`)
@@ -45,21 +48,34 @@ function path(key: string) {
 const common = computed(() => appearanceGroups(props.config, props.can))
 const specific = computed(() => appearanceGroups(props.config, (key) => props.can(path(key))))
 const single = computed(() => (scoped.value ? specific.value.length > 0 : !common.value.length))
+const available = computed(() => (single.value ? specific.value : common.value))
+const menus = computed(() => available.value.filter((g) => g.menuArea))
+const picked = ref(props.initialGroup)
+const menuGroup = computed(
+  () => menus.value.find((g) => g.title === picked.value) ?? menus.value[0],
+)
 const groups = computed(() =>
-  (single.value ? specific.value : common.value).map((group) => {
-    const selected = group.states.find((s) => s.label === states[group.title]) ?? group.states[0]
-    return {
-      ...group,
-      selected,
-      controls: [...group.fields, ...(selected?.fields ?? [])].filter((f) => {
-        if (f.key === 'appearance.tabs.radius') return style.value?.tabs.style !== 'line'
-        if (f.key.startsWith('appearance.sidebar.border') && f.key !== 'appearance.sidebar.border')
-          return style.value?.sidebar.border
-        if (f.key === 'appearance.sidebar.shadowSize') return style.value?.sidebar.shadow
-        return true
-      }),
-    }
-  }),
+  available.value
+    .filter((g) => !g.menuArea || g === menuGroup.value)
+    .map((group) => {
+      const selected = group.states.find((s) => s.label === states[group.title]) ?? group.states[0]
+      return {
+        ...group,
+        selected,
+        controls: [...group.fields, ...(selected?.fields ?? [])].filter((f) => {
+          if (group.menuArea && f.key.endsWith('.borderColor'))
+            return readValue(style.value ?? {}, f.key.slice(11, -'Color'.length)) === true
+          if (f.key === 'appearance.tabs.radius') return style.value?.tabs.style !== 'line'
+          if (
+            f.key.startsWith('appearance.sidebar.border') &&
+            f.key !== 'appearance.sidebar.border'
+          )
+            return style.value?.sidebar.border
+          if (f.key === 'appearance.sidebar.shadowSize') return style.value?.sidebar.shadow
+          return true
+        }),
+      }
+    }),
 )
 /** 只有获得授权的目标字段可写，重置单项时恢复继承。 */
 function edit(key: string, value?: unknown) {
@@ -137,11 +153,17 @@ function value(field: Field) {
     </p>
     <details
       v-for="(group, index) in groups"
-      :key="group.title"
-      :open="initialGroup ? initialGroup === group.title : index === 0"
+      :key="group.menuArea ? 'menus' : group.title"
+      :open="
+        initialGroup
+          ? group.menuArea
+            ? initialGroup.endsWith('菜单')
+            : initialGroup === group.title
+          : index === 0
+      "
     >
       <summary>
-        {{ group.title }}
+        {{ group.menuArea ? '菜单' : group.title }}
         <svg
           width="16"
           height="16"
@@ -152,6 +174,27 @@ function value(field: Field) {
           <path d="m4 6 4 4 4-4" />
         </svg>
       </summary>
+      <template v-if="group.menuArea">
+        <div
+          v-if="menus.length > 1"
+          class="segments"
+        >
+          <button
+            v-for="option in menus"
+            :key="option.title"
+            :aria-pressed="option.title === group.title"
+            @click="picked = option.title"
+          >
+            {{ menuAreas[option.menuArea!] }}
+          </button>
+        </div>
+        <p
+          v-if="group.menuArea !== 'menu'"
+          class="hint"
+        >
+          未单独设置的字段跟随公共菜单，点还原恢复继承。
+        </p>
+      </template>
       <template
         v-for="f in group.controls"
         :key="f.key"

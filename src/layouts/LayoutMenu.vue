@@ -6,12 +6,16 @@
 import { onClickOutside, useEventListener } from '@vueuse/core'
 import { computed, inject, nextTick, type Ref, ref, watch } from 'vue'
 
-import { lengthCss, mergeLayoutConfig } from './config'
+import { colorCss } from '@/core/theme/colorReference'
+
+import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
 import MenuIcon from './MenuIcon.vue'
 import { trail } from './navigation'
+import { itemStyle, menuStyleKey } from './styles/menu'
+import { cssVariables } from './styles/resolve'
 
-import type { ItemStyle, LayoutConfig, LayoutMenuItem } from './types'
+import type { LayoutConfig, LayoutMenuItem } from './types'
 /** 当前层级的菜单数据与渲染选项。 */
 const props = defineProps<{
   /** 本级待渲染的菜单项。 */
@@ -26,6 +30,10 @@ const props = defineProps<{
   mirror?: boolean
   /** 递归深度，用于计算嵌套缩进。 */
   level?: number
+  /** 实际业务层级，独立于弹层的视觉缩进。 */
+  depth?: number
+  /** 弹层与侧栏可独立配色。 */
+  flyout?: boolean
   /** 通用菜单外观与逐项覆盖。 */
   menu?: LayoutConfig['menu']
 }>()
@@ -43,6 +51,12 @@ defineSlots<{
 }>()
 /** 是否启用工业背景图绘制。 */
 const industrial = inject<Ref<boolean> | undefined>('jsj-layout-images', undefined)
+const layout = inject(menuStyleKey, undefined)
+const area = computed(() =>
+  props.flyout ? 'popupMenu' : props.horizontal ? 'topMenu' : 'sideMenu',
+)
+const skin = computed(() => layout?.value?.[area.value])
+const variables = computed(() => (skin.value ? cssVariables({ menu: skin.value }) : undefined))
 /** 菜单根节点、浮层和触发按钮，用于定位与焦点恢复。 */
 const root = ref<HTMLElement>(),
   popup = ref<HTMLElement>(),
@@ -113,20 +127,20 @@ const shapes = {
 }
 /** 合并通用与逐项样式，按禁用、选中、悬停顺序决定外观。 */
 function appearance(m: LayoutMenuItem) {
-  const item: ItemStyle =
-    mergeLayoutConfig(
-      { menu: { item: props.menu?.item } },
-      { menu: { item: props.menu?.overrides?.[m.key] } },
-    ).menu?.item ?? {}
+  const item = itemStyle(props.menu, props.depth ?? 1, m.key, !!props.flyout, skin.value)
   const active = current.value === m.key
-  const state = m.disabled
-    ? item.disabled
+  const status = m.disabled
+    ? 'disabled'
     : active
-      ? item.active
+      ? 'active'
       : hover.value === m.key || focus.value === m.key
-        ? item.hover
-        : undefined
+        ? 'hover'
+        : 'normal'
+  const state = status === 'normal' ? undefined : item[status]
   const background = state?.background ?? item.background
+  const iconColor = state?.iconColor ?? item.iconColor
+  const color = state?.color ?? item.color
+  const prefix = `var(--_jsj-menu-${status}-`
   // 菱形等透明素材由图片决定轮廓。独立添加的纯色图层仍按原顺序保留。
   const imageMenu =
     props.horizontal &&
@@ -138,6 +152,7 @@ function appearance(m: LayoutMenuItem) {
     active,
     background,
     imageMenu,
+    status,
     showIcon: item.showIcon !== false || props.collapsed,
     style: {
       fontFamily: item.fontFamily,
@@ -157,7 +172,17 @@ function appearance(m: LayoutMenuItem) {
       paddingBottom: lengthCss(item.paddingBottom),
       width: props.horizontal ? lengthCss(item.width) : '100%',
       height: lengthCss(item.height ?? 40),
-      color: state?.color ?? item.color,
+      color: color && layout?.value ? (colorCss(color) ?? color) : color,
+      '--item-icon': iconColor
+        ? colorCss(iconColor)
+        : skin.value
+          ? `${prefix}icon-color)`
+          : undefined,
+      '--item-shadow': skin.value ? `${prefix}shadow)` : undefined,
+      '--item-border':
+        skin.value && skin.value[status].border
+          ? `inset 0 0 0 1px ${prefix}border-color)`
+          : 'inset 0 0 transparent',
       opacity: state?.opacity ?? item.opacity,
       borderRadius:
         shape !== 'rounded'
@@ -182,16 +207,19 @@ const rows = computed(() => props.menus.map(appearance))
     ref="root"
     class="jsj-menu"
     :class="{ 'jsj-row': horizontal, 'jsj-plain': industrial === false }"
-    :style="{ '--jsj-indent': (props.level ?? 0) * 24 + 'px' }"
+    :data-menu-area="skin && area"
+    :data-indicator="skin?.active.indicator"
+    :style="{ ...variables, '--jsj-indent': (props.level ?? 0) * 24 + 'px' }"
     @keydown.esc="escape"
   >
     <div
-      v-for="{ m, active, background, style, imageMenu, showIcon } in rows"
+      v-for="{ m, active, background, style, imageMenu, status, showIcon } in rows"
       :key="m.key"
     >
       <button
         type="button"
         :disabled="m.disabled"
+        :data-state="skin && status"
         :style="style"
         :title="m.title"
         :class="{ 'jsj-current': active, 'jsj-mini': collapsed, 'jsj-image-menu': imageMenu }"
@@ -256,7 +284,9 @@ const rows = computed(() => props.menus.map(appearance))
             :menus="m.children"
             :level="floating ? 0 : (level ?? 0) + 1"
             :active-key="activeKey"
-            :menu="horizontal ? undefined : menu"
+            :flyout="floating || flyout"
+            :depth="(depth ?? 1) + 1"
+            :menu="horizontal && !skin ? undefined : menu"
             @select="choose"
           >
             <template
@@ -370,10 +400,20 @@ button > svg {
 .jsj-plain {
   gap: var(--_jsj-menu-gap);
 }
-.jsj-plain.jsj-row {
-  --_jsj-menu-radius: var(--jsj-menu-radius, var(--_jsj-top-radius));
+.jsj-plain .jsj-flyout {
+  color: var(--_jsj-popup-color);
+  background-color: var(--_jsj-popup-background);
+  border: var(--_jsj-popup-border);
+  border-radius: var(--_jsj-popup-radius);
+  box-shadow: var(--_jsj-popup-shadow);
+}
+.jsj-plain .jsj-glyph {
+  color: var(--item-icon);
 }
 .jsj-plain > div > button {
+  box-shadow:
+    var(--item-indicator, inset 0 0 transparent), var(--item-border),
+    var(--item-shadow, 0 0 transparent);
   color: var(--_jsj-menu-normal-color);
   background-color: var(--_jsj-menu-normal-background);
   opacity: var(--_jsj-menu-normal-opacity);
@@ -433,15 +473,11 @@ button > svg {
   background-color: var(--_jsj-menu-disabled-background);
   opacity: var(--_jsj-menu-disabled-opacity);
 }
-:global(
-  .jsj-standard[data-menu-indicator='left']
-    .jsj-plain
-    button.jsj-current:enabled:not([aria-expanded])
-) {
-  box-shadow: inset 3px 0 currentColor;
+.jsj-plain[data-indicator='left'] > div > button.jsj-current:enabled:not([aria-expanded]) {
+  --item-indicator: inset 3px 0 currentColor;
 }
-:global(.jsj-standard[data-menu-indicator='bottom'] .jsj-plain button.jsj-current:enabled) {
-  box-shadow: inset 0 -2px currentColor;
+.jsj-plain[data-indicator='bottom'] > div > button.jsj-current:enabled {
+  --item-indicator: inset 0 -2px currentColor;
 }
 .jsj-plain:not(.jsj-row) > div > button.jsj-current[aria-expanded]:not(.jsj-mini):not(:hover) {
   background: transparent;

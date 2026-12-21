@@ -17,6 +17,7 @@ import LayoutNavigation from './LayoutNavigation.vue'
 import MenuIcon from './MenuIcon.vue'
 import { resolveLayout } from './modes'
 import { trail } from './navigation'
+import { menuStyleKey } from './styles/menu'
 import { resolveStyle, styleVariables } from './styles/resolve'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
@@ -42,6 +43,7 @@ const c = computed(() => resolveLayout(props.config))
 /** 外观仅作用于本布局实例，工业模式不生成普通样式。 */
 const tokens = inject(themeTokensKey, undefined)
 const appearance = computed(() => resolveStyle(c.value, tokens?.value))
+provide(menuStyleKey, appearance)
 const variables = computed(() => styleVariables(appearance.value))
 /** 应用可选的主题作用域入口，独立使用时允许缺省。 */
 const enterScope = inject(themeScopeKey, undefined)
@@ -165,7 +167,6 @@ function chooseTop(key: string) {
     :data-full="hasSide && c.header?.placement === 'full'"
     :data-rail-border="appearance?.sidebar.border && appearance.sidebar.borderSide"
     :data-style="appearance?.preset"
-    :data-menu-indicator="appearance?.menu.active.indicator"
     :data-menu-motion="appearance?.transition.menu"
     :data-tab-style="appearance?.tabs.style"
     :data-tab-close="appearance?.tabs.showClose"
@@ -215,6 +216,7 @@ function chooseTop(key: string) {
           <LayoutMenu
             :menus="side"
             :active-key="activeKey"
+            :depth="mixed && path[0]?.children?.length ? 2 : 1"
             :menu="c.menu"
             :collapsed="collapsed"
             @select="choose"
