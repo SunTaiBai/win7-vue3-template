@@ -191,6 +191,18 @@ const sideWidth = computed(() =>
 )
 /** 顶栏和侧栏标题区共用的高度。 */
 const headerHeight = computed(() => lengthCss(c.value.header?.height))
+/** 窄屏工业导航需要同时容纳一行标题与一行按钮。自定义编排仍按原高度显示。 */
+const stackedHeight = computed(() => {
+  const { mode, brand, menu, navigation } = c.value
+  if (
+    mode !== 'industrial' ||
+    brand?.enabled === false ||
+    brand?.position !== 'center' ||
+    navigation?.items
+  )
+    return undefined
+  return lengthCss((menu?.item?.height ?? 40) + Math.ceil((brand.text?.fontSize ?? 18) * 1.5) + 8)
+})
 /** 关闭窄屏抽屉并上报菜单选择。 */
 function choose(key: string) {
   drawer.value = false
@@ -326,6 +338,7 @@ function chooseTop(key: string) {
       :inert="drawer"
       :style="{
         height: headerHeight,
+        '--stacked-height': stackedHeight,
         '--crumb-color':
           appearance && appearance.header.color !== 'foreground' ? 'currentColor' : undefined,
       }"
@@ -556,6 +569,12 @@ header {
   height: 30px;
   border-radius: 6px;
   color: inherit;
+}
+@media (max-width: 680px) {
+  .jsj-layout[data-layout-mode='industrial'] > header {
+    min-height: var(--stacked-height, 0);
+    padding-inline: 2px;
+  }
 }
 .jsj-toggle:hover {
   background: var(--line);

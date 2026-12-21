@@ -247,6 +247,29 @@ const groups = computed(() => {
 .jsj-centered :deep(.jsj-brand) {
   max-width: 48vw;
 }
+/* 两侧放不下一个完整按钮时，居中标题独占首行，左右菜单组仍独立滚动。 */
+@media (max-width: 680px) {
+  [data-layout-mode='industrial'] .jsj-centered {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0 4px;
+    padding-bottom: 4px;
+  }
+  [data-layout-mode='industrial'] .jsj-centered > :deep(.jsj-brand) {
+    grid-area: 1 / 1 / 2 / -1;
+    justify-self: center;
+    max-width: 100%;
+    max-height: 100%;
+    line-height: 1.2;
+  }
+  [data-layout-mode='industrial'] .jsj-centered > .jsj-group {
+    height: auto;
+    scroll-snap-type: x proximity;
+  }
+  [data-layout-mode='industrial'] .jsj-centered :deep(.jsj-row > div) {
+    scroll-snap-align: center;
+  }
+}
 img {
   max-height: 100%;
 }

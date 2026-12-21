@@ -12,6 +12,8 @@ import LayoutPreview from '../.vitepress/components/LayoutPreview.vue'
 
 ![实际工业导航，设备管理为选中态，左右功能不同](/layout-demo/industrial.png)
 
+在宽度不超过 680 px 的窗口中，居中标题单独占一行，左右菜单组排在第二行。每组都能独立横滑或使用鼠标滚轮浏览，切换页面后会自动显示当前入口。高度不足时顶栏会为两行内容预留空间。使用 `navigation.items` 自定义顺序时保留原编排。
+
 ```ts
 import type { LayoutConfig } from '@/layouts'
 
