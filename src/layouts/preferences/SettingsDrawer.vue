@@ -472,6 +472,7 @@ if (editor)
             class="icon"
             title="重置当前模式"
             :class="{ 'is-dirty': draft.configs[mode] }"
+            :disabled="!draft.configs[mode]"
             aria-label="重置当前模式"
             @click="reset"
           >
@@ -510,6 +511,12 @@ if (editor)
         >
           打开主题设置
         </NButton>
+        <p
+          v-else-if="!tabs.length"
+          class="hint"
+        >
+          当前布局没有可调整的选项。
+        </p>
         <LayoutModes
           v-if="tab === '布局' && showModes"
           :active="mode"
@@ -573,7 +580,7 @@ if (editor)
             </div>
             <SettingField
               v-for="f in g.fields"
-              :key="f.label"
+              :key="f.key + f.label"
               :field="f"
               :value="fieldDisplay(f)"
               :linkable="linkable(f.key)"
@@ -593,7 +600,11 @@ if (editor)
         </section>
         <template v-if="tab === '标题'">
           <label
-            v-if="can('brand.logo')"
+            v-if="
+              config.brand?.enabled !== false &&
+              config.brand?.position !== false &&
+              can('brand.logo')
+            "
             class="upload"
           >
             <img

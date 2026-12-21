@@ -26,49 +26,50 @@ export function controls(
   const industrial = mode === 'industrial'
   const parts = menuGroups(menus, config.navigation ?? {}, config.brand)
   const available = visibleRegions(config, menus, maximized)
-  const areas =
-    mode === 'mixed'
-      ? [style?.topMenu, style?.sideMenu]
-      : [mode === 'sidebar' ? style?.sideMenu : style?.topMenu]
+  const supportsSide = mode === 'sidebar' || mode === 'mixed'
+  const side = supportsSide && config.sidebar?.enabled !== false
+  const header = config.header?.enabled !== false
+  const top = header && mode !== 'sidebar'
+  const hasMenu = industrial ? available.includes('菜单项') : side || top
   const imageShape = industrial
     ? hasMenuImage(config.menu?.item)
-    : areas.every((area) => hasImage(area?.normal.background))
+    : hasMenu &&
+      (!top || hasImage(style?.topMenu.normal.background)) &&
+      (!side || hasImage(style?.sideMenu.normal.background))
   /** 筛选当前允许操作的结构、标题和导航字段。 */
   function visible(field: Field) {
     const key = field.key
     if (!can(key)) return false
     if (mode === 'screen') return key.startsWith('content.')
-    if (key === 'header.placement')
-      return (
-        ['sidebar', 'mixed'].includes(mode) &&
-        config.header?.enabled !== false &&
-        config.sidebar?.enabled !== false
-      )
-    if (key === 'sidebar.detached' && config.sidebar?.enabled === false) return false
-    if (
-      key === 'brand.position' &&
-      config.header?.placement === 'full' &&
-      ['mixed', 'sidebar'].includes(mode)
-    )
-      return config.header.enabled !== false && config.sidebar?.enabled !== false
-    if (key.startsWith('sidebar.')) return ['sidebar', 'mixed'].includes(mode)
-    if (key === 'breadcrumb.enabled') return mode === 'sidebar'
+    if (key === 'header.placement') return header && side
+    if (key === 'header.height') return header
+    if (key === 'tabbar.height') return config.tabbar?.enabled !== false
+    if (key === 'sidebar.enabled') return supportsSide
+    if (key.startsWith('sidebar.')) return side
+    if (key === 'breadcrumb.enabled') return mode === 'sidebar' && header
     if (key === 'content.maxCache') return !!config.content?.keepAlive
-    if (key.startsWith('menu.') && industrial && !available.includes('菜单项')) return false
+    if (key.startsWith('brand.')) {
+      if (!side && !header) return false
+      if (key === 'brand.enabled') return true
+      if (config.brand?.enabled === false) return false
+      if (key === 'brand.position')
+        return supportsSide
+          ? side && header && config.header?.placement === 'full'
+          : !config.navigation?.items
+      return config.brand?.position !== false
+    }
+    if (key.startsWith('menu.') && !hasMenu) return false
     if (imageShape && ['menu.item.shape', 'menu.item.clipPath'].includes(key)) return false
-    if (key === 'navigation.gap') return industrial && config.header?.enabled !== false
+    if (key === 'navigation.gap') return industrial && header
     if (key === 'menu.item.color' && industrial && can('background')) return false
     if (key === 'menu.item.clipPath') return config.menu?.item?.shape === 'custom'
-    if (key.startsWith('navigation.') && config.header?.enabled === false) return false
+    if (key.startsWith('navigation.') && (!header || config.navigation?.items)) return false
     if (key.startsWith('navigation.left.') || key.startsWith('navigation.right.')) {
       const name = key.startsWith('navigation.left.') ? 'left' : 'right'
-      return (
-        (industrial || mode === 'horizontal') && !config.navigation?.items && parts[name].length > 0
-      )
+      return (industrial || mode === 'horizontal') && parts[name].length > 0
     }
-    if (key === 'menu.item.width') return ['horizontal', 'mixed', 'industrial'].includes(mode)
-    if (key === 'brand.position' || key.startsWith('navigation.'))
-      return industrial || mode === 'horizontal'
+    if (key === 'menu.item.width') return top
+    if (key.startsWith('navigation.')) return industrial || mode === 'horizontal'
     return true
   }
   return { available, visible, parts, imageShape }

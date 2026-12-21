@@ -9,7 +9,7 @@ import { resolveLayout } from '@/layouts/modes'
 import { displayConfig } from '@/layouts/preferences/access'
 import { readBackup } from '@/layouts/preferences/backup'
 import { controls, visibleStyle } from '@/layouts/preferences/controls'
-import { menu, visibility } from '@/layouts/preferences/fields'
+import { brand, dimensions, menu, visibility } from '@/layouts/preferences/fields'
 import { layoutFile, snapshot } from '@/layouts/preferences/transfer'
 import { defineLayout, modeConfig, modeTheme } from '@/layouts/project'
 import { resolveStyle } from '@/layouts/styles/resolve'
@@ -124,6 +124,31 @@ void test('通栏的标题位置相对通栏默认值精简，保留显式选择
     undefined,
   )
 })
+void test('隐藏区域同步隐藏其尺寸和样式选项，仍保留重新启用入口', () => {
+  const config = resolveLayout({
+    mode: 'sidebar',
+    sidebar: { enabled: false },
+    brand: { enabled: false },
+    tabbar: { enabled: false },
+  })
+  const { visible } = controls(config, [], resolveStyle(config), () => true)
+  const fields = [...visibility, ...dimensions, ...menu, ...brand].filter(visible)
+  const keys = fields.map((f) => f.key)
+  for (const key of ['sidebar.enabled', 'brand.enabled', 'tabbar.enabled'])
+    assert.ok(keys.includes(key))
+  for (const key of [
+    'sidebar.width',
+    'sidebar.collapsed',
+    'tabbar.height',
+    'menu.item.height',
+    'brand.height',
+    'header.placement',
+  ])
+    assert.ok(!keys.includes(key))
+  assert.equal(dimensions.find((f) => f.key === 'sidebar.width')?.unit, 'px')
+  assert.equal(dimensions.find((f) => f.key === 'content.maxCache')?.unit, undefined)
+})
+
 void test('抽屉和字段文档共用模式、授权及图片轮廓条件', () => {
   const menus = [{ key: 'a', title: '运维' }]
   function keys(mode: 'industrial' | 'mixed' | 'horizontal' | 'screen') {

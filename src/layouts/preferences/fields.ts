@@ -52,11 +52,11 @@ export const number = (
   max,
   step,
   fallback,
-  unit:
-    /\.(height|fontSize|iconSize|contentGap|letterSpacing|padding[A-Z]\w*)$/.test(key) &&
-    key.startsWith('menu.')
-      ? 'px'
-      : undefined,
+  unit: /\.(height|width|collapsedWidth|fontSize|iconSize|contentGap|letterSpacing|padding\w*)$/.test(
+    key,
+  )
+    ? 'px'
+    : undefined,
 })
 /** 构造支持像素或百分比的长度字段。 */
 const length = (key: string, label: string, help: string, fallback?: string | number): Field => ({
@@ -246,7 +246,10 @@ export const brand = [
     'start',
   ),
   length('brand.width', '标题宽度', '控制标题占用的导航空间。'),
-  number('brand.height', '标题高度', '单独设置标题高度，清空后与顶部栏一致。', 1, 300),
+  {
+    ...number('brand.height', '标题高度', '单独设置标题高度，清空后与顶部栏一致。', 1, 300),
+    fallback: undefined,
+  },
   number('brand.text.fontSize', '标题字号', '标题文字大小，单位为像素。', 10, 96, 18),
   number('brand.text.fontWeight', '字重', '数值越大字形越粗。', 100, 900, 600, 100),
   number('brand.text.letterSpacing', '字间距', '标题相邻字符的像素间距。', -5, 40),
@@ -298,7 +301,7 @@ export const layerFields = [
   length('offsetY', '垂直偏移', '正值向下，负值向上。', 0),
   number('opacity', '透明度', '0 为透明，1 为完全不透明。', 0, 1, 1, 0.05),
   number('scale', '缩放', '以图层中心为基准缩放，1 为原始大小。', 0, 10, 1, 0.05),
-  number('rotate', '旋转角度', '正值顺时针，负值逆时针，单位为度。', -360, 360),
+  { ...number('rotate', '旋转角度', '正值顺时针，负值逆时针，单位为度。', -360, 360), unit: '°' },
   toggle('flipX', '水平翻转', '沿竖直中线镜像此图层。', false),
   toggle('flipY', '垂直翻转', '沿水平中线镜像此图层。', false),
 ]
