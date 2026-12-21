@@ -13,7 +13,7 @@ import { locate, tabs } from './tree'
 
 import type { Surface } from './surface'
 import type { Frame, Group } from './types'
-import type { ComponentPublicInstance } from 'vue'
+import type { ComponentPublicInstance, ObjectDirective } from 'vue'
 
 const props = defineProps<{ id: string; centerId?: string; containerWidth: number }>()
 const emit = defineEmits<{ register: [id: string, plane?: HTMLElement, surface?: Surface] }>()
@@ -66,6 +66,21 @@ function begin(e: PointerEvent, id: string) {
 function activeTitle(g: Group) {
   const tab = g.tabs.find((t) => t.id === g.active)
   return tab ? title(tab) : '组件'
+}
+// 从抽屉或业务按钮定位到被遮住的标签时，只滚动标签栏，保留外层页面的位置。
+function revealTab(list: HTMLElement) {
+  const active = list.querySelector('.chosen')
+  if (!active || list.scrollWidth <= list.clientWidth) return
+  const tab = active.getBoundingClientRect()
+  const bar = list.getBoundingClientRect()
+  if (tab.left < bar.left || tab.width > bar.width) list.scrollLeft += tab.left - bar.left
+  else if (tab.right > bar.right) list.scrollLeft += tab.right - bar.right
+}
+const vRevealTab: ObjectDirective<HTMLElement, string> = {
+  mounted: revealTab,
+  updated(list, { value, oldValue }) {
+    if (value !== oldValue) revealTab(list)
+  },
 }
 function canDock(frame?: Frame) {
   return frame && (!surface.value.root || !frame.dockable)
@@ -250,6 +265,7 @@ function escape() {
                 <AppIcon name="ion:move-outline" />
               </button>
               <div
+                v-reveal-tab="p.group.active"
                 class="dk-tabs"
                 role="tablist"
               >

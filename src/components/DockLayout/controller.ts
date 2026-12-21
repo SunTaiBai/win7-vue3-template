@@ -239,10 +239,10 @@ export function createDock(props: DockProps) {
     if (current.tab) focused.value = id
     if (current.frame) popouts.targets.get(owner(current.frame))?.ownerDocument.defaultView?.focus()
     if (current.frame?.parked === 'bottom-bar') {
-      if (!locked.value) restore(current.frame.id)
-      return
-    }
-    if (current.frame?.parked) peek.value = current.frame.id
+      if (locked.value) return
+      // 恢复整个组合后仍需定位到指定标签，不能只显示最小化前的活动项。
+      restore(current.frame.id)
+    } else if (current.frame?.parked) show(current.frame.id)
     if (max.value && max.value !== current.frame?.id && max.value !== current.node?.id)
       max.value = ''
     edit((s) => {
