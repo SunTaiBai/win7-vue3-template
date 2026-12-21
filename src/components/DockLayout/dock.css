@@ -69,8 +69,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  cursor: grab;
   user-select: none;
+}
+.dk-popup-header strong[draggable='true'] {
+  cursor: grab;
 }
 .dk-popout .dk-header .dk-tools {
   flex-wrap: wrap;

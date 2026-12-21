@@ -65,10 +65,11 @@ export function createDock(props: DockProps) {
     timer = window.setTimeout(() => (message.value = ''), 2600)
   }
   onBeforeUnmount(() => window.clearTimeout(timer))
-  const popouts = usePopouts(state, notify, (id) => {
+  const popouts = usePopouts(notify, returnToDock, dismissWindow)
+  function returnToDock(id: string) {
     const frame = locate(state.value, id).frame
     if (!frame || state.value.locked || !frame.origin) return
-    // 关闭独立窗口时回到原停靠点。多分区组合保留结构，不能在中心合并时压成单个标签组。
+    // 主动收回时回到原停靠点。多分区组合保留结构，不能在中心合并时压成单个标签组。
     const target = frame.origin.target
     const where =
       (target && locate(state.value, target).frame) ||
@@ -76,7 +77,11 @@ export function createDock(props: DockProps) {
         ? { side: 'right' as const }
         : frame.origin
     edit((s) => move(s, id, where))
-  })
+  }
+  async function dismissWindow(id: string) {
+    const target = state.value.windows.filter((f) => owner(f) === id).flatMap((f) => tabs(f.tree))
+    return !target.length || closeTabs(target)
+  }
   function popout(id: string) {
     if (!allowed(id, 'float')) return
     const before = state.value
@@ -391,21 +396,24 @@ export function createDock(props: DockProps) {
     place(id, { ...rect(id, host), host: host || undefined, parked: edge })
   }
   async function close(id: string, others = false) {
-    if (locked.value) return
-    const before = state.value
     const target = others
-      ? tabs(locate(before, id).node).filter((t) => t.id !== id && allowed(t.id, 'close'))
+      ? tabs(locate(state.value, id).node).filter((t) => t.id !== id && allowed(t.id, 'close'))
       : selected(id)
+    await closeTabs(target)
+  }
+  async function closeTabs(target: DockTab[]) {
+    const before = state.value
     if (
       !target.length ||
       !target.every((t) => allowed(t.id, 'close')) ||
       !(await mayClose(target)) ||
       state.value !== before
     )
-      return
+      return false
     edit((s) => {
       for (const t of target) detach(s, t.id)
     })
+    return true
   }
   function maximize(id: string) {
     const { frame, node } = locate(state.value, id)

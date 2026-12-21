@@ -45,7 +45,7 @@ if (props.id) {
       ),
     (value) => {
       const doc = dock.popouts.targets.get(props.id)?.ownerDocument
-      if (doc && value && doc.title !== value) doc.title = value
+      if (doc) doc.title = value || '独立工作区'
     },
   )
 }
@@ -88,11 +88,11 @@ function escape() {
     <div class="dk-tools">
       <strong
         :draggable="allowed(id, 'move')"
-        title="拖动整个组合"
+        :title="surface.root ? '拖动整个组合' : undefined"
         @dragstart.stop="startDrag($event, id)"
         @dragend="endDrag"
       >
-        <AppIcon name="ion:move-outline" />
+        <AppIcon :name="surface.root ? 'ion:move-outline' : 'ion:albums-outline'" />
         独立工作区
       </strong>
       <div class="dk-space" />
@@ -178,7 +178,7 @@ function escape() {
               name="ion:albums-outline"
               :size="36"
             />
-            点击左侧图标添加组件
+            {{ id ? '从其他窗口拖入组件，或点击左侧图标添加' : '点击左侧图标添加组件' }}
           </div>
           <template
             v-for="layer in surface.layers"

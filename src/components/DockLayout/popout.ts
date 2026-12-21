@@ -1,16 +1,12 @@
-import { onBeforeUnmount, shallowReactive, watch } from 'vue'
-
-import { tabs } from './tree'
-
-import type { DockState } from './types'
-import type { ShallowRef } from 'vue'
+import { onBeforeUnmount, shallowReactive } from 'vue'
 
 // 窗口句柄仅在本次会话中有效。重新载入时，同一棵树由主工作台按悬浮组合接管。
 export function usePopouts(
-  state: ShallowRef<DockState>,
   notify: (message: string) => void,
   returnToDock: (id: string) => void,
+  dismiss: (id: string) => Promise<boolean>,
 ) {
+  // 副屏的生命周期独立于布局树，移走最后一个面板后仍能接收拖放和撤销。
   const targets = shallowReactive(new Map<string, HTMLElement>())
   const stops = new Map<string, (restore?: boolean) => void>()
   function recall(id: string) {
@@ -73,22 +69,21 @@ export function usePopouts(
       if (!popup.closed) popup.close()
       if (restore && !floating) returnToDock(id)
     })
-    function close() {
-      release()
-      if (!floating) returnToDock(id)
+    const close = () => void onDismiss()
+    async function onDismiss() {
+      // 浏览器关闭时先处理内容，再释放挂载点，避免组件短暂出现在主屏。
+      try {
+        if (!(await dismiss(id))) notify('独立窗口中的组件未能关闭，已在工作台保留')
+      } catch {
+        notify('关闭检查失败，已在工作台保留独立窗口中的组件')
+      } finally {
+        release()
+      }
     }
-    popup.addEventListener('pagehide', close)
+    popup.addEventListener('pagehide', close, { once: true })
     targets.set(id, host)
     return true
   }
-  watch(state, (s) => {
-    if (!stops.size) return
-    for (const [id, stop] of stops) {
-      const frame = s.windows.find((f) => f.id === id)
-      if (s.windows.some((f) => f.host === id)) continue
-      if (!frame || frame.parked || !tabs(frame.tree).length) stop()
-    }
-  })
   window.addEventListener('pagehide', recallAll)
   onBeforeUnmount(() => {
     window.removeEventListener('pagehide', recallAll)

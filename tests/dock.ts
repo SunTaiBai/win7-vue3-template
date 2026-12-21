@@ -9,6 +9,7 @@ import { usePersistence } from '@/components/DockLayout/persistence'
 import { catalog } from '@/components/DockLayout/registry'
 import {
   allTabs,
+  detach,
   group,
   locate,
   move,
@@ -132,7 +133,7 @@ void test('悬浮窗贴边和工作区缩小时，尺寸和位置保持在可视
       }
   }
 })
-void test('在不同窗口间合并、拆分和整组移回，移出最后一个面板时移除空窗口', () => {
+void test('在不同窗口间合并、拆分和整组移回，移出最后一个面板时移除空分区', () => {
   const s = workspace(four())
   move(s, 'a', box)
   move(s, 'b', box)
@@ -229,6 +230,25 @@ void test('独立窗口没有停靠分区时，重新停靠会在本窗口重建
   )
   assert.equal(s.windows.length, 1)
   assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
+})
+void test('副屏删除整组后不回流，空副屏可继续接收悬浮面板和停靠分区', () => {
+  const s = workspace(four())
+  const screens = new Set(['child'])
+  move(s, 'a', { side: 'center', target: 'child' }, box)
+  move(s, 'b', { side: 'center', target: 'a' })
+  const group = locate(s, 'a').node
+  assert.ok(group)
+  detach(s, group.id)
+  assert.deepEqual(
+    allTabs(s).map((t) => t.id),
+    ['c', 'd'],
+  )
+  assert.equal(s.windows.length, 0)
+  move(s, 'c', { ...box, host: 'child' })
+  move(s, 'd', { side: 'center', target: 'child' }, box)
+  assert.equal(windowOf(locate(s, 'c').frame, screens), 'child')
+  assert.equal(locate(s, 'd').frame?.id, 'child')
+  assert.equal(s.root, undefined)
 })
 void test('布局导入拒绝重复标识、未注册、比例错误、丢失固定中心', () => {
   const s = workspace(four())
