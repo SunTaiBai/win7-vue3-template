@@ -8,6 +8,8 @@ import { gunzipSync } from 'node:zlib'
 
 import { icons } from '../src/assets/icons'
 import { iconFile, iconSetOf, iconSets } from '../src/components/icons/names'
+import { analysisHandler } from './iconAnalysisServer'
+import { checkOutput, productionNames } from './iconBundle'
 import { writeIconTypes } from './iconTypes'
 
 import type { IconSet } from '../src/components/icons/names'
@@ -111,30 +113,34 @@ export function iconFiles(names?: Set<string>) {
   return files
 }
 
-/** 收集完整字面量，忽略拼接的前缀和其他命名空间。 */
-function collectNames(code: string, names: Set<string>) {
-  for (const match of code.matchAll(/(["'`])([a-z0-9]+:[a-z0-9-]+)\1/g)) {
-    const name = match[2]
-    if (name && iconSetOf(name)) {
-      names.add(name)
-    }
-  }
+export function extraIcons(include = process.env.ICON_NAMES ?? '') {
+  return include
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
 }
 
 /** 开发时提供全部图标，构建时合并静态引用和逗号分隔的额外名称。 */
 export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
   const prefix = 'icon-library/'
-  const extra = include
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean)
+  const extra = extraIcons(include)
   return {
     name: 'local-icon-library',
+    configResolved(config) {
+      if (
+        config.command === 'build' &&
+        config.publicDir &&
+        existsSync(resolve(config.publicDir, prefix))
+      ) {
+        throw new Error('public/icon-library 会绕过按需打包，请将自定义图标放到 tools/icons/custom')
+      }
+    },
     /** 按相对路径返回本地图标或索引。 */
     configureServer(server) {
       const files = iconFiles()
       writeIconTypes(JSON.parse(files.get('index.json') ?? '[]') as string[])
       let usage: IconUsage | undefined
+      const analyze = analysisHandler(extra)
       server.watcher.on('all', (_, path) => {
         if (path.replaceAll('\\', '/').includes('/src/')) {
           usage = undefined
@@ -142,6 +148,10 @@ export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
       })
       server.middlewares.use('/icon-library/', (req, res, next) => {
         const file = req.url?.slice(1).split('?')[0] ?? ''
+        if (file === 'analysis.json') {
+          analyze(req, res)
+          return
+        }
         if (file === 'references.json' || file === 'usage.json') {
           void import('./iconReferences')
             .then(({ projectIcons }) => {
@@ -176,12 +186,19 @@ export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
       const names = new Set(extra)
       for (const chunk of Object.values(bundle)) {
         if (chunk.type === 'chunk') {
-          collectNames(chunk.code, names)
+          productionNames(chunk.code, names)
         }
       }
       for (const [file, source] of iconFiles(names)) {
         this.emitFile({ type: 'asset', fileName: prefix + file, source })
       }
+      const assets = new Map<string, string | Uint8Array>()
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type === 'asset') {
+          assets.set(chunk.fileName, chunk.source)
+        }
+      }
+      checkOutput([...names], assets)
     },
   }
 }

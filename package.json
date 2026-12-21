@@ -14,6 +14,8 @@
   "scripts": {
     "dev": "vite",
     "icons:types": "tsx build/generateIconTypes.ts",
+    "icons:check": "tsx build/checkIcons.ts",
+    "icons:report": "tsx build/checkIcons.ts --report",
     "pretypecheck": "npm run icons:types",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
@@ -31,7 +33,7 @@
     "format:check": "prettier --check .",
     "lint:conflicts": "eslint-config-prettier src/App.vue src/core/providers/AppProvider.vue src/main.ts vite.config.ts eslint.config.js",
     "test": "tsx --test tests/index.test.ts",
-    "check": "npm run lint && npm run lint:conflicts && npm run format:check && npm run typecheck && npm test",
+    "check": "npm run lint && npm run lint:conflicts && npm run format:check && npm run typecheck && npm run icons:check && npm test",
     "fix": "npm run lint:fix && npm run format"
   },
   "dependencies": {
@@ -48,8 +50,10 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",
+    "@types/estree": "1.0.11",
     "@types/node": "18.19.130",
     "@vitejs/plugin-vue": "5.2.4",
+    "@vue/compiler-dom": "3.5.38",
     "autoprefixer": "10.4.27",
     "esbuild": "0.25.12",
     "eslint": "9.39.4",

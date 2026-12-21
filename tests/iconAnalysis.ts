@@ -5,8 +5,42 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { checkOutput, productionNames } from '../build/iconBundle'
 import { scanIconSource } from '../build/iconReferences'
 import { iconDeclarations } from '../build/iconTypes'
+
+void test('生产扫描跳过注释、代码样例与动态拼接，只识别完整字面量', () => {
+  const names = new Set<string>()
+  productionNames(
+    [
+      '// "ion:help"',
+      'window.sample = \'<AppIcon name="ion:home" />\'',
+      'window.icon = `tabler:settings`',
+      'window.backup = "ion:open-outline"',
+      'window.dynamic = "ion:arrow-" + window.direction',
+      'window.another = `ion:arrow-${window.direction}`',
+    ].join('\n'),
+    names,
+  )
+  assert.deepEqual([...names].sort(), ['ion:open-outline', 'tabler:settings'])
+})
+
+void test('核对真实 SVG 字节和索引，拒绝遗漏、冗余和泄漏的压缩包', () => {
+  const names = ['ion:home']
+  const files = new Map([
+    ['icon-library/ion/home.svg', '<svg/>'],
+    ['icon-library/index.json', JSON.stringify(names)],
+  ])
+  assert.deepEqual(checkOutput(names, files), { 'ion:home': 6 })
+  assert.throws(() => checkOutput(names, new Map()), /缺少图标/)
+  assert.throws(() => checkOutput([], files), /未引用图标/)
+  assert.throws(
+    () => checkOutput([], new Map([['assets/tabler-0.13.0.json.gz', 'data']])),
+    /压缩文件/,
+  )
+  files.set('icon-library/index.json', '[]')
+  assert.throws(() => checkOutput(names, files), /索引/)
+})
 
 void test('类型按库生成，包含自定义图标且不依赖资源排列顺序', () => {
   const names = ['custom:pump', 'ion:home', 'tabler:settings']
