@@ -1,9 +1,11 @@
+import { effectScope, reactive, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { arrange, ratios, resize } from '@/components/DockLayout/geometry'
+import { usePersistence } from '@/components/DockLayout/persistence'
 import { catalog } from '@/components/DockLayout/registry'
 import { allTabs, group, locate, move, split, tabs, workspace } from '@/components/DockLayout/tree'
 import { parseLayout } from '@/components/DockLayout/validate'
@@ -12,6 +14,56 @@ const leaf = (id: string) => group({ id, type: id })
 const four = () => split(split(leaf('a'), leaf('b'), 'x'), split(leaf('c'), leaf('d'), 'x'), 'y')
 const box = { x: 0, y: 0, w: 806, h: 506 }
 const panels = new Map(['a', 'b', 'c', 'd'].map((id) => [id, { id, title: id, component: {} }]))
+void test('异步存储按用户和页面隔离，并忽略上一用户延迟返回的布局', async () => {
+  const scope = effectScope()
+  const store = new Map<string, string>()
+  const state = shallowRef(workspace())
+  let release: (value: string) => void = () => {}
+  const pending = new Promise<string>((resolve) => {
+    release = resolve
+  })
+  const props = reactive({
+    userId: 'first',
+    storageKey: 'page1',
+    storage: {
+      load: (key: string) => (key.includes('first') ? pending : (store.get(key) ?? null)),
+      save: (key: string, value: string) => {
+        store.set(key, value)
+      },
+    },
+  })
+  const controller = scope.run(() =>
+    usePersistence(
+      props,
+      state,
+      (s) => parseLayout(s, panels),
+      (s) => {
+        state.value = s ?? workspace()
+      },
+      () => {},
+    ),
+  )
+  assert.ok(controller)
+  const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
+  await tick()
+  props.userId = 'second'
+  await tick()
+  assert.ok(controller.ready.value)
+  state.value = workspace(leaf('a'))
+  await controller.saveLayout('方案一')
+  release(JSON.stringify({ current: JSON.stringify(workspace(leaf('b'))) }))
+  await tick()
+  assert.equal(allTabs(state.value)[0]?.id, 'a')
+  props.storageKey = 'page2'
+  await tick()
+  assert.equal(controller.plans.value.length, 0)
+  assert.equal(state.value.root, undefined)
+  props.storageKey = 'page1'
+  await tick()
+  assert.equal(controller.plans.value[0]?.name, '方案一')
+  assert.equal(allTabs(state.value)[0]?.id, 'a')
+  scope.stop()
+})
 void test('交点在两个方向同步移动，对齐的分隔条共同遵守最小尺寸', () => {
   const { bars, joints } = arrange(four(), box, panels)
   assert.equal(joints.length, 1)

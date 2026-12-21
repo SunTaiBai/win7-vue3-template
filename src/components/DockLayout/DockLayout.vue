@@ -312,7 +312,7 @@ defineExpose(dock)
         <PanelBody
           v-for="v in instances"
           v-show="v.visible"
-          :key="JSON.stringify([v.tab.id, v.tab.type, versions.get(v.tab.id)])"
+          :key="JSON.stringify([userId, storageKey, v.tab.id, v.tab.type, versions.get(v.tab.id)])"
           :tab="v.tab"
           :visible="v.visible"
           :style="v.style"

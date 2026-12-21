@@ -1,4 +1,4 @@
-import { onBeforeUnmount, shallowRef } from 'vue'
+import { onBeforeUnmount, shallowRef, watch } from 'vue'
 
 import { caption, clamp, fit, minimum, ratios, resize } from './geometry'
 import { allNodes, copy, locate, tabs } from './tree'
@@ -41,6 +41,13 @@ export function useGesture(
   const drop = shallowRef<Drop>()
   let cancel: (() => void) | undefined
   onBeforeUnmount(() => cancel?.())
+  watch(
+    dock.ready,
+    (ready) => {
+      if (!ready) cancel?.()
+    },
+    { flush: 'sync' },
+  )
   function track(
     start: PointerEvent,
     update: (dx: number, dy: number, e: PointerEvent) => void,
