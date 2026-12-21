@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 
-import { caption, clamp, fit, minimum, ratios, resize } from './geometry'
+import { clamp, fit, minimum, ratios, resize } from './geometry'
 import { allNodes, copy, locate, tabs, uid } from './tree'
 
 import type { DockController } from './controller'
@@ -36,6 +36,7 @@ export function useGesture(
   dock: DockController,
   surface: Surface,
   stage: Ref<HTMLElement | undefined>,
+  moving: Ref<{ id: string; box: Rect } | undefined>,
 ) {
   const { state, area, locked, panels, transfer } = dock
   const drop = shallowRef<Drop>()
@@ -84,7 +85,7 @@ export function useGesture(
         else if (finish) finish()
         else dock.commit(state.value, before)
       }
-      drop.value = undefined
+      if (finish && moved) clearPreview()
     }
     function abort() {
       end()
@@ -117,7 +118,6 @@ export function useGesture(
     const f = layer.frame
     if (!f || !dock.allowed(f.id, 'resize')) return
     const min = minimum(f.tree, panels.value)
-    min.h += caption
     const before = state.value
     track(e, (dx, dy) => {
       const next = copy(before)
@@ -176,6 +176,8 @@ export function useGesture(
     }
     const full = frame && frame.tree === node && (!tab || tabs(node).length === 1)
     const start = full ? layers.find((l) => l.frame === frame)?.box : undefined
+    // 悬浮只改变坐标。按住 Shift 才允许与另一块悬浮面板组合。
+    const floating = !!frame && !frame.parked && !dock.popouts.targets.has(frame.id)
     if (!event.altKey || destination) {
       const hovered = el.ownerDocument
         .elementFromPoint(event.clientX, event.clientY)
@@ -196,10 +198,13 @@ export function useGesture(
           }
         }
       }
-      const outer = edge(rootBox, x, y, 20)
+      if (floating && !destination && !event.shiftKey) return preview()
+      const outer = !floating || destination ? edge(rootBox, x, y, 20) : undefined
       if (outer && inside(rootBox, x, y)) return anchor(rootBox, outer, destination || undefined)
       for (const layer of [...layers].reverse()) {
         if (full && layer.frame === frame) continue
+        if (!destination && !event.shiftKey && !!layer.frame !== floating) continue
+        if (floating && !destination && !layer.frame) continue
         if (!inside(layer.box, x, y)) continue
         const p = layer.panes.find((p) => inside(p, x, y))
         if (
@@ -217,31 +222,19 @@ export function useGesture(
         else if (Math.abs(vertical) < 17 && Math.abs(horizontal) < 52)
           side = horizontal < 0 ? 'left' : 'right'
         else if (y - p.y < 32 && x - p.x > 35 && p.x + p.w - x > 35) side = 'center'
-        if (side || destination || source.source !== destination)
-          return anchor(p, side ?? 'center', p.group.id)
-        const floating = preview()
-        if (floating) floating.guide = p
-        return floating
+        return anchor(p, side ?? 'center', p.group.id)
       }
     }
     if (destination) return
-    if (!surface.value.root && source.source && !event.altKey) return anchor(rootBox, 'center')
-    return preview()
+    if (floating || event.altKey) return preview()
+    if (!surface.value.root) return anchor(rootBox, 'center')
+    return undefined
     function preview(): Drop | undefined {
       if (!canFloat) return
       const rect = start ?? dock.rect(id)
       const { w, h } = area.value
       const box = fit({ x: x - source.offsetX, y: y - source.offsetY, w: rect.w, h: rect.h }, w, h)
-      for (const l of layers) {
-        if (l.frame === frame) continue
-        for (const p of l.panes) {
-          for (const target of [p.x, p.x + p.w - box.w])
-            if (Math.abs(box.x - target) < 6) box.x = target
-          for (const target of [p.y, p.y + p.h - box.h])
-            if (Math.abs(box.y - target) < 6) box.y = target
-        }
-      }
-      return { box: fit(box, w, h), label }
+      return { box, label }
     }
   }
   function apply(id: string, target?: Drop) {
@@ -262,13 +255,38 @@ export function useGesture(
       if (tab && surface.value.compact) dock.focused.value = tab.id
     }
   }
+  function clearPreview() {
+    dock.dragging.value = new Set()
+    moving.value = undefined
+    drop.value = undefined
+  }
+  function projectDrag(e: MouseEvent, source: NonNullable<typeof transfer.value>) {
+    const target = project(e, source)
+    drop.value = target
+    const { frame, node, tab } = locate(state.value, source.id)
+    // 移动完整的悬浮窗时，实时移动原组件，松开鼠标后只写入一次布局。
+    const live =
+      target &&
+      !target.anchor &&
+      !target.reorder &&
+      frame &&
+      node === frame.tree &&
+      (!tab || tabs(node).length === 1) &&
+      surface.value.layers.some((l) => l.frame === frame)
+    moving.value = live && frame ? { id: frame.id, box: target.box } : undefined
+    if (live) {
+      if (dock.dragging.value.size) dock.dragging.value = new Set()
+    } else if (!dock.dragging.value.size) {
+      dock.dragging.value = new Set(dock.selected(source.id).map((t) => t.id))
+    }
+  }
   function drag(e: PointerEvent, id: string) {
     const source = startPoint(e, id)
     if (!source) return
     track(
       e,
       (_dx, _dy, event) => {
-        drop.value = project(event, source)
+        projectDrag(event, source)
       },
       () => apply(id, drop.value),
     )
@@ -283,12 +301,13 @@ export function useGesture(
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData(type, source.token)
     transfer.value = source
+    dock.dragging.value = new Set(dock.selected(id).map((t) => t.id))
   }
   function dragOver(event: DragEvent) {
     const source = transfer.value
     if (!source || !event.dataTransfer?.types.includes(type)) return
     event.preventDefault()
-    drop.value = project(event, source)
+    projectDrag(event, source)
     event.dataTransfer.dropEffect = drop.value ? 'move' : 'none'
   }
   function receive(event: DragEvent) {
@@ -300,15 +319,19 @@ export function useGesture(
     apply(source.id, result)
   }
   function leave(event: DragEvent) {
-    if (!stage.value?.contains(event.relatedTarget as Node | null)) drop.value = undefined
+    if (!stage.value?.contains(event.relatedTarget as Node | null)) {
+      drop.value = undefined
+      moving.value = undefined
+    }
   }
   function endDrag() {
     transfer.value = null
-    drop.value = undefined
+    clearPreview()
   }
   watch(
     transfer,
     () => {
+      moving.value = undefined
       drop.value = undefined
     },
     { flush: 'sync' },

@@ -391,6 +391,7 @@ export function createDock(props: DockProps) {
     show,
     hideSoon,
     focus,
+    dragging: shallowRef(new Set<string>()),
     transfer: shallowRef<{
       id: string
       token: string

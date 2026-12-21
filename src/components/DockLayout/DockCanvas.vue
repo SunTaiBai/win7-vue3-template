@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
@@ -11,7 +11,7 @@ import { cssBox, useSurface } from './surface'
 import { locate, tabs } from './tree'
 
 import type { Surface } from './surface'
-import type { Frame, Group } from './types'
+import type { Group, Rect } from './types'
 
 const props = defineProps<{ id: string; centerId?: string; containerWidth: number }>()
 const emit = defineEmits<{ register: [id: string, plane?: HTMLElement, surface?: Surface] }>()
@@ -23,11 +23,13 @@ const stage = ref<HTMLElement>(),
 const { width, height } = useElementSize(stage)
 const size = computed(() => ({ w: width.value, h: height.value }))
 if (!props.id) watch(size, (v) => (dock.area.value = v))
+const moving = shallowRef<{ id: string; box: Rect }>()
 const surface = useSurface(
   dock,
   computed(() => props.containerWidth),
   props.id,
   size,
+  moving,
 )
 const max = computed(() => surface.value.expanded && !surface.value.compact)
 if (props.id) {
@@ -42,7 +44,7 @@ if (props.id) {
 onMounted(() => emit('register', props.id, plane.value, surface))
 onBeforeUnmount(() => emit('register', props.id))
 const { drag, divide, stretch, drop, native, startDrag, dragOver, receive, leave, endDrag } =
-  useGesture(dock, surface, stage)
+  useGesture(dock, surface, stage, moving)
 const rails = ['top', 'left', 'right', 'bottom', 'bottom-bar'] as const
 function begin(e: PointerEvent, id: string) {
   if (surface.value.compact) return
@@ -54,11 +56,13 @@ function add(e: Event) {
   dock.openInWindow(el.value, props.id)
   el.value = ''
 }
-function active(g: Group) {
-  return g.tabs.find((t) => t.id === g.active)
+function activeTitle(g: Group) {
+  const tab = g.tabs.find((t) => t.id === g.active)
+  return tab ? title(tab) : '组件'
 }
-function caption(f: Frame) {
-  return tabs(f.tree).map(title).join(' · ')
+function toggleMode(id: string, floating: boolean) {
+  if (floating) dock.restore(id)
+  else dock.float(id)
 }
 function equal(ids: string[]) {
   dock.edit((s) => {
@@ -199,63 +203,11 @@ function escape() {
           <template v-if="layer.frame">
             <div
               class="dk-window"
+              :class="{
+                'dk-dragging': layer.panes.every((p) => dock.dragging.value.has(p.group.active)),
+              }"
               :style="cssBox(layer.box, layer.z)"
             />
-            <div
-              class="dk-caption"
-              :data-window="layer.frame.id"
-              :style="cssBox({ ...layer.box, h: 30 }, layer.z + 2)"
-              :draggable="native && allowed(layer.frame.id, 'move')"
-              @mouseenter="layer.frame.parked && show(layer.frame.id)"
-              @mouseleave="layer.frame.parked && hideSoon()"
-              @pointerdown="begin($event, layer.frame.id)"
-              @dragstart.stop="startDrag($event, layer.frame.id)"
-              @dragend.stop="endDrag"
-              @contextmenu.prevent="menu?.show($event, layer.frame.id)"
-              @dblclick="dock.maximize(layer.frame.id)"
-            >
-              <AppIcon name="ion:move-outline" />
-              <strong>{{ caption(layer.frame) }}</strong>
-              <button
-                title="窗口菜单"
-                @pointerdown.stop
-                @click="menu?.show($event, layer.frame.id)"
-              >
-                <AppIcon name="ion:ellipsis-horizontal-outline" />
-              </button>
-              <button
-                title="重新停靠"
-                :disabled="!allowed(layer.frame.id, 'move')"
-                @pointerdown.stop
-                @click="dock.restore(layer.frame.id)"
-              >
-                <AppIcon name="ion:pin-outline" />
-              </button>
-              <button
-                title="最小化组合"
-                :disabled="!allowed(layer.frame.id, 'move')"
-                @pointerdown.stop
-                @click="dock.park(layer.frame.id, 'bottom-bar')"
-              >
-                <AppIcon name="ion:remove-outline" />
-              </button>
-              <button
-                title="最大化组合"
-                :disabled="!allowed(layer.frame.id, 'maximize')"
-                @pointerdown.stop
-                @click="dock.maximize(layer.frame.id)"
-              >
-                <AppIcon name="ion:square-outline" />
-              </button>
-              <button
-                title="关闭组合"
-                :disabled="!allowed(layer.frame.id, 'close')"
-                @pointerdown.stop
-                @click="dock.close(layer.frame.id)"
-              >
-                <AppIcon name="ion:close-outline" />
-              </button>
-            </div>
             <template v-if="!locked && !layer.frame.parked && allowed(layer.frame.id, 'resize')">
               <div
                 v-for="dir in ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw']"
@@ -271,6 +223,11 @@ function escape() {
             v-for="p in layer.panes"
             :key="p.group.id"
             class="dk-bar"
+            :data-window="layer.frame?.id"
+            :class="{
+              'dk-dragging': dock.dragging.value.has(p.group.active),
+              'dk-narrow': p.w < 280,
+            }"
             :style="cssBox({ ...p, h: 0 }, layer.z + 2)"
             :draggable="native && allowed(p.group.id, 'move')"
             @mouseenter="layer.frame?.parked && show(layer.frame.id)"
@@ -281,6 +238,24 @@ function escape() {
             @dblclick="dock.maximize(p.group.active)"
             @contextmenu.prevent="menu?.show($event, p.group.active)"
           >
+            <button
+              v-if="
+                layer.frame &&
+                p === layer.panes[0] &&
+                ('axis' in layer.frame.tree || p.group.tabs.length > 1)
+              "
+              class="dk-grip"
+              title="拖动整个悬浮组合，点击打开组合菜单"
+              :draggable="native && allowed(layer.frame.id, 'move')"
+              @pointerdown.stop="begin($event, layer.frame.id)"
+              @dragstart.stop="startDrag($event, layer.frame.id)"
+              @dragend.stop="endDrag"
+              @click.stop="menu?.show($event, layer.frame.id)"
+              @contextmenu.stop.prevent="menu?.show($event, layer.frame.id)"
+              @dblclick.stop="dock.maximize(layer.frame.id)"
+            >
+              <AppIcon name="ion:move-outline" />
+            </button>
             <div
               class="dk-tabs"
               role="tablist"
@@ -315,10 +290,26 @@ function escape() {
               @dblclick.stop
             >
               <button
-                :title="(active(p.group)?.title ?? '组件') + '菜单'"
+                :title="activeTitle(p.group) + '菜单'"
                 @click="menu?.show($event, p.group.active)"
               >
                 <AppIcon name="ion:ellipsis-horizontal-outline" />
+              </button>
+              <button
+                v-if="!max && !surface.compact && (!id || layer.frame)"
+                :title="layer.frame ? '重新停靠' : '切换为悬浮'"
+                :disabled="!allowed(p.group.active, layer.frame ? 'move' : 'float')"
+                @click="toggleMode(p.group.active, !!layer.frame)"
+              >
+                <AppIcon :name="layer.frame ? 'ion:pin-outline' : 'ion:copy-outline'" />
+              </button>
+              <button
+                v-if="layer.frame && !layer.frame.parked && p === layer.panes[0] && p.w >= 280"
+                title="最小化组合"
+                :disabled="!allowed(layer.frame.id, 'move')"
+                @click="dock.park(layer.frame.id, 'bottom-bar')"
+              >
+                <AppIcon name="ion:remove-outline" />
               </button>
               <button
                 :title="max ? '还原' : '最大化'"
@@ -359,7 +350,7 @@ function escape() {
           </template>
         </template>
 
-        <template v-if="drop">
+        <template v-if="drop && !moving">
           <div
             class="dk-preview"
             :style="cssBox(drop.box)"

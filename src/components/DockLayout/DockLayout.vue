@@ -89,6 +89,7 @@ defineExpose(dock)
         v-show="v.visible"
         :tab="v.tab"
         :visible="v.visible"
+        :class="{ 'dk-dragging': dock.dragging.value.has(v.tab.id) }"
         :style="v.style"
         @pointerdown.capture="focus(v.tab.id)"
         @mouseenter="peek === locate(state, v.tab.id).frame?.id && show(peek)"

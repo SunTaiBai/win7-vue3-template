@@ -130,7 +130,7 @@ const initial = workspace(
         </span>
         <span>
           <AppIcon name="ion:move-outline" />
-          拖动标题停靠或合并，拖动交点调整大小，按住 Alt 自由悬浮，Esc 取消
+          拖动标题停靠，Alt 拖出悬浮，Shift 拖动组合悬浮窗，Esc 取消
         </span>
         <span>右键标签查看更多操作</span>
       </footer>

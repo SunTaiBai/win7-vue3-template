@@ -118,7 +118,7 @@ defineExpose({ show, hide: () => (target.value = '') })
       重新停靠
     </button>
     <button
-      v-if="info.tab"
+      v-if="info.tab && (!info.frame || grouped || info.frame.tree !== info.node || remote)"
       :disabled="!allowed(target, 'float')"
       @click="dock.float(target)"
     >

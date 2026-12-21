@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 
-import { arrange, caption, fit, minimum } from './geometry'
+import { arrange, fit, minimum } from './geometry'
 import { locate, tabs } from './tree'
 
 import type { DockController } from './controller'
@@ -19,6 +19,7 @@ export function useSurface(
   containerWidth: Ref<number>,
   id: string,
   size: Ref<{ w: number; h: number }>,
+  moving: Ref<{ id: string; box: Rect } | undefined>,
 ) {
   const { state, panels, max, peek } = dock
   return computed(() => {
@@ -39,8 +40,7 @@ export function useSurface(
     const min = root && !expanded ? minimum(root, panels.value) : { w: 0, h: 0 }
     const rootBox = { x: 0, y: 0, w: Math.max(w, min.w), h: Math.max(h, min.h) }
     function layer(tree: DockNode | undefined, box: Rect, z: number, frame?: Frame) {
-      const inner = frame ? { ...box, y: box.y + caption, h: Math.max(0, box.h - caption) } : box
-      return { ...arrange(tree, inner, panels.value), box, z, frame }
+      return { ...arrange(tree, box, panels.value), box, z, frame }
     }
     const primary = expanded ? expanded.node : root
     const layers = [
@@ -59,7 +59,8 @@ export function useSurface(
       )
       windows.forEach((f, i) => {
         const size = minimum(f.tree, panels.value)
-        const box = fit(f, w, h, { w: size.w, h: size.h + caption })
+        const drag = moving.value
+        const box = fit(drag?.id === f.id ? drag.box : f, w, h, size)
         if (f.parked) {
           const side = f.parked
           if (side === 'left' || side === 'right') {

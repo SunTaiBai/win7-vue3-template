@@ -33,7 +33,6 @@
 .dk-tools,
 .dk-actions,
 .dk-bar,
-.dk-caption,
 .dk-line,
 .dk-rail,
 .dk-tabs {
@@ -90,8 +89,7 @@
 .dk-actions button,
 .dk-menu button,
 .dk-tabs button,
-.dk-rail button,
-.dk-caption button {
+.dk-rail button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -103,17 +101,17 @@
   min-width: 25px;
   height: 26px;
 }
-.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail, .dk-caption) button:not(:disabled):hover,
+.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:not(:disabled):hover,
 .dk-menu .chosen,
 .dk-tools .chosen {
   background: var(--dk-soft);
   color: var(--dk-blue);
 }
-.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail, .dk-caption) button:disabled {
+.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:disabled {
   opacity: 0.38;
   cursor: not-allowed;
 }
-.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail, .dk-caption) button:focus-visible {
+.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:focus-visible {
   outline-offset: -2px;
 }
 .dk-tools > button {
@@ -203,7 +201,6 @@
 .dk-body,
 .dk-bar,
 .dk-window,
-.dk-caption,
 .dk-divider,
 .dk-joint,
 .dk-handle,
@@ -221,19 +218,15 @@
   border-radius: 0 0 var(--dk-radius) var(--dk-radius);
 }
 .dk-bar,
-.dk-caption,
 .dk-divider,
 .dk-joint,
 .dk-handle {
   user-select: none;
   touch-action: none;
 }
-.dk-bar,
-.dk-caption {
+.dk-bar {
   cursor: grab;
   white-space: nowrap;
-}
-.dk-bar {
   height: var(--dk-head) !important;
   background: linear-gradient(115deg, var(--dk-soft), var(--dk-paper), var(--dk-soft));
   border-radius: var(--dk-radius) var(--dk-radius) 0 0;
@@ -274,13 +267,11 @@
 .dk-actions {
   margin-left: auto;
 }
-.dk-actions button,
-.dk-caption button {
+.dk-actions button {
   padding: 0 4px;
   font-size: 1.12em;
 }
-.dk-actions button:last-child:not(:disabled):hover,
-.dk-caption button:last-child:not(:disabled):hover {
+.dk-actions button:last-child:not(:disabled):hover {
   background: #c93836;
   color: white;
 }
@@ -291,18 +282,28 @@
     inset 0 0 0 1px var(--dk-line);
   border-radius: var(--dk-radius);
 }
-.dk-caption {
+.dk-grip {
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+  color: var(--dk-blue);
+  cursor: grab;
+}
+.dk-bar[data-window] {
+  border-top-color: var(--dk-blue);
+}
+.dk-narrow .dk-tabs button {
   padding: 0 6px;
   gap: 4px;
-  background: var(--dk-soft);
-  border: 1px solid var(--dk-line);
-  border-radius: var(--dk-radius) var(--dk-radius) 0 0;
+  font-size: 0.95em;
 }
-.dk-caption strong {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.9em;
+.dk-narrow .dk-actions button {
+  min-width: 20px;
+  padding: 0 2px;
+  font-size: 1em;
+}
+.dk-dragging {
+  opacity: 0.44;
 }
 .dk-x {
   cursor: col-resize;

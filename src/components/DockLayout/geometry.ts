@@ -3,7 +3,6 @@ import { tabs } from './tree'
 import type { DockNode, DockPanel, Group, Rect, Split } from './types'
 
 export const gap = 6
-export const caption = 30
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max))
 export interface Bar extends Rect {
   split: Split
