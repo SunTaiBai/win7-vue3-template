@@ -25,7 +25,6 @@ const panels = (
       title: '实时曲线',
       icon: 'ion:analytics-outline',
       component: demo,
-      multiple: true,
       defaultMode: 'float',
       width: 610,
       height: 410,

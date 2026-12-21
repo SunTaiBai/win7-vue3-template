@@ -49,6 +49,11 @@ function row(panel: DockPanel, tab?: DockTab, outsideTab?: DockTab, index = 0) {
     frame && frame.id !== props.id && !frame.dockable && (!frame.parked || frame.wasFloating)
   const mode: Mode = tab ? (floating ? 'float' : 'dock') : (pending.value.get(panel.id) ?? 'dock')
   const title = (tab ? dock.title(tab) : panel.title) + (index ? ` ${index + 1}` : '')
+  const from = outsideTab
+    ? dock.owner(locate(state.value, outsideTab.id).frame)
+      ? '副屏'
+      : '主屏'
+    : ''
   const unavailable = locked.value || (!!props.id && panel.floatable === false)
   return {
     panel,
@@ -57,7 +62,8 @@ function row(panel: DockPanel, tab?: DockTab, outsideTab?: DockTab, index = 0) {
     mode,
     index,
     key: tab?.id ?? panel.id,
-    external: !!outsideTab,
+    from,
+    hint: from ? `将「${title}」从${from}移到当前窗口，保留组件状态` : '',
     disabled:
       unavailable ||
       (tab
@@ -201,24 +207,28 @@ function toggle(item: Row, event: Event) {
               :aria-label="item.title"
               :checked="!!item.tab"
               :disabled="item.disabled"
-              :title="item.tab ? '关闭此组件' : item.external ? '从其他窗口移入' : '添加到当前窗口'"
+              :title="item.tab ? '关闭此组件' : item.hint || '添加到当前窗口'"
               @change="toggle(item, $event)"
             />
             <button
               class="dk-entry-name"
               :disabled="!item.tab && item.disabled"
-              :title="item.tab ? '定位到' + item.title : item.title"
+              :title="item.tab ? '定位到' + item.title : item.hint || item.title"
               @click="reveal(item)"
             >
               <AppIcon :name="item.panel.icon ?? 'ion:cube-outline'" />
               <span>{{ item.title }}</span>
             </button>
-            <small
-              v-if="item.external"
-              title="已在其他窗口使用，勾选后移入"
+            <button
+              v-if="item.from"
+              class="dk-move-here"
+              :disabled="item.disabled"
+              :title="item.hint"
+              :aria-label="item.hint"
+              @click="add(item)"
             >
-              移入
-            </small>
+              从{{ item.from }}移入
+            </button>
             <button
               v-if="item.panel.multiple && item.tab && !item.index"
               class="dk-another"
@@ -386,12 +396,14 @@ h3 {
   color: var(--dk-blue);
   font-weight: 600;
 }
-.dk-drawer p,
-small {
+.dk-move-here {
+  flex: none;
+  color: var(--dk-blue);
   font-size: 12px;
-  color: var(--dk-muted);
 }
 .dk-drawer p {
+  font-size: 12px;
+  color: var(--dk-muted);
   margin: 0;
   padding: 12px;
   border-top: 1px solid var(--dk-line);

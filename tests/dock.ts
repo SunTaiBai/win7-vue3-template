@@ -299,6 +299,23 @@ void test('副屏删除整组后不回流，空副屏可继续接收悬浮面板
   assert.equal(locate(s, 'd').frame?.id, 'child')
   assert.equal(s.root, undefined)
 })
+void test('中心组件改为单例后兼容旧方案，保留原件和其他分区，原件已关时接管副本', () => {
+  const extra = { id: 'dock-abc-1', type: 'a', channel: 'B' }
+  const original = workspace(split(leaf('a'), leaf('b'), 'x'))
+  original.windows.push({ id: 'extra', tree: group(extra), ...box })
+  const saved = JSON.stringify(original)
+  assert.throws(() => parseLayout(saved, panels))
+  const restored = parseLayout(saved, panels, 'a')
+  assert.deepEqual(restored.root, original.root)
+  assert.equal(restored.windows.length, 0)
+  detach(original, 'a')
+  const next = parseLayout(JSON.stringify(original), panels, 'a')
+  const center = locate(next, 'a')
+  assert.equal(center.frame?.id, 'extra')
+  assert.equal(center.tab?.channel, 'B')
+  assert.ok(center.node && 'tabs' in center.node && center.node.active === 'a')
+  assert.deepEqual(parseLayout(JSON.stringify(next), panels, 'a'), next)
+})
 void test('布局导入拒绝重复标识、未注册、比例错误、丢失固定中心', () => {
   const s = workspace(four())
   const parse = () => parseLayout(JSON.stringify(s), panels, 'a')
