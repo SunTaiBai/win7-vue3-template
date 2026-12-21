@@ -11,6 +11,7 @@ import { iconFile, iconSetOf, iconSets } from '../src/components/icons/names'
 import { writeIconTypes } from './iconTypes'
 
 import type { IconSet } from '../src/components/icons/names'
+import type { IconUsage } from '../types/icon-analysis'
 import type { Plugin } from 'vite'
 
 /** 本地压缩图标库和自定义资源所在目录。 */
@@ -120,23 +121,6 @@ function collectNames(code: string, names: Set<string>) {
   }
 }
 
-/** 仅在开发者查看引用时扫描源码，包含演示路由，不参与生产清单。 */
-function referencedNames(extra: string[]) {
-  const names = new Set(extra)
-  function visit(dir: string) {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const file = resolve(dir, entry.name)
-      if (entry.isDirectory()) {
-        visit(file)
-      } else if (entry.isFile() && /\.(?:vue|[jt]sx?|json)$/.test(file)) {
-        collectNames(readFileSync(file, 'utf8'), names)
-      }
-    }
-  }
-  visit(resolve('src'))
-  return JSON.stringify([...names].sort())
-}
-
 /** 开发时提供全部图标，构建时合并静态引用和逗号分隔的额外名称。 */
 export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
   const prefix = 'icon-library/'
@@ -150,12 +134,24 @@ export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
     configureServer(server) {
       const files = iconFiles()
       writeIconTypes(JSON.parse(files.get('index.json') ?? '[]') as string[])
-      server.middlewares.use('/icon-library/', (req, res) => {
+      let usage: IconUsage | undefined
+      server.watcher.on('all', (_, path) => {
+        if (path.replaceAll('\\', '/').includes('/src/')) {
+          usage = undefined
+        }
+      })
+      server.middlewares.use('/icon-library/', (req, res, next) => {
         const file = req.url?.slice(1).split('?')[0] ?? ''
-        if (file === 'references.json') {
-          res.setHeader('Content-Type', 'application/json')
-          res.setHeader('Cache-Control', 'no-store')
-          res.end(referencedNames(extra))
+        if (file === 'references.json' || file === 'usage.json') {
+          void import('./iconReferences')
+            .then(({ projectIcons }) => {
+              usage ??= projectIcons(extra)
+              const names = new Set([...usage.references.map((site) => site.name), ...extra])
+              res.setHeader('Content-Type', 'application/json')
+              res.setHeader('Cache-Control', 'no-store')
+              res.end(JSON.stringify(file === 'usage.json' ? usage : [...names].sort()))
+            })
+            .catch(next)
           return
         }
         const body = files.get(file)

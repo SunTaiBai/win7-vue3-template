@@ -13,6 +13,8 @@ import FavoriteButton from '@/components/icons/FavoriteButton.vue'
 import { iconSetOf } from '@/components/icons/names'
 
 import { componentCode, relatedIndex } from './details'
+import IconLocations from './IconLocations.vue'
+import { refreshUsage, usage, usageFailed } from './usage'
 
 import type { IconOptions } from './details'
 import type { IconEntry } from '@/components/icons/search'
@@ -24,6 +26,9 @@ const groupOptions = computed(() => groups.value.map((value) => ({ label: value,
 const show = ref(false)
 const panel = ref<HTMLElement>()
 const name = ref('')
+const locations = computed(
+  () => usage.value?.references.filter((site) => site.name === name.value) ?? [],
+)
 const previous = ref<string[]>([])
 const options = ref<IconOptions>({ size: 48 })
 const code = computed(() => componentCode(name.value, options.value))
@@ -81,6 +86,7 @@ function open(value: string) {
   previous.value = []
   reset()
   select(value)
+  void refreshUsage()
   show.value = true
 }
 defineExpose({ open })
@@ -303,6 +309,35 @@ defineExpose({ open })
             </NButton>
           </div>
         </section>
+        <details
+          :key="name"
+          class="references"
+        >
+          <summary>
+            引用位置
+            <span v-if="usageFailed">读取失败</span>
+            <span v-else-if="usage">
+              {{ locations.length }} 处{{ usage.extra.includes(name) ? ' · 后台清单' : '' }}
+            </span>
+            <span v-else>读取中</span>
+          </summary>
+          <button
+            v-if="usageFailed"
+            type="button"
+            class="link"
+            @click="refreshUsage"
+          >
+            重新读取
+          </button>
+          <template v-else-if="usage">
+            <div v-if="usage.extra.includes(name)">已在 ICON_NAMES 中指定</div>
+            <div v-if="!locations.length">src 中没有静态引用</div>
+            <IconLocations
+              v-else
+              :sites="locations"
+            />
+          </template>
+        </details>
         <section v-if="related.length">
           <h3>相似图标</h3>
           <div class="related">
@@ -334,6 +369,19 @@ defineExpose({ open })
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   font-size: 14px;
+}
+.references {
+  padding: 10px 0;
+  border-block: 1px solid rgb(var(--color-divider));
+  color: rgb(var(--color-secondary));
+}
+.references summary span {
+  float: right;
+  color: rgb(var(--color-accent));
+}
+.references div {
+  margin-top: 8px;
+  font-size: 13px;
 }
 .identity,
 .line,
