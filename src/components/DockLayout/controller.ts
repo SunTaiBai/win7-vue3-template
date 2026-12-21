@@ -302,6 +302,7 @@ export function createDock(props: DockProps) {
   function setMode(id: string, mode: 'dock' | 'float') {
     if (!allowed(id, 'float')) return
     const { frame, node, tab } = locate(state.value, id)
+    if (tab) focused.value = tab.id
     const host = owner(frame)
     if (frame && frame.id !== host && (!frame.parked || frame.wasFloating)) {
       const dockable = mode === 'dock'

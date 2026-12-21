@@ -36,7 +36,7 @@ const surface = useSurface(
   size,
   moving,
 )
-const max = computed(() => surface.value.expanded && !surface.value.compact)
+const max = computed(() => surface.value.maximized)
 if (props.id) {
   watch(
     () =>
@@ -55,7 +55,7 @@ const { drag, divide, stretch, drop, native, startDrag, dragOver, receive, leave
   useGesture(dock, surface, stage, moving)
 const rails = ['top', 'left', 'right', 'bottom', 'bottom-bar'] as const
 function begin(e: PointerEvent, id: string) {
-  if (surface.value.compact) return
+  if (surface.value.compact && !locate(state.value, id).frame) return
   focus(id)
   if (!native.value || e.pointerType !== 'mouse') drag(e, id)
 }
@@ -300,7 +300,7 @@ function escape() {
                   <AppIcon name="ion:ellipsis-horizontal-outline" />
                 </button>
                 <button
-                  v-if="!max && !surface.compact"
+                  v-if="!max && (!surface.compact || layer.frame)"
                   :title="
                     layer.frame?.parked
                       ? '重新停靠'
@@ -318,7 +318,13 @@ function escape() {
                   />
                 </button>
                 <button
-                  v-if="layer.frame && !layer.frame.parked && p === layer.panes[0] && p.w >= 280"
+                  v-if="
+                    layer.frame &&
+                    !surface.compact &&
+                    !layer.frame.parked &&
+                    p === layer.panes[0] &&
+                    p.w >= 280
+                  "
                   title="最小化组合"
                   :disabled="!allowed(layer.frame.id, 'move')"
                   @click="dock.park(layer.frame.id, 'bottom-bar')"

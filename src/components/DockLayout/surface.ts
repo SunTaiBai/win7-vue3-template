@@ -1,7 +1,7 @@
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { arrange, fit, minimum } from './geometry'
-import { locate, tabs, windowFrames } from './tree'
+import { groups, locate, tabs, windowFrames } from './tree'
 
 import type { DockController } from './controller'
 import type { DockNode, Frame, Rect } from './types'
@@ -22,6 +22,16 @@ export function useSurface(
   moving: Ref<{ id: string; box: Rect } | undefined>,
 ) {
   const { state, panels, max, peek } = dock
+  const lastDocked = ref('')
+  if (!id) {
+    watch(
+      dock.focused,
+      (tab) => {
+        if (tabs(state.value.root).some((t) => t.id === tab)) lastDocked.value = tab
+      },
+      { immediate: true },
+    )
+  }
   return computed(() => {
     const { w, h } = size.value
     const s = state.value
@@ -34,17 +44,27 @@ export function useSurface(
     const compact = !id && containerWidth.value > 0 && containerWidth.value < 680
     const choices = compact ? [...tabs(root), ...local.flatMap((f) => tabs(f.tree))] : []
     const current = choices.find((t) => t.id === dock.focused.value) ?? choices[0]
-    const expanded =
-      compact && current ? locate(s, current.id) : expandedHere ? maximized : undefined
-    const min = root && !expanded ? minimum(root, panels.value) : { w: 0, h: 0 }
+    const selection = current && locate(s, current.id)
+    // 窄屏下保留一个停靠分区作为落点，选中的浮窗仍使用自己的位置和尺寸。
+    const overlay =
+      selection?.frame && !selection.frame.parked && !(expandedHere && maximized)
+        ? selection.frame
+        : undefined
+    const expanded = overlay ? undefined : (selection ?? (expandedHere ? maximized : undefined))
+    const min = root && !expanded && !compact ? minimum(root, panels.value) : { w: 0, h: 0 }
     const rootBox = { x: 0, y: 0, w: Math.max(w, min.w), h: Math.max(h, min.h) }
     function layer(tree: DockNode | undefined, box: Rect, z: number, frame?: Frame) {
       return { ...arrange(tree, box, panels.value), box, z, frame }
     }
-    const primary = expanded ? expanded.node : root
+    const background = overlay ? groups(root) : []
+    const primary = overlay
+      ? (background.find((g) => g.tabs.some((t) => t.id === lastDocked.value)) ?? background[0])
+      : expanded
+        ? expanded.node
+        : root
     const layers = [
       layer(
-        compact && current && primary && 'tabs' in primary
+        compact && !overlay && current && primary && 'tabs' in primary
           ? { ...primary, active: current.id }
           : primary,
         rootBox,
@@ -52,7 +72,7 @@ export function useSurface(
       ),
     ]
     if (!expanded) {
-      const windows = local.filter((f) => !f.parked || f.id === peek.value)
+      const windows = overlay ? [overlay] : local.filter((f) => !f.parked || f.id === peek.value)
       windows.sort(
         (a, b) => Number(!!a.top) - Number(!!b.top) || Number(!!a.parked) - Number(!!b.parked),
       )
@@ -82,6 +102,7 @@ export function useSurface(
       id,
       root,
       expanded: !!expanded,
+      maximized: expandedHere && !!maximized,
       compact,
       choices,
       current,
