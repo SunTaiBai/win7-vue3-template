@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { arrange, fit, ratios, resize } from '@/components/DockLayout/geometry'
+import { arrange, centeredRect, fit, ratios, resize } from '@/components/DockLayout/geometry'
 import { usePersistence } from '@/components/DockLayout/persistence'
 import { catalog } from '@/components/DockLayout/registry'
 import {
@@ -157,6 +157,35 @@ void test('在不同窗口间合并、拆分和整组移回，移出最后一个
     ['a', 'b', 'c', 'd'],
   )
   assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
+})
+void test('待停靠和自由悬浮面板都在窗口中央打开，手动停靠前保留原布局', () => {
+  const s = workspace(leaf('a'))
+  const root = s.root
+  const size = { w: 1000, h: 700 }
+  const rect = centeredRect(undefined, size)
+  assert.deepEqual(rect, { x: 270, y: 190, w: 460, h: 320 })
+  for (const [id, dockable] of [
+    ['b', true],
+    ['c', false],
+  ] as const) {
+    s.windows.push({ id: `frame-${  id}`, tree: leaf(id), ...rect, dockable })
+    assert.equal(s.root, root)
+  }
+  move(s, 'b', { ...rect, x: 12, y: 65 })
+  const saved = parseLayout(JSON.stringify(s), panels)
+  assert.equal(locate(saved, 'b').frame?.dockable, true)
+  assert.equal(locate(saved, 'c').frame?.dockable, false)
+  assert.deepEqual(saved.root, root)
+  move(saved, 'b', { target: 'a', side: 'center' })
+  assert.deepEqual(
+    tabs(saved.root).map((t) => t.id),
+    ['a', 'b'],
+  )
+  assert.equal(saved.windows.length, 1)
+  assert.equal(saved.windows[0]?.id, 'frame-c')
+  assert.throws(() =>
+    parseLayout(JSON.stringify(s).replace('"dockable":true', '"dockable":"true"'), panels),
+  )
 })
 void test('悬浮面板只在所属窗口中使用，移回或收回后由主工作台接管', () => {
   const s = workspace(four())

@@ -62,6 +62,7 @@ export function parseLayout(raw: string, catalog: Map<string, DockPanel>, center
   for (const f of state.windows) {
     key(f.id)
     if (f.host !== undefined && (typeof f.host !== 'string' || f.host === f.id)) fail()
+    if (f.dockable !== undefined && typeof f.dockable !== 'boolean') fail()
     if (![f.x, f.y, f.w, f.h].every(Number.isFinite) || f.w <= 0 || f.h <= 0) fail()
     if (f.parked && ![...sides, 'bottom-bar'].includes(f.parked)) fail()
     if (f.top !== undefined && typeof f.top !== 'boolean') fail()

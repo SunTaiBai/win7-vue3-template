@@ -11,7 +11,8 @@ import type { Ref } from 'vue'
 
 interface Drop {
   box: Rect
-  behindFloats?: boolean
+  moving?: { id: string; box: Rect }
+  dockable?: boolean
   anchor?: Anchor
   reorder?: string
   guide?: Rect
@@ -167,20 +168,31 @@ export function useGesture(
     const x = event.clientX - bounds.left + el.scrollLeft,
       y = event.clientY - bounds.top + el.scrollTop
     const label = dock.selected(id).map(dock.title).join(' · ')
+    const full = frame && frame.tree === node && (!tab || tabs(node).length === 1)
+    const start = full ? layers.find((l) => l.frame === frame)?.box : undefined
+    const floating = !!frame && !frame.parked && !dock.popouts.targets.has(frame.id)
+    const dockable = floating && !!frame.dockable && !event.altKey
+    const free = floating && !dockable
+    const size = dock.viewport(destination)
+    function atPointer(rect: Rect) {
+      return fit(
+        { x: x - source.offsetX, y: y - source.offsetY, w: rect.w, h: rect.h },
+        size.w,
+        size.h,
+      )
+    }
+    // 浮窗跟随指针，预览框显示最终落点。命中测试始终跳过正在移动的窗口。
+    const motion = frame && start ? { id: frame.id, box: atPointer(start) } : undefined
     function anchor(r: Rect, side: Position, target?: string): Drop {
       return {
         label,
-        behindFloats:
-          !floating && !event.shiftKey && layers.some((l) => l.frame && inside(l.box, x, y)),
+        moving: motion,
+        dockable,
         box: half(r, side),
         guide: target && target !== destination ? r : undefined,
         anchor: { side, target },
       }
     }
-    const full = frame && frame.tree === node && (!tab || tabs(node).length === 1)
-    const start = full ? layers.find((l) => l.frame === frame)?.box : undefined
-    // 悬浮只改变坐标。按住 Shift 才允许与另一块悬浮面板组合。
-    const floating = !!frame && !frame.parked && !dock.popouts.targets.has(frame.id)
     if (!event.altKey) {
       const hovered = el.ownerDocument
         .elementFromPoint(event.clientX, event.clientY)
@@ -201,13 +213,13 @@ export function useGesture(
           }
         }
       }
-      if (floating && !event.shiftKey) return preview()
-      const outer = !floating ? edge(rootBox, x, y, 20) : undefined
+      if (free && !event.shiftKey) return preview()
+      const outer = !free ? edge(rootBox, x, y, 20) : undefined
       if (outer && inside(rootBox, x, y)) return anchor(rootBox, outer, destination || undefined)
       for (const layer of [...layers].reverse()) {
         if (full && layer.frame === frame) continue
-        if (floating && !layer.frame) continue
-        if (!floating && layer.frame && !event.shiftKey) continue
+        if (free && !layer.frame) continue
+        if (!free && layer.frame && !event.shiftKey) continue
         if (!inside(layer.box, x, y)) continue
         const p = layer.panes.find((p) => inside(p, x, y))
         if (
@@ -225,18 +237,23 @@ export function useGesture(
         else if (Math.abs(vertical) < 17 && Math.abs(horizontal) < 52)
           side = horizontal < 0 ? 'left' : 'right'
         else if (y - p.y < 32 && x - p.x > 35 && p.x + p.w - x > 35) side = 'center'
+        if (dockable && !side) return preview(p)
         return anchor(p, side ?? 'center', p.group.id)
       }
     }
+    if (!surface.value.root && !free && !event.altKey)
+      return anchor(rootBox, 'center', destination || undefined)
     if (floating || event.altKey) return preview()
-    if (!surface.value.root) return anchor(rootBox, 'center', destination || undefined)
     return undefined
-    function preview(): Drop | undefined {
+    function preview(guide?: Rect): Drop | undefined {
       if (!canFloat) return
-      const rect = start ?? dock.rect(id)
-      const { w, h } = dock.viewport(surface.value.id)
-      const box = fit({ x: x - source.offsetX, y: y - source.offsetY, w: rect.w, h: rect.h }, w, h)
-      return { box, label }
+      return {
+        box: motion?.box ?? atPointer(dock.rect(id)),
+        label,
+        guide,
+        moving: motion,
+        dockable,
+      }
     }
   }
   function apply(id: string, target?: Drop) {
@@ -253,7 +270,14 @@ export function useGesture(
       })
     } else {
       const tab = dock.selected(id)[0]
-      dock.place(id, target.anchor ?? { ...target.box, host: surface.value.id || undefined })
+      dock.place(
+        id,
+        target.anchor ?? {
+          ...target.box,
+          host: surface.value.id || undefined,
+          dockable: target.dockable,
+        },
+      )
       if (tab && surface.value.compact) dock.focused.value = tab.id
     }
   }
@@ -265,18 +289,8 @@ export function useGesture(
   function projectDrag(e: MouseEvent, source: NonNullable<typeof transfer.value>) {
     const target = project(e, source)
     drop.value = target
-    const { frame, node, tab } = locate(state.value, source.id)
-    // 移动完整的悬浮窗时，实时移动原组件，松开鼠标后只写入一次布局。
-    const live =
-      target &&
-      !target.anchor &&
-      !target.reorder &&
-      frame &&
-      node === frame.tree &&
-      (!tab || tabs(node).length === 1) &&
-      surface.value.layers.some((l) => l.frame === frame)
-    moving.value = live && frame ? { id: frame.id, box: target.box } : undefined
-    if (live) {
+    moving.value = target?.moving
+    if (!target?.dockable) {
       if (dock.dragging.value.size) dock.dragging.value = new Set()
     } else if (!dock.dragging.value.size) {
       dock.dragging.value = new Set(dock.selected(source.id).map((t) => t.id))
@@ -303,7 +317,6 @@ export function useGesture(
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData(type, source.token)
     transfer.value = source
-    dock.dragging.value = new Set(dock.selected(id).map((t) => t.id))
   }
   function dragOver(event: DragEvent) {
     const source = transfer.value

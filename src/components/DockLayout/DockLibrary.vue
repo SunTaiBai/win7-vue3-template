@@ -45,7 +45,8 @@ onBeforeUnmount(() => {
 // 已用组件从当前布局计算，取消关闭、撤销或跨窗拖动都不需要同步第二份选中状态。
 function row(panel: DockPanel, tab?: DockTab, outsideTab?: DockTab, index = 0) {
   const frame = tab && locate(state.value, tab.id).frame
-  const floating = frame && frame.id !== props.id && (!frame.parked || frame.wasFloating)
+  const floating =
+    frame && frame.id !== props.id && !frame.dockable && (!frame.parked || frame.wasFloating)
   const mode: Mode = tab ? (floating ? 'float' : 'dock') : (pending.value.get(panel.id) ?? 'dock')
   const title = (tab ? dock.title(tab) : panel.title) + (index ? ` ${index + 1}` : '')
   const unavailable = locked.value || (!!props.id && panel.floatable === false)
@@ -100,12 +101,12 @@ const groups = computed(() => {
 function choose(item: Row, mode: Mode) {
   if (item.mode === mode) return
   if (!item.tab) pending.value.set(item.panel.id, mode)
-  else if (mode === 'float') dock.float(item.tab.id)
-  else dock.restore(item.tab.id, true)
+  else dock.setMode(item.tab.id, mode)
 }
 function add(item: Row) {
   dock.openInWindow(item.panel.id, props.id, item.mode)
   pending.value.delete(item.panel.id)
+  if (dock.viewport(props.id).w < 960) hide()
 }
 function reveal(item: Row) {
   if (!item.tab) return add(item)

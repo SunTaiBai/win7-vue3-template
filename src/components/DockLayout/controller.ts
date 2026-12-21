@@ -1,6 +1,7 @@
 import { computed, inject, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
 import { routerKey } from 'vue-router'
 
+import { centeredRect } from './geometry'
 import { usePersistence } from './persistence'
 import { usePopouts } from './popout'
 import { catalog } from './registry'
@@ -233,11 +234,7 @@ export function createDock(props: DockProps) {
   function rect(id: string, host = ''): Rect {
     const t = selected(id)[0]
     const panel = panels.value.get(t?.type ?? id)
-    const w = panel?.width ?? 460,
-      h = panel?.height ?? 320
-    const cascade = (state.value.windows.length % 6) * 18
-    const size = viewport(host)
-    return { x: (size.w - w) / 2 + cascade, y: (size.h - h) / 2 + cascade, w, h }
+    return centeredRect(panel, viewport(host))
   }
   function open(
     type: string,
@@ -249,13 +246,18 @@ export function createDock(props: DockProps) {
     if (!panel) return
     const host = destination?.host ?? ''
     if (host && (!popouts.targets.has(host) || panel.floatable === false)) return
-    const floating =
-      (destination?.mode ?? panel.defaultMode) === 'float' && panel.floatable !== false
+    // 从列表添加时，停靠只决定拖动行为，不预先拆分工作区。
+    const dockable = destination?.mode === 'dock' && panel.draggable !== false
+    const showWindow =
+      panel.floatable !== false &&
+      (dockable || (destination?.mode ?? panel.defaultMode) === 'float')
     const existing = allTabs(state.value).find((t) => t.type === type)
     if (existing && !panel.multiple) {
       if (destination && host !== owner(locate(state.value, existing.id).frame)) {
-        if (floating) float(existing.id, host)
-        else place(existing.id, { side: 'center', target: host || undefined })
+        if (showWindow) {
+          place(existing.id, { ...rect(existing.id, host), host: host || undefined, dockable })
+          activate(existing.id)
+        } else place(existing.id, { side: 'center', target: host || undefined })
       } else activate(existing.id)
       return existing.id
     }
@@ -270,11 +272,12 @@ export function createDock(props: DockProps) {
     const size = viewport(host)
     const ratio = extent ? oriented(side, extent, hor ? size.w : size.h) : undefined
     edit((s) => {
-      if (floating) {
+      if (showWindow) {
         s.windows.push({
           ...rect(type, host),
           id: uid(),
           tree: node,
+          dockable,
           host: host || undefined,
           origin: { side, ratio, target: host || undefined },
         })
@@ -294,7 +297,29 @@ export function createDock(props: DockProps) {
     return id
   }
   function float(id: string, host = owner(locate(state.value, id).frame)) {
-    place(id, { ...rect(id, host), host: host || undefined })
+    place(id, { ...rect(id, host), host: host || undefined, dockable: false })
+  }
+  function setMode(id: string, mode: 'dock' | 'float') {
+    if (!allowed(id, 'float')) return
+    const { frame, node, tab } = locate(state.value, id)
+    const host = owner(frame)
+    if (frame && frame.id !== host && (!frame.parked || frame.wasFloating)) {
+      const dockable = mode === 'dock'
+      if (node === frame.tree && (!tab || tabs(node).length === 1)) {
+        edit((s) => {
+          const current = locate(s, id).frame
+          if (current) {
+            current.dockable = dockable
+            delete current.parked
+            delete current.wasFloating
+          }
+        })
+      } else {
+        // 只切换选中的组件，组合中其他面板仍保持原来的拖动方式。
+        place(id, { ...rect(id, host), host: host || undefined, dockable })
+      }
+    } else if (mode === 'float') float(id, host)
+    else if (frame?.parked) restore(id)
   }
   function place(id: string, where: Anchor | FloatTarget) {
     const toPopup = 'side' in where && where.target && popouts.targets.has(where.target)
@@ -314,10 +339,10 @@ export function createDock(props: DockProps) {
     }
     edit((s) => move(s, id, where, toPopup ? rect(id) : undefined))
   }
-  function restore(id: string, forceDock = false) {
+  function restore(id: string) {
     const f = locate(state.value, id).frame
     if (!f) return
-    if (!forceDock && f.parked === 'bottom-bar' && f.wasFloating) {
+    if (f.parked === 'bottom-bar' && f.wasFloating) {
       edit((s) => {
         const w = locate(s, id).frame
         if (w) {
@@ -451,6 +476,7 @@ export function createDock(props: DockProps) {
     popouts,
     popout,
     openInWindow,
+    setMode,
     owner,
     sizes,
     viewport,

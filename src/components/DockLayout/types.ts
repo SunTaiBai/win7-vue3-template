@@ -66,12 +66,14 @@ export interface Frame extends Rect {
   tree: DockNode
   /** 所属独立窗口的布局 ID，窗口关闭后由主工作台接管。 */
   host?: string
+  /** 仍在浮层中，允许拖动到工作区选择停靠位置。旧布局中的浮窗默认自由移动。 */
+  dockable?: boolean
   top?: boolean
   parked?: Edge | 'bottom-bar'
   wasFloating?: boolean
   origin?: Anchor
 }
-export type FloatTarget = Rect & Pick<Frame, 'host' | 'parked'>
+export type FloatTarget = Rect & Pick<Frame, 'host' | 'parked' | 'dockable'>
 export interface DockState {
   version: 1
   root?: DockNode

@@ -12,7 +12,7 @@ import { cssBox, useSurface } from './surface'
 import { locate, tabs } from './tree'
 
 import type { Surface } from './surface'
-import type { Group, Rect } from './types'
+import type { Frame, Group, Rect } from './types'
 
 const props = defineProps<{ id: string; centerId?: string; containerWidth: number }>()
 const emit = defineEmits<{ register: [id: string, plane?: HTMLElement, surface?: Surface] }>()
@@ -63,9 +63,9 @@ function activeTitle(g: Group) {
   const tab = g.tabs.find((t) => t.id === g.active)
   return tab ? title(tab) : '组件'
 }
-function toggleMode(id: string, floating: boolean) {
-  if (floating) dock.restore(id)
-  else dock.float(id)
+function toggleMode(id: string, frame?: Frame) {
+  if (frame?.parked) dock.restore(id)
+  else dock.setMode(id, frame && !frame.dockable ? 'dock' : 'float')
 }
 function equal(ids: string[]) {
   dock.edit((s) => {
@@ -168,7 +168,6 @@ function escape() {
         <div
           ref="plane"
           class="dk-plane"
-          :class="{ 'dk-through': drop?.behindFloats }"
           :style="{ width: surface.rootBox.w + 'px', height: surface.rootBox.h + 'px' }"
         >
           <div
@@ -209,6 +208,7 @@ function escape() {
               :key="p.group.id"
               class="dk-bar"
               :data-window="layer.frame?.id"
+              :data-dockable="layer.frame?.dockable || undefined"
               :class="{
                 'dk-dragging': dock.dragging.value.has(p.group.active),
                 'dk-narrow': p.w < 280,
@@ -282,11 +282,21 @@ function escape() {
                 </button>
                 <button
                   v-if="!max && !surface.compact"
-                  :title="layer.frame ? '重新停靠' : '切换为悬浮'"
+                  :title="
+                    layer.frame?.parked
+                      ? '重新停靠'
+                      : layer.frame && !layer.frame.dockable
+                        ? '启用拖拽停靠'
+                        : '切换为悬浮'
+                  "
                   :disabled="!allowed(p.group.active, layer.frame ? 'move' : 'float')"
-                  @click="toggleMode(p.group.active, !!layer.frame)"
+                  @click="toggleMode(p.group.active, layer.frame)"
                 >
-                  <AppIcon :name="layer.frame ? 'ion:pin-outline' : 'ion:copy-outline'" />
+                  <AppIcon
+                    :name="
+                      layer.frame && !layer.frame.dockable ? 'ion:pin-outline' : 'ion:copy-outline'
+                    "
+                  />
                 </button>
                 <button
                   v-if="layer.frame && !layer.frame.parked && p === layer.panes[0] && p.w >= 280"
@@ -335,8 +345,9 @@ function escape() {
             </template>
           </template>
 
-          <template v-if="drop && !moving">
+          <template v-if="drop">
             <div
+              v-if="!moving || drop.anchor"
               class="dk-preview"
               :style="cssBox(drop.box)"
             >

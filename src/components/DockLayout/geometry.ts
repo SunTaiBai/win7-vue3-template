@@ -22,6 +22,12 @@ export interface Joint {
 }
 type Catalog = Map<string, DockPanel>
 
+export function centeredRect(panel: DockPanel | undefined, size: { w: number; h: number }): Rect {
+  const w = Math.max(panel?.width ?? 460, panel?.minWidth ?? 150)
+  const h = Math.max(panel?.height ?? 320, panel?.minHeight ?? 100)
+  return { x: Math.max(0, (size.w - w) / 2), y: Math.max(0, (size.h - h) / 2), w, h }
+}
+
 export function minimum(node: DockNode, panels: Catalog): { w: number; h: number } {
   if ('tabs' in node)
     return {

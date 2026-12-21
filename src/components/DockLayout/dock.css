@@ -293,12 +293,8 @@
 .dk-dragging {
   opacity: 0.44;
 }
-.dk-through .dk-window {
+.dk-window.dk-dragging {
   opacity: 0;
-}
-.dk-through .dk-floating,
-.dk-through .dk-bar[data-window] {
-  opacity: 0.22;
 }
 .dk-x {
   cursor: col-resize;
