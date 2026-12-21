@@ -92,3 +92,19 @@ void test('模板字符串提示动态拼接，JSON 识别未知图库以便报�
     'typo:settings',
   )
 })
+
+void test('独立的图库前缀提示核对清单，直接传入无效图标名仍须报错', () => {
+  const result = scanIconSource(
+    'src/demo.vue',
+    `<script setup>const prefix = 'ion:'</script>
+    <template><AppIcon :name="prefix + id" fallback="tabler:" /></template>`,
+  )
+  assert.deepEqual(
+    result.dynamic.map((item) => item.name),
+    ['ion:'],
+  )
+  assert.deepEqual(
+    result.references.map((item) => item.name),
+    ['tabler:'],
+  )
+})

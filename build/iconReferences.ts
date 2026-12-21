@@ -35,7 +35,8 @@ export function scanIconSource(file: string, source: string) {
     const column = offset - before.lastIndexOf('\n')
     const editor = `vscode://file/${path.replace(/^\//, '')}:${line}:${column}`
     const snippet = lines[line - 1]?.trim() ?? ''
-    const target = partial ? dynamic : references
+    // 独立保存的图库前缀常用于稍后的拼接。直接写在图标属性中仍按错误名称报告。
+    const target = partial || (!explicit && name.endsWith(':')) ? dynamic : references
     target.push({ name, file, line, column, snippet, editor })
   }
 
@@ -148,7 +149,7 @@ export function projectIcons(extra: string[]): IconUsage {
     }
   }
   const knownSource = new RegExp(
-    `['"\x60](?:${Object.keys(iconSets).join('|')}):|<app-?icon\\b|\\bicon['"]?\\s*:\\s*['"\x60]`,
+    `['"\x60](?:${Object.keys(iconSets).join('|')}):|<app-?icon\\b|\\b(?:icon|fallback)['"]?\\s*:\\s*['"\x60]`,
     'i',
   )
   visit('src')
