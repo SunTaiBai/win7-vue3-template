@@ -87,7 +87,7 @@ watch(
     ref="host"
     :config="config"
     :menus="menus"
-    :theme="modeTheme(config.mode ?? 'sidebar', project)"
+    :theme="modeTheme(config.mode ?? 'sidebar', project) || (editor ? {} : false)"
     :track-hidden-tabs="trackHiddenTabs || enabled"
   >
     <template

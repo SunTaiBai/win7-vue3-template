@@ -118,21 +118,18 @@ export function useEditor(
     return url
   })
   onScopeDispose(() => files.forEach((_, url) => URL.revokeObjectURL(url)))
+  const host = inject(editorHostKey, undefined)
   const portable = computed(() => {
     const configs = { ...props.draft.configs, [mode.value]: props.config }
-    const result = snapshot(props.project ?? {}, { mode: mode.value, configs })
+    const layout = snapshot(props.project ?? {}, { mode: mode.value, configs })
+    const result = host?.prepare(layout) ?? layout
     return files.size
       ? (JSON.parse(
           JSON.stringify(result, (k, v) => (k === 'image' ? (files.get(v) ?? v) : v)),
         ) as LayoutProject)
       : result
   })
-  const host = inject(editorHostKey, undefined)
-  if (host)
-    watch(
-      () => props.draft,
-      () => host.changed(portable.value),
-    )
+  if (host) watch(portable, host.changed)
   const code = computed(() => layoutFile(portable.value))
   /** 导出全部已配置的模式。 */
   function download(format: 'ts' | 'json') {

@@ -6,7 +6,7 @@ import '@/core/styles/index.css'
 import '@/views/layout-demo/demo.css'
 
 import { createPinia } from 'pinia'
-import { type App, createApp, h, ref } from 'vue'
+import { type App, createApp, h, ref, shallowReactive } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import Root from '@/App.vue'
@@ -97,34 +97,35 @@ function render(project: LayoutProject, design: boolean) {
   app.use(pinia)
   const theme = installTheme(app, pinia)
   if (design) {
-    let current = project
-    const themes: Partial<Record<LayoutMode, PreferenceOverrides>> = {}
+    let current = project.mode ?? 'sidebar'
+    const themes = shallowReactive<Partial<Record<LayoutMode, PreferenceOverrides>>>({})
     /** 主题面板的个人修改作为对应布局默认值交付，不复制解析后的全部颜色。 */
-    function publish() {
-      const modes = { ...current.modes }
+    function prepare(value: LayoutProject) {
+      if (!Object.keys(themes).length) return value
+      const modes = { ...value.modes }
       for (const mode of Object.keys(themes) as LayoutMode[]) {
         const defaults = modeTheme(mode, project)
         Object.assign(modes, {
           [mode]: { ...modes[mode], theme: { ...(defaults || {}), ...themes[mode] } },
         })
       }
-      send('change', { ...current, modes })
+      return { ...value, modes }
     }
     app.provide(editorHostKey, {
       focus,
+      prepare,
       inspect: (key) => send('inspect', key),
       changed: (value) => {
-        current = value
-        publish()
+        current = value.mode ?? 'sidebar'
+        send('change', value)
       },
     })
     theme.$onAction(({ name, after }) => {
       if (name === 'enterScope') return
       after(() => {
-        const mode = current.mode ?? 'sidebar'
+        const mode = current
         if (name === 'resetTheme') delete themes[mode]
         else themes[mode] = theme.overrides
-        publish()
       })
     })
   }

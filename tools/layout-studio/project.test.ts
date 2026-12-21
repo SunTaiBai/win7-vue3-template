@@ -107,3 +107,17 @@ void test('一份 JSON 可以跨模式恢复，不写入授权或非开放的布
   assert.equal('preferences' in restored, false)
   assert.throws(() => readBackup(JSON.stringify(output), ['industrial'], restored))
 })
+void test('通栏的标题位置相对通栏默认值精简，保留显式选择的侧栏顶部', () => {
+  const project = defineLayout({
+    mode: 'mixed',
+    modes: { mixed: { header: { placement: 'full' }, brand: { position: 'sidebar' } } },
+  })
+  const result = snapshot(project)
+  assert.equal(result.modes?.mixed?.brand?.position, 'sidebar')
+  assert.equal(resolveLayout(modeConfig(result)).brand?.position, 'sidebar')
+  assert.equal(
+    snapshot({ mode: 'mixed', modes: { mixed: { header: { placement: 'full' } } } }).modes?.mixed
+      ?.brand,
+    undefined,
+  )
+})

@@ -58,6 +58,10 @@ export function snapshot(
     const baseline = resolveLayout(modeConfig({ common: project.common }, key))
     const edited = draft?.configs[key]
     const config = edited ?? resolveLayout(modeConfig(project, key))
+    // 通栏时标题默认移到顶栏，此时“保留在侧栏”即使等于非通栏默认值也必须导出。
+    if ((key === 'mixed' || key === 'sidebar') && config.header?.placement === 'full') {
+      baseline.brand = { ...baseline.brand, position: 'start' }
+    }
     const theme = full ? modeTheme(key, project) : original?.theme
     const local = full
       ? branch(config, key)
