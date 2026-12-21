@@ -323,6 +323,14 @@ void test('兼容原区域和菜单图层，新路径优先，工业预设不迁
   assert.equal(standard.appearance?.header?.background, 'primary')
   assert.equal(standard.header?.background, undefined)
   assert.deepEqual(standard.appearance?.menu?.active?.background, [{ image: 'active.png' }])
+  const background = { gradient: { colors: ['surface', 'primary/10'] } }
+  const edited = resolveLayout({
+    ...original,
+    menu: { item: { active: { background: { image: 'old.png' } } } },
+    appearance: { header: { background }, menu: { active: { background } } },
+  })
+  assert.deepEqual(edited.appearance?.header?.background, background)
+  assert.deepEqual(edited.appearance?.menu?.active?.background, background)
   assert.equal(original.header.background.image, 'original.png')
   assert.equal(resolveLayout({ mode: 'industrial' }).appearance, undefined)
 })

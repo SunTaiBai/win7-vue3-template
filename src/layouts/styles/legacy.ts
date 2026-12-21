@@ -22,13 +22,15 @@ export function normalizeAppearance(config: LayoutConfig) {
     footer: config.footer,
   }
   const migrated: LayoutStyle = {}
-  for (const [name, region] of Object.entries(areas)) {
+  for (const name of Object.keys(areas) as (keyof typeof areas)[]) {
+    const region = areas[name]
     if (!region?.background) continue
-    Object.assign(migrated, { [name]: { background: region.background } })
+    // 同一区域只保留一套完整填充，避免旧图片遮挡新渐变。
+    if (config.appearance?.[name]?.background === undefined)
+      Object.assign(migrated, { [name]: { background: region.background } })
     delete region.background
   }
-  const item = config.menu?.item
-  if (!item) return
+  const item = config.menu?.item ?? {}
   const legacy: NonNullable<LayoutStyle['menu']> = {}
   for (const key of fonts) {
     if (item[key] !== undefined) {
@@ -41,7 +43,8 @@ export function normalizeAppearance(config: LayoutConfig) {
     if (!source) continue
     for (const key of ['color', 'iconColor', 'opacity', 'background'] as const) {
       if (source[key] === undefined) continue
-      legacy[state] = { ...legacy[state], [key]: source[key] }
+      if (key !== 'background' || config.appearance?.menu?.[state]?.background === undefined)
+        legacy[state] = { ...legacy[state], [key]: source[key] }
       delete source[key]
     }
   }
