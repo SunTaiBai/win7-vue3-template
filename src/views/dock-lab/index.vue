@@ -72,13 +72,12 @@ const panels = (
     },
   ] satisfies DockPanel[]
 ).map((p) => ({ ...p, group: '设备监控' }))
-const pane = (...ids: string[]) => group(...ids.map((id) => ({ id, type: id })))
 const initial = workspace(
   split(
-    pane('tree'),
+    group('tree'),
     split(
-      split(pane('trend', 'history'), pane('info'), 'x', 0.635),
-      split(pane('alarm', 'log'), pane('live'), 'x', 0.635),
+      split(group('trend', 'history'), group('info'), 'x', 0.635),
+      split(group('alarm', 'log'), group('live'), 'x', 0.635),
       'y',
       0.595,
     ),

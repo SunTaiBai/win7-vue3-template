@@ -24,7 +24,16 @@ import {
 } from '@/components/DockLayout/tree'
 import { parseLayout } from '@/components/DockLayout/validate'
 
-const leaf = (id: string) => group({ id, type: id })
+void test('标签组可混用注册 ID 和实例配置，保存再加载后保留顺序、参数和激活项', () => {
+  const details = { id: 'second', type: 'b', params: { device: 2 }, channel: 'B' }
+  const root = group('a', details, 'c')
+  assert.equal(root.active, 'a')
+  assert.deepEqual(root.tabs, [{ id: 'a', type: 'a' }, details, { id: 'c', type: 'c' }])
+  const saved = JSON.stringify(workspace(root))
+  assert.deepEqual(parseLayout(saved, panels).root, root)
+})
+
+const leaf = (id: string) => group(id)
 const four = () => split(split(leaf('a'), leaf('b'), 'x'), split(leaf('c'), leaf('d'), 'x'), 'y')
 const box = { x: 0, y: 0, w: 806, h: 506 }
 const panels = new Map(['a', 'b', 'c', 'd'].map((id) => [id, { id, title: id, component: {} }]))

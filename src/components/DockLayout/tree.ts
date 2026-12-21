@@ -13,7 +13,11 @@ import type {
 let seq = 0
 export const uid = () => `dock-${Date.now().toString(36)}-${++seq}`
 export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
-export const group = (...tabs: DockTab[]): Group => ({ id: uid(), tabs, active: tabs[0]?.id ?? '' })
+/** 单实例可直接使用注册 ID。多实例或需要参数的标签仍可传入完整配置。 */
+export function group(...items: (string | DockTab)[]): Group {
+  const tabs = items.map((item) => (typeof item === 'string' ? { id: item, type: item } : item))
+  return { id: uid(), tabs, active: tabs[0]?.id ?? '' }
+}
 export function split(a: DockNode, b: DockNode, axis: 'x' | 'y', ratio = 0.5): DockNode {
   return { id: uid(), axis, ratio, a, b }
 }
