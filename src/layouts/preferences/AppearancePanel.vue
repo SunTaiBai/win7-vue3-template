@@ -9,9 +9,10 @@ import HelpTip from '@/components/HelpTip.vue'
 import ThemeColorInput from '@/components/theme/ThemeColorInput.vue'
 import { themeTokensKey } from '@/core/theme/scope'
 
-import { hasImage, isPaint, paintLayers } from '../styles/paint'
+import { isPaint, paintLayers } from '../styles/paint'
 import { resolveStyle } from '../styles/resolve'
 import { appearanceGroups, menuAreas, names } from './appearance'
+import { visibleStyle } from './controls'
 import EdgeInput from './EdgeInput.vue'
 import { readValue, updateValue } from './editor'
 import SettingField from './SettingField.vue'
@@ -65,26 +66,9 @@ const groups = computed(() =>
       return {
         ...group,
         selected,
-        controls: [...group.fields, ...(selected?.fields ?? [])].filter((f) => {
-          if (
-            group.menuArea &&
-            f.key.endsWith('.radius') &&
-            hasImage(style.value?.[group.menuArea].normal.background)
-          )
-            return false
-          if (group.menuArea && f.key.endsWith('.borderColor'))
-            return readValue(style.value ?? {}, f.key.slice(11, -'Color'.length)) === true
-          if (f.key === 'appearance.sidebar.collapsedBackground')
-            return style.value?.sidebar.collapsedMode === 'custom'
-          if (f.key === 'appearance.tabs.radius') return style.value?.tabs.style !== 'line'
-          if (
-            f.key.startsWith('appearance.sidebar.border') &&
-            f.key !== 'appearance.sidebar.border'
-          )
-            return style.value?.sidebar.border
-          if (f.key === 'appearance.sidebar.shadowSize') return style.value?.sidebar.shadow
-          return true
-        }),
+        controls: [...group.fields, ...(selected?.fields ?? [])].filter((f) =>
+          visibleStyle(f, style.value, group.menuArea),
+        ),
       }
     }),
 )
@@ -134,7 +118,10 @@ function description(field: Field) {
           help="只切换视觉风格，保留已单独修改的字段。点字段旁的还原按钮可重新跟随风格。"
         />
       </h3>
-      <div class="presets">
+      <div
+        class="presets"
+        data-field="appearance.preset"
+      >
         <button
           v-for="(name, key) in names"
           :key="key"

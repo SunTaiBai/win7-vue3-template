@@ -11,12 +11,10 @@ import { NButton, NDrawer, NDropdown, NModal, NPopconfirm, NTooltip } from 'naiv
 import HelpTip from '@/components/HelpTip.vue'
 import { themeTokensKey } from '@/core/theme/scope'
 
-import { hasMenuImage, menuGroups } from '../navigation'
-import { hasImage } from '../styles/paint'
 import { resolveStyle } from '../styles/resolve'
 import { appearanceGroups } from './appearance'
-import { visibleRegions } from './background'
 import { editorHostKey } from './bridge'
+import { controls } from './controls'
 import { oppositeGroup, positionGroup, readValue, updateValue } from './editor'
 import {
   brand,
@@ -136,7 +134,16 @@ const showAppearance = computed(
       ).length > 0),
 )
 /** 按实际显示状态筛选可编辑背景。 */
-const available = computed(() => visibleRegions(props.config, props.menus, props.maximized))
+const fields = computed(() =>
+  controls(
+    props.config,
+    props.menus,
+    resolveStyle(props.config, tokens?.value),
+    can,
+    props.maximized,
+  ),
+)
+const available = computed(() => fields.value.available)
 watch(
   available,
   (names) => {
@@ -145,63 +152,9 @@ watch(
   },
   { immediate: true },
 )
-/** 与实际导航共用标题位置和菜单分组算法。 */
-const parts = computed(() =>
-  menuGroups(props.menus, props.config.navigation ?? {}, props.config.brand),
-)
-/** 图片已提供轮廓时隐藏形状控件。 */
-const imageShape = computed(() => {
-  if (industrial.value) return hasMenuImage(props.config.menu?.item)
-  const style = resolveStyle(props.config, tokens?.value)
-  const areas =
-    mode.value === 'mixed'
-      ? [style?.topMenu, style?.sideMenu]
-      : [mode.value === 'sidebar' ? style?.sideMenu : style?.topMenu]
-  return areas.every((area) => hasImage(area?.normal.background))
-})
-/** 从当前布局快照读取字段值。 */
+const imageShape = computed(() => fields.value.imageShape)
 const get = (key: string) => readValue(props.config, key)
-/** 同时根据权限、模式和依赖开关判断字段是否可见。 */
-function visible(field: Field) {
-  const key = field.key
-  if (!can(key)) return false
-  if (mode.value === 'screen') return key.startsWith('content.')
-  if (key === 'header.placement')
-    return (
-      ['sidebar', 'mixed'].includes(mode.value) &&
-      props.config.header?.enabled !== false &&
-      props.config.sidebar?.enabled !== false
-    )
-  if (key === 'sidebar.detached' && props.config.sidebar?.enabled === false) return false
-  if (
-    key === 'brand.position' &&
-    props.config.header?.placement === 'full' &&
-    ['mixed', 'sidebar'].includes(mode.value)
-  )
-    return props.config.header.enabled !== false && props.config.sidebar?.enabled !== false
-  if (key.startsWith('sidebar.')) return ['sidebar', 'mixed'].includes(mode.value)
-  if (key === 'breadcrumb.enabled') return mode.value === 'sidebar'
-  if (key === 'content.maxCache') return !!props.config.content?.keepAlive
-  if (key.startsWith('menu.') && industrial.value && !available.value.includes('菜单项'))
-    return false
-  if (imageShape.value && ['menu.item.shape', 'menu.item.clipPath'].includes(key)) return false
-  if (key === 'navigation.gap') return industrial.value && props.config.header?.enabled !== false
-  if (key === 'menu.item.color' && industrial.value && can('background')) return false
-  if (key === 'menu.item.clipPath') return get('menu.item.shape') === 'custom'
-  if (key.startsWith('navigation.') && props.config.header?.enabled === false) return false
-  if (key.startsWith('navigation.left.') || key.startsWith('navigation.right.')) {
-    const name = key.startsWith('navigation.left.') ? 'left' : 'right'
-    return (
-      (industrial.value || mode.value === 'horizontal') &&
-      !props.config.navigation?.items &&
-      parts.value[name].length > 0
-    )
-  }
-  if (key === 'menu.item.width') return ['horizontal', 'mixed', 'industrial'].includes(mode.value)
-  if (key === 'brand.position' || key.startsWith('navigation.'))
-    return industrial.value || mode.value === 'horizontal'
-  return true
-}
+const visible = (field: Field) => fields.value.visible(field)
 /** 是否允许展示模式选择区。 */
 const showModes = computed(() => can('mode') && props.policy.list.length > 0)
 /** 是否显示背景配置入口。 */
@@ -252,7 +205,9 @@ function fieldDisplay(field: Field) {
   if (field.key === 'brand.position' && typeof value === 'number') return 'index'
   if (field.key === 'navigation.split' && typeof value !== 'number') return undefined
   if (field.key.endsWith('.align') && field.key.startsWith('navigation.'))
-    return value ?? props.config.navigation?.align ?? (parts.value.divided ? 'inner' : 'outer')
+    return (
+      value ?? props.config.navigation?.align ?? (fields.value.parts.divided ? 'inner' : 'outer')
+    )
   return value
 }
 /** 按页签组织字段并移除无可见项的分组。 */

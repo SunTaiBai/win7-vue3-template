@@ -15,6 +15,7 @@ import { themePersistenceKey } from '@/core/theme/scope'
 import BasicLayout from '@/layouts/BasicLayout.vue'
 import { editorHostKey } from '@/layouts/preferences/bridge'
 import { type LayoutProject, modeTheme } from '@/layouts/project'
+import { routeMenus } from '@/layouts/routes'
 import DevicePage from '@/views/layout-demo/DevicePage.vue'
 import GuidePage from '@/views/layout-demo/GuidePage.vue'
 import OverviewPage from '@/views/layout-demo/OverviewPage.vue'
@@ -131,7 +132,9 @@ function render(project: LayoutProject, design: boolean) {
   }
   app.use(router)
   app.mount('#app')
-  void router.isReady().then(() => send('mounted'))
+  void router
+    .isReady()
+    .then(() => send('mounted', routeMenus(router.options.routes[0]?.children ?? [], '/layout')))
 }
 
 /** 只接受同源父文档发送的当前版本消息。 */

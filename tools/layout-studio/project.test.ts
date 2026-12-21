@@ -7,9 +7,12 @@ import { test } from 'node:test'
 
 import { resolveLayout } from '@/layouts/modes'
 import { displayConfig } from '@/layouts/preferences/access'
+import { controls, visibleStyle } from '@/layouts/preferences/controls'
 import { readBackup } from '@/layouts/preferences/editor'
+import { menu, visibility } from '@/layouts/preferences/fields'
 import { layoutFile, snapshot } from '@/layouts/preferences/transfer'
 import { defineLayout, modeConfig, modeTheme } from '@/layouts/project'
+import { resolveStyle } from '@/layouts/styles/resolve'
 
 const project = defineLayout({
   mode: 'mixed',
@@ -120,4 +123,30 @@ void test('通栏的标题位置相对通栏默认值精简，保留显式选择
       ?.brand,
     undefined,
   )
+})
+void test('抽屉和字段文档共用模式、授权及图片轮廓条件', () => {
+  const menus = [{ key: 'a', title: '运维' }]
+  function keys(mode: 'industrial' | 'mixed' | 'horizontal' | 'screen') {
+    const config = resolveLayout({ mode })
+    const { visible } = controls(
+      config,
+      menus,
+      resolveStyle(config),
+      (key) => key !== 'tabbar.enabled',
+    )
+    return [...visibility, ...menu].filter(visible).map((f) => f.key)
+  }
+  assert.ok(keys('mixed').includes('sidebar.detached'))
+  assert.ok(!keys('mixed').includes('tabbar.enabled'))
+  assert.ok(!keys('industrial').includes('menu.item.shape'))
+  assert.ok(!keys('horizontal').includes('sidebar.enabled'))
+  assert.deepEqual(keys('screen'), ['content.keepAlive'])
+  const field = {
+    key: 'appearance.sidebar.shadowSize',
+    kind: 'select',
+    label: '投影',
+    help: '',
+  } as const
+  assert.equal(visibleStyle(field, resolveStyle({})), false)
+  assert.equal(visibleStyle(field, resolveStyle({ sidebar: { detached: true } })), true)
 })
