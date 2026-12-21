@@ -1,9 +1,10 @@
 /**
- * @file 将各实验室的预览随文档发布。开发时按入口独立编译、缓存。
+ * @file 开发时复用文档的 Vite 服务，发布时为各实验室生成独立的静态站点。
  * @author SGJ
  */
 import vue from '@vitejs/plugin-vue'
-import { extname, resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { env } from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 import { build, normalizePath } from 'vite'
@@ -16,78 +17,83 @@ const roots = {
   'layout-preview': fileURLToPath(new URL('../../tools/layout-studio/preview', import.meta.url)),
   'theme-preview': fileURLToPath(new URL('./theme-preview', import.meta.url)),
 }
-
-export async function buildPreview(outDir) {
-  for (const name of Object.keys(roots)) await buildEntry(name, outDir)
-}
+const define = { __APP_VERSION__: JSON.stringify(env.npm_package_version ?? 'dev') }
 
 /** 使用相对资源地址，兼容部署在任意文档子目录。 */
-function buildEntry(name, outDir) {
-  return build({
-    root: roots[name],
-    define: { __APP_VERSION__: JSON.stringify(env.npm_package_version ?? 'dev') },
-    envDir: alias['~'],
-    configFile: false,
-    publicDir: false,
-    base: './',
-    logLevel: 'error',
-    resolve: { alias },
-    plugins: [vue(), iconLibrary('')],
-    build: {
-      write: !!outDir,
-      outDir: outDir && resolve(outDir, name),
-      emptyOutDir: true,
-      target: 'chrome92',
-      minify: !!outDir,
+export async function buildPreview(outDir) {
+  for (const [name, root] of Object.entries(roots)) {
+    await build({
+      root,
+      define,
+      envDir: alias['~'],
+      configFile: false,
+      publicDir: false,
+      base: './',
+      logLevel: 'error',
+      resolve: { alias },
+      plugins: [vue(), iconLibrary('')],
+      build: {
+        outDir: resolve(outDir, name),
+        emptyOutDir: true,
+        target: 'chrome92',
+      },
+    })
+  }
+}
+
+/** iframe 保留独立的页面上下文，模块转换、依赖预构建和热更新交给同一个 Vite 实例。 */
+export const previewDev = [
+  { ...iconLibrary(''), apply: 'serve' },
+  {
+    name: 'docs-previews',
+    apply: 'serve',
+    config() {
+      const entries = Object.fromEntries(
+        Object.entries(roots).map(([name, root]) => [
+          `/${name}/main.ts`,
+          normalizePath(resolve(root, 'main.ts')),
+        ]),
+      )
+      return {
+        define,
+        envDir: alias['~'],
+        resolve: { alias: { ...alias, ...entries } },
+        optimizeDeps: {
+          include: [
+            'naive-ui',
+            'pinia',
+            'vue-router',
+            '@ctrl/tinycolor',
+            '@vueuse/core',
+            'clsx',
+            'tailwind-merge',
+            'katex',
+          ],
+        },
+      }
     },
-  })
-}
-const types = {
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.html': 'text/html',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.json': 'application/json',
-  '.woff2': 'font/woff2',
-  '.woff': 'font/woff',
-  '.ttf': 'font/ttf',
-}
-/** 开发服务只提供内存构建中的文件，布局或主题源码变化后重新生成。 */
-export const previewDev = {
-  name: 'docs-previews',
-  apply: 'serve',
-  // VitePress 的数据加载器可能保留已失效的模块 ID，仅把仍在模块图中的更新交给 Vite。
-  handleHotUpdate: {
-    order: 'post',
-    handler({ modules }) {
-      if (modules.some((mod) => !mod)) return modules.filter(Boolean)
+    // VitePress 的数据加载器可能保留已失效的模块 ID，仅把仍在模块图中的更新交给 Vite。
+    handleHotUpdate: {
+      order: 'post',
+      handler({ modules }) {
+        if (modules.some((mod) => !mod)) return modules.filter(Boolean)
+      },
+    },
+    configureServer(server) {
+      for (const [name, root] of Object.entries(roots)) {
+        server.middlewares.use(`/${name}/`, async (req, res, next) => {
+          const path = req.url.split('?')[0]
+          if (path !== '/' && path !== '/index.html') return next()
+          try {
+            const html = await readFile(resolve(root, 'index.html'), 'utf8')
+            const page = await server.transformIndexHtml(`/${name}/index.html`, html)
+            res.setHeader('Content-Type', 'text/html; charset=utf-8')
+            res.end(page)
+          } catch (error) {
+            next(error)
+          }
+        })
+      }
     },
   },
-  configureServer(server) {
-    for (const [name, root] of Object.entries(roots)) {
-      let pending
-      const directories = [root, alias['@']].map(normalizePath)
-      server.watcher.add(directories)
-      server.watcher.on('change', (file) => {
-        const path = normalizePath(file)
-        if (directories.some((dir) => path.startsWith(`${dir}/`))) pending = undefined
-      })
-      server.middlewares.use(`/${name}/`, async (req, res, next) => {
-        try {
-          pending ??= buildEntry(name).then(
-            (result) => new Map(result.output.map((f) => [f.fileName, f])),
-          )
-          const path = req.url.slice(1).split('?')[0] || 'index.html'
-          const file = (await pending).get(path)
-          if (!file) return next()
-          res.setHeader('Content-Type', types[extname(path)] ?? 'application/octet-stream')
-          res.end(file.type === 'asset' ? file.source : file.code)
-        } catch (error) {
-          pending = undefined
-          next(error)
-        }
-      })
-    }
-  },
-}
+]
