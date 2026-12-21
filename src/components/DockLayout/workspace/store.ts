@@ -1,0 +1,171 @@
+import { computed, ref, shallowRef, watch } from 'vue'
+
+import {
+  allNodes,
+  allTabs,
+  copy,
+  group,
+  insert,
+  locate,
+  move,
+  tabs,
+  workspace,
+} from '../layout/tree'
+import { parseLayout } from '../layout/validate'
+import { createPanelAccess } from '../panels/access'
+import { usePersistence } from './persistence'
+
+import type { DockPanel, DockProps, DockState } from '../types'
+import type { ComputedRef } from 'vue'
+
+export type Workspace = ReturnType<typeof useWorkspace>['store']
+
+/** 统一提交布局改动，维护撤销栈，并在用户或工作台切换时重置会话。 */
+export function useWorkspace(
+  props: DockProps,
+  panels: ComputedRef<Map<string, DockPanel>>,
+  notify: (text: string) => void,
+  recallAll: () => void,
+) {
+  const parse = (s: string) => parseLayout(s, panels.value, props.centerId)
+  const state = shallowRef<DockState>(workspace())
+  const focused = ref(props.centerId ?? '')
+  const max = ref('')
+  const peek = ref('')
+  const versions = ref(new Map<string, number>())
+  const channels = ref(new Map<string, unknown>())
+  const past = shallowRef<DockState[]>([]),
+    future = shallowRef<DockState[]>([])
+  function initial() {
+    const base = copy(props.initialLayout ?? workspace())
+    if (props.fixedCenter !== undefined) base.fixed = props.fixedCenter
+    if (base.fixed && props.centerId && !tabs(base.root).some((t) => t.id === props.centerId)) {
+      if (locate(base, props.centerId).frame) move(base, props.centerId, { side: 'center' })
+      else if (panels.value.has(props.centerId))
+        insert(base, group({ id: props.centerId, type: props.centerId }), { side: 'center' })
+      else base.fixed = false
+    }
+    if (!props.centerId) base.fixed = false
+    return base
+  }
+  function reset(value?: DockState) {
+    recallAll()
+    state.value = value ?? initial()
+    focused.value = props.centerId ?? ''
+    past.value = []
+    future.value = []
+    max.value = peek.value = ''
+    channels.value.clear()
+    versions.value.clear()
+  }
+  const persistence = usePersistence(props, state, parse, reset, notify)
+  const { ready, saveLayout } = persistence
+  function persist() {
+    if (props.autoSave && ready.value) void saveLayout()
+  }
+  function commit(next: DockState, before = state.value, record = true) {
+    if (record) {
+      past.value = [...past.value.slice(-39), before]
+      future.value = []
+      max.value = peek.value = ''
+    }
+    state.value = next
+    persist()
+  }
+  function edit(fn: (s: DockState) => void, record = true) {
+    if (!ready.value || (record && state.value.locked)) return
+    const next = copy(state.value)
+    fn(next)
+    if (JSON.stringify(next) !== JSON.stringify(state.value)) commit(next, state.value, record)
+  }
+  const locked = computed(() => state.value.locked || !ready.value)
+  const { mayClose, closeTabs, ...access } = createPanelAccess(props, panels, state, ready, edit)
+  async function replaceLayout(next: DockState, direction?: 'undo' | 'redo') {
+    const before = state.value
+    if (locked.value) return
+    const ids = new Map(allTabs(next).map((t) => [t.id, t.type]))
+    const removed = allTabs(before).filter((t) => ids.get(t.id) !== t.type)
+    if (!(await mayClose(removed)) || before !== state.value) return
+    if (!direction) {
+      commit(next)
+      return
+    }
+    const [from, to] = direction === 'undo' ? [past, future] : [future, past]
+    from.value = from.value.slice(0, -1)
+    to.value = [...to.value, before]
+    max.value = peek.value = ''
+    commit(next, before, false)
+  }
+  async function loadLayout(raw: string) {
+    try {
+      await replaceLayout(parse(raw))
+    } catch {
+      notify('方案无效，请检查组件注册和布局格式')
+    }
+  }
+  function undo() {
+    const last = past.value.at(-1)
+    return last && replaceLayout(last, 'undo')
+  }
+  function redo() {
+    const last = future.value.at(-1)
+    return last && replaceLayout(last, 'redo')
+  }
+  function setFixed(fixed: boolean) {
+    const center = props.centerId
+    if (!center) return
+    if (fixed && !locate(state.value, center).node) {
+      const t =
+        allTabs(initial()).find((t) => t.id === center) ??
+        (panels.value.has(center) ? { id: center, type: center } : undefined)
+      if (!t) return
+      edit((s) => {
+        insert(s, group(t), { side: 'center' })
+        s.fixed = true
+      })
+      return
+    }
+    edit((s) => {
+      if (fixed && locate(s, center).frame) move(s, center, { side: 'center' })
+      s.fixed = fixed
+    })
+  }
+  watch(
+    () => props.fixedCenter,
+    (value) => {
+      if (value !== undefined) setFixed(value)
+    },
+  )
+  function equalize(id?: string) {
+    edit((s) => {
+      for (const n of allNodes(s))
+        if ('axis' in n && (!id || n.id === id) && access.allowed(n.id, 'resize')) n.ratio = 0.5
+    })
+  }
+
+  const store = {
+    state,
+    panels,
+    locked,
+    focused,
+    max,
+    peek,
+    versions,
+    channels,
+    past,
+    future,
+    ...access,
+    ...persistence,
+    edit,
+    commit,
+    undo,
+    redo,
+    equalize,
+    setFixed,
+    toggleLock: () => edit((s) => (s.locked = !s.locked), false),
+    getLayout: () => copy(state.value),
+    loadLayout,
+    resetLayout: () => replaceLayout(initial()),
+  }
+  return { store, closeTabs }
+}

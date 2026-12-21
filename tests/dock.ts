@@ -1,4 +1,4 @@
-import { effectScope, reactive, shallowRef } from 'vue'
+import { computed, effectScope, reactive, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import assert from 'node:assert/strict'
@@ -23,6 +23,7 @@ import {
 import { parseLayout } from '@/components/DockLayout/layout/validate'
 import { catalog } from '@/components/DockLayout/panels/registry'
 import { usePersistence } from '@/components/DockLayout/workspace/persistence'
+import { useWorkspace } from '@/components/DockLayout/workspace/store'
 
 void test('标签组可混用注册 ID 和实例配置，保存再加载后保留顺序、参数和激活项', () => {
   const details = { id: 'second', type: 'b', params: { device: 2 }, channel: 'B' }
@@ -37,6 +38,57 @@ const leaf = (id: string) => group(id)
 const four = () => split(split(leaf('a'), leaf('b'), 'x'), split(leaf('c'), leaf('d'), 'x'), 'y')
 const box = { x: 0, y: 0, w: 806, h: 506 }
 const panels = new Map(['a', 'b', 'c', 'd'].map((id) => [id, { id, title: id, component: {} }]))
+
+void test('固定中心与关闭检查保护整个标签组，只有成功的操作进入撤销历史', async () => {
+  const scope = effectScope()
+  let canClose = false
+  const initialLayout = workspace(group('a', 'b'))
+  const session = scope.run(() =>
+    useWorkspace(
+      {
+        initialLayout,
+        centerId: 'a',
+        fixedCenter: true,
+        storageKey: 'test',
+        storage: { load: () => null, save: () => {} },
+        beforeClose: (tab) => tab.id !== 'b' || canClose,
+      },
+      computed(() => panels),
+      (message) => assert.fail(message),
+      () => {},
+    ),
+  )
+  assert.ok(session)
+  const { store } = session
+  try {
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    const root = store.state.value.root
+    assert.ok(root)
+    assert.equal(store.allowed(root.id, 'move'), false)
+    await store.close(root.id)
+    assert.equal(store.past.value.length, 0)
+    store.setFixed(false)
+    assert.equal(store.allowed(root.id, 'move'), true)
+    await store.close(root.id)
+    assert.deepEqual(store.getLayout(), initialLayout)
+    assert.equal(store.past.value.length, 1)
+    canClose = true
+    await store.close(root.id)
+    assert.equal(store.state.value.root, undefined)
+    await store.undo()
+    assert.deepEqual(store.getLayout(), initialLayout)
+    canClose = false
+    await store.redo()
+    assert.deepEqual(store.getLayout(), initialLayout)
+    assert.equal(store.future.value.length, 1)
+    canClose = true
+    await store.redo()
+    assert.equal(store.state.value.root, undefined)
+  } finally {
+    scope.stop()
+  }
+})
+
 void test('异步存储按用户和页面隔离，并忽略上一用户延迟返回的布局', async () => {
   const scope = effectScope()
   const store = new Map<string, string>()

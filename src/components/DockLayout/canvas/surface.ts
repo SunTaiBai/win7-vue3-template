@@ -4,7 +4,8 @@ import { arrange, fit, minimum } from '../layout/geometry'
 import { groups, locate, tabs, windowFrames, windowRoot } from '../layout/tree'
 
 import type { DockNode, Frame, Rect } from '../types'
-import type { DockController } from '../workspace/controller'
+import type { Placement } from '../windows/placement'
+import type { Workspace } from '../workspace/store'
 import type { Ref } from 'vue'
 
 export const cssBox = (r: Rect, zIndex?: number, origin?: Rect) => ({
@@ -14,8 +15,11 @@ export const cssBox = (r: Rect, zIndex?: number, origin?: Rect) => ({
   height: `${r.h}px`,
   zIndex,
 })
+type SurfaceContext = Pick<Workspace, 'state' | 'panels' | 'max' | 'peek' | 'focused' | 'title'> &
+  Pick<Placement, 'popouts' | 'owner'>
+
 export function useSurface(
-  dock: DockController,
+  dock: SurfaceContext,
   containerWidth: Ref<number>,
   id: string,
   size: Ref<{ w: number; h: number }>,
