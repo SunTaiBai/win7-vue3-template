@@ -29,6 +29,7 @@ const example = `{
       </p>
       <NCode
         :code="example"
+        internal-no-highlight
         word-wrap
       />
     </NCard>
