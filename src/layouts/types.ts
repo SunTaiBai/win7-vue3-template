@@ -3,6 +3,7 @@
  * @author SGJ
  */
 import type { LayoutStyle } from './styles/model'
+import type { IconValue } from '@/components/icons'
 
 /** 数值按像素处理，字符串保留 CSS 长度单位。 */
 export type Length = number | string
@@ -98,7 +99,7 @@ export interface LayoutMenuItem {
   /** 菜单显示名称。 */
   title: string
   /** 图标组件可识别的名称。 */
-  icon?: string
+  icon?: IconValue
   /** 禁用后不可选择。 */
   disabled?: boolean
   /** 下一级菜单，缺省时为叶子。 */

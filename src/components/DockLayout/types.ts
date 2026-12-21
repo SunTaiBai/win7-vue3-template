@@ -1,3 +1,4 @@
+import type { IconValue } from '../icons'
 import type { Component } from 'vue'
 
 export type Edge = 'left' | 'right' | 'top' | 'bottom'
@@ -25,7 +26,7 @@ export interface DockOptions {
 export interface DockPanel extends DockOptions {
   id: string
   title: string
-  icon?: string
+  icon?: IconValue
   component: Component | (() => Promise<Component | { default: Component }>)
   beforeClose?: (tab: DockTab) => boolean | Promise<boolean>
 }

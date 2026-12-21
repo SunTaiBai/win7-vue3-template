@@ -52,7 +52,9 @@ const home: IconName = 'ion:home-outline'
 const settings: IconName<'tabler'> = 'tabler:settings'
 ```
 
-启动开发服务和运行 `npm run typecheck` 时会同步本地类型，也可运行 `npm run icons:types` 手动生成 `types/icon-names.generated.d.ts`。声明只用于开发，不会把整个图库带入业务代码。后台传入的普通 `string` 仍可使用，发布时需明确列出可能的值。
+路由 `meta.icon`、菜单 `LayoutMenuItem.icon` 和停靠面板 `DockPanel.icon` 使用 `IconValue`，提供名称补全并兼容后台字符串。需要严格检查手写配置时可使用 `'tabler:settings' satisfies IconName`。后台动态返回的名称需在发布时明确列出。
+
+启动开发服务和运行 `npm run typecheck` 时会同步本地类型，也可运行 `npm run icons:types` 手动生成 `types/icon-names.generated.d.ts`。声明只用于开发，不会把整个图库带入业务代码。
 
 ## 图标属性
 
