@@ -15,4 +15,5 @@ for (const [name, source] of files) {
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, source)
 }
-process.stdout.write(`已导出 ${files.size - 2} 个图标至 dist/icon-library\n`)
+const count = [...files.keys()].filter((file) => file.endsWith('.svg')).length
+process.stdout.write(`已导出 ${count} 个图标至 dist/icon-library\n`)

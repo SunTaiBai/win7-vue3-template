@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import AppIcon from '@/components/icons/AppIcon.vue'
+import { iconSetOf } from '@/components/icons/names'
 defineProps<{
   /** 菜单配置中的图标名称。 */
   name: string
@@ -11,7 +12,7 @@ defineProps<{
 </script>
 <template>
   <AppIcon
-    v-if="name.startsWith('ion:') || name.startsWith('custom:')"
+    v-if="iconSetOf(name)"
     :name="name"
     size="var(--icon-size,16px)"
   />

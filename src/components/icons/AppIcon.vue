@@ -4,9 +4,11 @@
 -->
 <script setup lang="ts">
 import { computed } from 'vue'
+
+import { iconFile, iconSetOf } from './names'
 /** 单个图标的资源名与显示尺寸。 */
 const props = defineProps<{
-  /** 带 ion 或 custom 前缀的图标标识。 */
+  /** 带图库前缀的完整图标名。 */
   name: string
   /** 数字按像素处理，字符串支持 CSS 长度，默认随字号。 */
   size?: number | string
@@ -17,8 +19,8 @@ const width = computed(() =>
 )
 /** 仅为合法名称生成相对部署根目录的 SVG 遮罩地址。 */
 const image = computed(() =>
-  /^(ion|custom):[a-z0-9-]+$/.test(props.name)
-    ? `url("${import.meta.env.BASE_URL}icon-library/${props.name.replace(':', '/')}.svg")`
+  iconSetOf(props.name)
+    ? `url("${import.meta.env.BASE_URL}icon-library/${iconFile(props.name)}")`
     : undefined,
 )
 </script>
