@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useElementSize } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
@@ -10,7 +9,7 @@ import { useGesture } from '../interactions/gesture'
 import { locate, tabs } from '../layout/tree'
 import { useDockLayout } from '../workspace/controller'
 import DockTabBar from './DockTabBar.vue'
-import { cssBox, useSurface } from './surface'
+import { cssBox, useStageSize, useSurface } from './surface'
 
 import type { Frame } from '../types'
 import type { Surface } from './surface'
@@ -23,8 +22,7 @@ const { state, allowed, peek, title, locked, show, hideSoon, focus } = dock
 const stage = ref<HTMLElement>(),
   plane = ref<HTMLElement>(),
   menu = ref<InstanceType<typeof DockMenu>>()
-const { width, height } = useElementSize(stage)
-const size = computed(() => ({ w: width.value, h: height.value }))
+const size = useStageSize(stage)
 watch(size, (v) => {
   if (props.id) dock.sizes.set(props.id, v)
   else dock.area.value = v

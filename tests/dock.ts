@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { cssBox } from '@/components/DockLayout/canvas/surface'
+import { cssBox, useStageSize } from '@/components/DockLayout/canvas/surface'
 import { floatPosition } from '@/components/DockLayout/interactions/floatDrag'
 import { arrange, centeredRect, fit, ratios, resize } from '@/components/DockLayout/layout/geometry'
 import {
@@ -38,6 +38,37 @@ const leaf = (id: string) => group(id)
 const four = () => split(split(leaf('a'), leaf('b'), 'x'), split(leaf('c'), leaf('d'), 'x'), 'y')
 const box = { x: 0, y: 0, w: 806, h: 506 }
 const panels = new Map(['a', 'b', 'c', 'd'].map((id) => [id, { id, title: id, component: {} }]))
+
+void test('副屏用自身窗口监听画布，样式加载后更新可用尺寸，卸载后释放监听', () => {
+  let resize: (width: number, height: number) => void = () => assert.fail('副屏未监听尺寸')
+  let disconnected = false
+  class PopupObserver {
+    constructor(callback: (entries: { contentRect: { width: number; height: number } }[]) => void) {
+      resize = (width, height) => callback([{ contentRect: { width, height } }])
+    }
+    observe(el: HTMLElement) {
+      assert.equal(el, stage)
+    }
+    disconnect() {
+      disconnected = true
+    }
+  }
+  const stage = {
+    clientWidth: 900,
+    clientHeight: 0,
+    ownerDocument: { defaultView: { ResizeObserver: PopupObserver } },
+  } as unknown as HTMLElement
+  const scope = effectScope()
+  const size = scope.run(() => useStageSize(shallowRef(stage)))
+  try {
+    assert.deepEqual(size?.value, { w: 900, h: 0 })
+    resize(890, 540)
+    assert.deepEqual(size?.value, { w: 890, h: 540 })
+  } finally {
+    scope.stop()
+  }
+  assert.equal(disconnected, true)
+})
 
 void test('固定中心与关闭检查保护整个标签组，只有成功的操作进入撤销历史', async () => {
   const scope = effectScope()

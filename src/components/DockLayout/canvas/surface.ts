@@ -1,4 +1,4 @@
-import { computed, ref, shallowReactive, watch } from 'vue'
+import { computed, ref, shallowReactive, shallowRef, watch } from 'vue'
 
 import { arrange, fit, minimum } from '../layout/geometry'
 import { groups, locate, tabs, windowFrames, windowRoot } from '../layout/tree'
@@ -17,6 +17,26 @@ export const cssBox = (r: Rect, zIndex?: number, origin?: Rect) => ({
 })
 type SurfaceContext = Pick<Workspace, 'state' | 'panels' | 'max' | 'peek' | 'focused' | 'title'> &
   Pick<Placement, 'popouts' | 'owner'>
+
+/** 副屏样式可能在挂载后才生效。由画布所在的窗口监听尺寸，避免依赖主屏的绘制时机。 */
+export function useStageSize(stage: Ref<HTMLElement | undefined>) {
+  const size = shallowRef({ w: 0, h: 0 })
+  watch(
+    stage,
+    (el, _, onCleanup) => {
+      const win = el?.ownerDocument.defaultView
+      if (!el || !win) return
+      size.value = { w: el.clientWidth, h: el.clientHeight }
+      const observer = new win.ResizeObserver(([entry]) => {
+        if (entry) size.value = { w: entry.contentRect.width, h: entry.contentRect.height }
+      })
+      observer.observe(el)
+      onCleanup(() => observer.disconnect())
+    },
+    { immediate: true, flush: 'post' },
+  )
+  return size
+}
 
 export function useSurface(
   dock: SurfaceContext,
