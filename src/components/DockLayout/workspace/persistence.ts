@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 
-import type { DockProps, DockState } from './types'
+import type { DockProps, DockState } from '../types'
 import type { ShallowRef } from 'vue'
 
 export function usePersistence(

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
-import { useDockLayout } from './controller'
+import { useDockLayout } from '../workspace/controller'
 
 const props = defineProps<{ centerId?: string; fullscreen: boolean }>()
 defineEmits<{ fullscreen: [] }>()

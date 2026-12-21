@@ -1,6 +1,6 @@
 import { defineAsyncComponent, markRaw, toRaw } from 'vue'
 
-import type { DockPanel } from './types'
+import type { DockPanel } from '../types'
 import type { Component } from 'vue'
 import type { RouteRecordNormalized } from 'vue-router'
 

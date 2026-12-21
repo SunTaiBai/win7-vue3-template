@@ -1,0 +1,93 @@
+.dk-workspace {
+  display: flex;
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+.dk-grid {
+  min-width: 0;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  padding: 10px 5px;
+}
+.dk-stage {
+  position: relative;
+  grid-area: 2/2;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  isolation: isolate;
+}
+/* 仅由布局最小尺寸撑开滚动区，手柄、预览和悬浮窗不可改变父容器的测量值。 */
+.dk-plane {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+}
+.dk-rail {
+  grid-column: 2;
+  gap: 3px;
+  overflow: auto;
+}
+.dk-rail:empty {
+  display: none;
+}
+.dk-rail button {
+  background: var(--dk-paper);
+  border: 1px solid var(--dk-line);
+  margin: 2px;
+}
+.dk-top {
+  grid-row: 1;
+}
+.dk-bottom {
+  grid-row: 3;
+}
+.dk-bottom-bar {
+  grid-row: 4;
+}
+.dk-left,
+.dk-right {
+  grid-row: 2;
+  writing-mode: vertical-lr;
+}
+.dk-left button,
+.dk-right button {
+  height: auto;
+  padding: 10px 3px;
+}
+.dk-left {
+  grid-column: 1;
+}
+.dk-right {
+  grid-column: 3;
+}
+.dk-body,
+.dk-bar,
+.dk-window,
+.dk-divider,
+.dk-joint,
+.dk-handle,
+.dk-preview,
+.dk-guide {
+  position: absolute;
+}
+.dk-body {
+  margin-top: var(--dk-head);
+  height: calc(var(--dk-pane-height) - var(--dk-head)) !important;
+  overflow: auto;
+  background: var(--dk-paper);
+  border: 1px solid var(--dk-line);
+  border-top: 0;
+  border-radius: 0 0 var(--dk-radius) var(--dk-radius);
+}
+.dk-bar,
+.dk-divider,
+.dk-joint,
+.dk-handle {
+  user-select: none;
+  touch-action: none;
+}

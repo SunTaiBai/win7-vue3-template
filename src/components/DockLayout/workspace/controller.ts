@@ -10,10 +10,7 @@ import {
 } from 'vue'
 import { routerKey } from 'vue-router'
 
-import { centeredRect } from './geometry'
-import { usePersistence } from './persistence'
-import { usePopouts } from './popout'
-import { catalog } from './registry'
+import { centeredRect } from '../layout/geometry'
 import {
   allNodes,
   allTabs,
@@ -30,10 +27,13 @@ import {
   windowOf,
   windowRoot,
   workspace,
-} from './tree'
-import { parseLayout } from './validate'
+} from '../layout/tree'
+import { parseLayout } from '../layout/validate'
+import { catalog } from '../panels/registry'
+import { usePopouts } from '../windows/popout'
+import { usePersistence } from './persistence'
 
-import type { Surface } from './surface'
+import type { Surface } from '../canvas/surface'
 import type {
   Anchor,
   DockProps,
@@ -43,7 +43,7 @@ import type {
   Frame,
   Position,
   Rect,
-} from './types'
+} from '../types'
 import type { InjectionKey } from 'vue'
 
 interface DockCanvas {

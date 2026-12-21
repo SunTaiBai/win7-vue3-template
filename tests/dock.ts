@@ -4,11 +4,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { floatPosition } from '@/components/DockLayout/floatDrag'
-import { arrange, centeredRect, fit, ratios, resize } from '@/components/DockLayout/geometry'
-import { usePersistence } from '@/components/DockLayout/persistence'
-import { catalog } from '@/components/DockLayout/registry'
-import { cssBox } from '@/components/DockLayout/surface'
+import { cssBox } from '@/components/DockLayout/canvas/surface'
+import { floatPosition } from '@/components/DockLayout/interactions/floatDrag'
+import { arrange, centeredRect, fit, ratios, resize } from '@/components/DockLayout/layout/geometry'
 import {
   allTabs,
   detach,
@@ -21,8 +19,10 @@ import {
   windowOf,
   windowRoot,
   workspace,
-} from '@/components/DockLayout/tree'
-import { parseLayout } from '@/components/DockLayout/validate'
+} from '@/components/DockLayout/layout/tree'
+import { parseLayout } from '@/components/DockLayout/layout/validate'
+import { catalog } from '@/components/DockLayout/panels/registry'
+import { usePersistence } from '@/components/DockLayout/workspace/persistence'
 
 void test('标签组可混用注册 ID 和实例配置，保存再加载后保留顺序、参数和激活项', () => {
   const details = { id: 'second', type: 'b', params: { device: 2 }, channel: 'B' }

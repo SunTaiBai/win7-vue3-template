@@ -1,6 +1,6 @@
 import { detach, tabs } from './tree'
 
-import type { DockNode, DockPanel, DockState, DockTab, Group } from './types'
+import type { DockNode, DockPanel, DockState, DockTab, Group } from '../types'
 
 const fail = (): never => {
   throw new Error('布局数据无效或组件未注册')

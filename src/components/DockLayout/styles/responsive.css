@@ -1,0 +1,26 @@
+@media (max-width: 1150px) {
+  .dk-tools > button > span:not(.app-icon) {
+    display: none;
+  }
+  .dk-tools > button {
+    padding: 0 7px;
+  }
+  .dk-tools {
+    gap: 6px;
+  }
+}
+@media (max-width: 800px) {
+  .dk-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px;
+  }
+  .dk-tools {
+    flex: auto;
+    flex-wrap: wrap;
+  }
+  .dk-grid {
+    padding: 4px;
+  }
+}

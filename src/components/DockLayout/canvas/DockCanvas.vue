@@ -4,15 +4,15 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
-import { useDockLayout } from './controller'
-import DockLibrary from './DockLibrary.vue'
-import DockMenu from './DockMenu.vue'
-import { useGesture } from './gesture'
+import DockLibrary from '../controls/DockLibrary.vue'
+import DockMenu from '../controls/DockMenu.vue'
+import { useGesture } from '../interactions/gesture'
+import { locate, tabs } from '../layout/tree'
+import { useDockLayout } from '../workspace/controller'
 import { cssBox, useSurface } from './surface'
-import { locate, tabs } from './tree'
 
+import type { Frame, Group } from '../types'
 import type { Surface } from './surface'
-import type { Frame, Group } from './types'
 import type { ComponentPublicInstance, ObjectDirective } from 'vue'
 
 const props = defineProps<{ id: string; centerId?: string; containerWidth: number }>()

@@ -8,7 +8,7 @@ import type {
   Group,
   Position,
   Rect,
-} from './types'
+} from '../types'
 
 let seq = 0
 export const uid = () => `dock-${Date.now().toString(36)}-${++seq}`

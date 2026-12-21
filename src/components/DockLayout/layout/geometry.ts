@@ -1,6 +1,6 @@
 import { tabs } from './tree'
 
-import type { DockNode, DockPanel, Group, Rect, Split } from './types'
+import type { DockNode, DockPanel, Group, Rect, Split } from '../types'
 
 export const gap = 6
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max))

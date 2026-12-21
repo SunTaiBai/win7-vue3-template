@@ -4,10 +4,10 @@ import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
-import { useDockLayout } from './controller'
-import { allTabs, locate, windowRoot } from './tree'
+import { allTabs, locate, windowRoot } from '../layout/tree'
+import { useDockLayout } from '../workspace/controller'
 
-import type { DockPanel, DockTab } from './types'
+import type { DockPanel, DockTab } from '../types'
 
 type Mode = 'dock' | 'float'
 const props = defineProps<{ id: string }>()

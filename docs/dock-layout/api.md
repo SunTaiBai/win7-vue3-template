@@ -215,4 +215,4 @@ const storage: DockStorage = {
 
 布局包含分区、实例 ID、参数、活动标签、浮窗位置、隐藏和锁定状态。请勿把敏感信息放入实例参数。表单内容、联动数据、浏览器窗口句柄和撤销历史不随布局恢复。刷新主页面后，独立窗口中的分区会作为页内浮窗恢复。
 
-类型定义见 [types.ts](../../src/components/DockLayout/types.ts)，控制方法见 [controller.ts](../../src/components/DockLayout/controller.ts)。
+类型定义见 [types.ts](../../src/components/DockLayout/types.ts)，工作台控制器入口见 [controller.ts](../../src/components/DockLayout/workspace/controller.ts)。

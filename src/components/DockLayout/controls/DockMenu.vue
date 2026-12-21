@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 
-import { useDockLayout } from './controller'
-import { locate } from './tree'
+import { locate } from '../layout/tree'
+import { useDockLayout } from '../workspace/controller'
 
-import type { Edge } from './types'
+import type { Edge } from '../types'
 
 const dock = useDockLayout()
 const { state, allowed } = dock

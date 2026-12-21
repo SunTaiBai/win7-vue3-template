@@ -2,14 +2,14 @@
 import { useElementSize, useFullscreen } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 
-import { createDock } from './controller'
-import DockCanvas from './DockCanvas.vue'
-import DockToolbar from './DockToolbar.vue'
-import PanelBody from './PanelBody.vue'
-import { cssBox } from './surface'
-import { allTabs, locate } from './tree'
+import DockCanvas from './canvas/DockCanvas.vue'
+import { cssBox } from './canvas/surface'
+import DockToolbar from './controls/DockToolbar.vue'
+import { allTabs, locate } from './layout/tree'
+import PanelBody from './panels/PanelBody.vue'
+import { createDock } from './workspace/controller'
 
-import type { Surface } from './surface'
+import type { Surface } from './canvas/surface'
 import type { DockProps } from './types'
 
 const props = withDefaults(defineProps<DockProps>(), { fixedCenter: undefined })
@@ -106,4 +106,11 @@ defineExpose(dock)
     <slot name="status" />
   </section>
 </template>
-<style src="./dock.css"></style>
+<style>
+@import './styles/base.css';
+@import './styles/canvas.css';
+@import './styles/tabs.css';
+@import './styles/interactions.css';
+@import './styles/menus.css';
+@import './styles/responsive.css';
+</style>

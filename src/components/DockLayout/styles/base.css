@@ -1,0 +1,123 @@
+.dk-switch {
+  margin: 6px 5px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--dk-line);
+  border-radius: var(--dk-radius);
+  background: var(--dk-paper);
+  font: inherit;
+  color: inherit;
+}
+.dk-root {
+  --dk-paper: rgb(var(--color-surface));
+  --dk-ink: rgb(var(--color-foreground));
+  --dk-blue: rgb(var(--color-accent));
+  --dk-muted: rgb(var(--color-secondary));
+  --dk-line: rgb(var(--color-default));
+  --dk-soft: rgb(var(--color-hover));
+  --dk-radius: var(--radius);
+  --dk-head: calc(var(--height) + 2px);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  background: rgb(var(--color-background));
+  color: var(--dk-ink);
+  outline: none;
+  overflow: hidden;
+}
+.dk-header,
+.dk-tools,
+.dk-actions,
+.dk-bar,
+.dk-line,
+.dk-rail,
+.dk-tabs {
+  display: flex;
+  align-items: center;
+}
+.dk-header {
+  background: var(--dk-paper);
+  border-bottom: 1px solid var(--dk-line);
+  padding: 10px 16px;
+  gap: 18px;
+  position: relative;
+  z-index: 3;
+  flex: none;
+}
+.dk-tools {
+  min-width: 0;
+  flex: 1;
+  gap: clamp(5px, 1vw, 16px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.dk-space {
+  flex: 1;
+}
+.dk-popout .dk-grid {
+  padding: 5px;
+}
+.dk-popup-header {
+  padding: 6px 10px;
+}
+.dk-popup-header strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+.dk-popup-header strong[draggable='true'] {
+  cursor: grab;
+}
+.dk-popout .dk-header .dk-tools {
+  flex-wrap: wrap;
+}
+.dk-header button,
+.dk-actions button,
+.dk-menu button,
+.dk-tabs button,
+.dk-rail button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  white-space: nowrap;
+  border-radius: var(--dk-radius);
+  padding: 0 6px;
+  min-width: 25px;
+  height: 26px;
+}
+.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:not(:disabled):hover,
+.dk-menu .chosen,
+.dk-tools .chosen {
+  background: var(--dk-soft);
+  color: var(--dk-blue);
+}
+.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:focus-visible {
+  outline-offset: -2px;
+}
+.dk-tools > button {
+  border: 1px solid var(--dk-line);
+  height: calc(var(--height) - 3px);
+  padding: 0 11px;
+}
+.dk-tools > button.dk-plain {
+  border: none;
+  font-size: 1.35em;
+  padding: 0 5px;
+}
+.dk-tools > button:not(.dk-plain) .app-icon,
+.dk-tabs [role='tab'] .app-icon:first-child {
+  color: var(--dk-blue);
+  font-size: 1.15em;
+}

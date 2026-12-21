@@ -1,6 +1,6 @@
 import { inject } from 'vue'
 
-import type { DockTab } from './types'
+import type { DockTab } from '../types'
 import type { ComputedRef, InjectionKey } from 'vue'
 
 export interface DockPanelContext {

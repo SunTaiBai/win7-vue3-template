@@ -2,11 +2,11 @@
 import { useElementSize } from '@vueuse/core'
 import { computed, onErrorCaptured, provide, ref, watch } from 'vue'
 
-import { useDockLayout } from './controller'
+import { locate } from '../layout/tree'
+import { useDockLayout } from '../workspace/controller'
 import { panelKey } from './panel'
-import { locate } from './tree'
 
-import type { DockTab } from './types'
+import type { DockTab } from '../types'
 
 const props = defineProps<{ tab: DockTab; visible: boolean }>()
 const dock = useDockLayout()

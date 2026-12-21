@@ -1,13 +1,13 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 
+import { clamp, fit, minimum, ratios, resize } from '../layout/geometry'
+import { allNodes, copy, locate, tabs, uid } from '../layout/tree'
 import { startFloatDrag } from './floatDrag'
-import { clamp, fit, minimum, ratios, resize } from './geometry'
-import { allNodes, copy, locate, tabs, uid } from './tree'
 
-import type { DockController } from './controller'
-import type { Bar } from './geometry'
-import type { Layer, Surface } from './surface'
-import type { Anchor, Position, Rect } from './types'
+import type { Layer, Surface } from '../canvas/surface'
+import type { Bar } from '../layout/geometry'
+import type { Anchor, Position, Rect } from '../types'
+import type { DockController } from '../workspace/controller'
 import type { Ref } from 'vue'
 
 interface Drop {

@@ -1,10 +1,10 @@
 import { computed, ref, shallowReactive, watch } from 'vue'
 
-import { arrange, fit, minimum } from './geometry'
-import { groups, locate, tabs, windowFrames, windowRoot } from './tree'
+import { arrange, fit, minimum } from '../layout/geometry'
+import { groups, locate, tabs, windowFrames, windowRoot } from '../layout/tree'
 
-import type { DockController } from './controller'
-import type { DockNode, Frame, Rect } from './types'
+import type { DockNode, Frame, Rect } from '../types'
+import type { DockController } from '../workspace/controller'
 import type { Ref } from 'vue'
 
 export const cssBox = (r: Rect, zIndex?: number, origin?: Rect) => ({
