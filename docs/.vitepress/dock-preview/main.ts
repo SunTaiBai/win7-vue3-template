@@ -16,6 +16,7 @@ import EquipmentDesk from './EquipmentDesk.vue'
 import FloatGroupDesk from './FloatGroupDesk.vue'
 import FloatingDesk from './FloatingDesk.vue'
 import JointDesk from './JointDesk.vue'
+import LinkedDesk from './linkage/LinkedDesk.vue'
 import MergeDesk from './MergeDesk.vue'
 import RouteDesk from './RouteDesk.vue'
 import { routes } from './routes'
@@ -27,6 +28,7 @@ const demos = {
   routes: RouteDesk,
   controls: ControlDesk,
   channels: ChannelDesk,
+  linkage: LinkedDesk,
   docking: DockingDesk,
   floating: FloatingDesk,
   merge: MergeDesk,

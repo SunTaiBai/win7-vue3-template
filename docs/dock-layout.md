@@ -11,7 +11,7 @@ import DockExample from './.vitepress/components/DockExample.vue'
 
 把已有的 Vue 组件或路由页面组合成工作台。用户可以调整分区、叠放标签，把常用面板拖到副屏，并保存自己的布局。
 
-[基础用法](#手动注册和初始布局) · [拖拽操作示例](./dock-layout/drag.md) · [路由注册](#在路由里注册) · [自定义工具栏](#业务接口) · [多实例联动](#让面板联动) · [API 参考](./dock-layout/api.md)
+[基础用法](#手动注册和初始布局) · [拖拽操作示例](./dock-layout/drag.md) · [路由注册](#在路由里注册) · [自定义工具栏](#业务接口) · [联动组与独立窗口](./dock-layout/linkage.md) · [API 参考](./dock-layout/api.md)
 
 ## 手动注册和初始布局
 
@@ -159,6 +159,8 @@ const initial = workspace(split(group('tree'), group('trend', 'history'), 'x', 0
 - **按用户保存**　登录后传入稳定的 `user-id`。需要后端保存时实现 [DockStorage](./dock-layout/api.md#存储接口)。
 
 ## 让面板联动
+
+打开[双设备树联动示例](./dock-layout/linkage.md)，可以分别控制实时曲线、设备属性和历史趋势，并在两个独立窗口之间同步设备选择。下面的简短示例演示如何发布和读取一个值。
 
 点左侧「水泵 02」。上方读数跟随变化，下方仍在等待。右键「下方读数」→「联动组」→「A」，它会立即收到同一条读数。拖分隔线还能看到每个组件的实际尺寸。
 

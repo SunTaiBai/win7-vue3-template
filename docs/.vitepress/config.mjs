@@ -93,6 +93,7 @@ export default defineConfig({
         items: [
           { text: '使用示例与操作', link: '/dock-layout' },
           { text: '拖拽操作示例', link: '/dock-layout/drag' },
+          { text: '联动组与独立窗口', link: '/dock-layout/linkage' },
           { text: '组件与方法 API', link: '/dock-layout/api' },
         ],
       },
