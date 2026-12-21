@@ -92,6 +92,7 @@ export default defineConfig({
         text: '拖拽布局 · DockLayout',
         items: [
           { text: '使用示例与操作', link: '/dock-layout' },
+          { text: '拖拽操作示例', link: '/dock-layout/drag' },
           { text: '组件与方法 API', link: '/dock-layout/api' },
         ],
       },

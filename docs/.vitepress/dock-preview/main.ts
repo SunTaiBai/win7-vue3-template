@@ -11,15 +11,29 @@ import { themePersistenceKey } from '@/core/theme/scope'
 
 import ChannelDesk from './ChannelDesk.vue'
 import ControlDesk from './ControlDesk.vue'
+import DockingDesk from './DockingDesk.vue'
 import EquipmentDesk from './EquipmentDesk.vue'
+import FloatGroupDesk from './FloatGroupDesk.vue'
+import FloatingDesk from './FloatingDesk.vue'
+import JointDesk from './JointDesk.vue'
+import MergeDesk from './MergeDesk.vue'
 import RouteDesk from './RouteDesk.vue'
 import { routes } from './routes'
+import SplitDesk from './SplitDesk.vue'
+import WindowDesk from './WindowDesk.vue'
 
 const demos = {
   basic: EquipmentDesk,
   routes: RouteDesk,
   controls: ControlDesk,
   channels: ChannelDesk,
+  docking: DockingDesk,
+  floating: FloatingDesk,
+  merge: MergeDesk,
+  split: SplitDesk,
+  'float-group': FloatGroupDesk,
+  windows: WindowDesk,
+  joint: JointDesk,
 }
 const name = new URLSearchParams(location.search).get('demo')
 const demo =

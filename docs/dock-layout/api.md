@@ -117,6 +117,8 @@ const readers = group(
 
 ## 工作台方法
 
+可操作示例包括[指定停靠位置](./drag.md#停靠)、[悬浮打开](./drag.md#悬浮)、[合并标签](./drag.md#组合标签)、[拆分标签](./drag.md#拆分标签)和[跨窗口拖拽](./drag.md#独立窗口之间来回拖拽)。
+
 在父组件中使用 `ref<InstanceType<typeof DockLayout>>()` 绑定 `<DockLayout ref="dock">`，由 `dock.value` 调用。工作台子组件可以在 `setup` 中调用 `useDockLayout()` 获取同一个 `DockController`。完整用例见[业务按钮示例](../dock-layout.md#业务接口)。
 
 ### 打开与移动
