@@ -66,7 +66,10 @@ function wheel(event: WheelEvent) {
   if (target.closest('.jsj-flyout')) return
   const viewport = scrollArea(target)
   if (!viewport) return
-  viewport.scrollLeft += event.deltaY
+  // 整项吸附时，小于半项宽度的滚轮位移会回弹，按一项宽度推进。
+  viewport.scrollLeft += getComputedStyle(viewport).scrollSnapType.includes('mandatory')
+    ? Math.sign(event.deltaY) * viewport.clientWidth
+    : event.deltaY
   event.preventDefault()
 }
 /** 分别计算左右组的对齐、偏移和背景镜像。 */
@@ -268,6 +271,22 @@ const groups = computed(() => {
   }
   [data-layout-mode='industrial'] .jsj-centered :deep(.jsj-row > div) {
     scroll-snap-align: center;
+  }
+}
+/* 每组不足两个默认按钮宽度时，按整项翻动，避免两端露出半个菜单名。 */
+@media (max-width: 607px) {
+  [data-layout-mode='industrial'] .jsj-centered > .jsj-group {
+    --jsj-overlap: 0px;
+    scroll-snap-type: x mandatory;
+  }
+  [data-layout-mode='industrial'] .jsj-centered :deep(.jsj-row) {
+    flex: 0 0 100%;
+    justify-content: flex-start;
+  }
+  [data-layout-mode='industrial'] .jsj-centered :deep(.jsj-row > div) {
+    display: grid;
+    justify-items: center;
+    min-width: 100%;
   }
 }
 img {
