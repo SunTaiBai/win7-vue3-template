@@ -1,3 +1,7 @@
+/**
+ * @file 校验首屏颜色与运行时主题的一致性。
+ * @author SGJ
+ */
 import { buildSync } from 'esbuild'
 import assert from 'node:assert/strict'
 import test from 'node:test'

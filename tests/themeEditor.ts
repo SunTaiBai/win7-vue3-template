@@ -1,3 +1,7 @@
+/**
+ * @file 校验主题变量编辑与配置导出。
+ * @author SGJ
+ */
 import * as naive from 'naive-ui'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

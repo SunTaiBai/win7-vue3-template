@@ -1,6 +1,13 @@
+/**
+ * @file TypeScript 文件匹配和类型检查规则。
+ * @author SGJ
+ */
 import ts from 'typescript-eslint'
+/** 需要 TypeScript 解析器处理的文件范围。 */
 export const files = ['**/*.ts', '**/*.vue']
+/** 将推荐规则限定在上述文件范围内。 */
 export const recommended = ts.configs.recommended.map((item) => ({ ...item, files }))
+/** 完整检查启用项目类型服务，快速检查保留语法级规则。 */
 export function typed(full) {
   return {
     files,

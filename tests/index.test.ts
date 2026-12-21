@@ -1,3 +1,7 @@
+/**
+ * @file 项目基础测试入口。
+ * @author SGJ
+ */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 

@@ -1,3 +1,7 @@
+/**
+ * @file 代码格式与 Tailwind 类名排序约定。
+ * @author SGJ
+ */
 export default {
   printWidth: 100,
   tabWidth: 2,

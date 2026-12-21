@@ -1,3 +1,7 @@
+/**
+ * @file 验证布局模式、菜单分组、权限和背景图层。
+ * @author SGJ
+ */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 

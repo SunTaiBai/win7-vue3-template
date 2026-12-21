@@ -1,3 +1,7 @@
+/**
+ * @file 验证静态检查规则和格式化行为。
+ * @author SGJ
+ */
 import { ESLint } from 'eslint'
 import assert from 'node:assert/strict'
 import test from 'node:test'

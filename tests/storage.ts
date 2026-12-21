@@ -1,3 +1,7 @@
+/**
+ * @file 验证主题存储迁移、独立偏好与清理行为。
+ * @author SGJ
+ */
 import { createPinia, disposePinia, setActivePinia } from 'pinia'
 
 import assert from 'node:assert/strict'
@@ -12,6 +16,7 @@ import { key, readOverrides, restore, save, themeStorage } from '@/core/theme/st
 
 import type { ThemePreferences } from '@/core/theme'
 
+/** 用独立内存映射模拟浏览器存储，避免测试共享用户数据。 */
 function memoryStorage() {
   const data = new Map<string, string>()
   return {
@@ -42,6 +47,7 @@ void test('migration, invalid fields, future version and unavailable storage', (
   storage.setItem(key, '{}')
   assert.ok(save(storage, defaults, true))
   assert.deepEqual(restore(storage, true), defaults)
+  /** 模拟浏览器拒绝访问存储的异常路径。 */
   const fail = (): never => {
     throw Error('denied')
   }

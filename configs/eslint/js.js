@@ -1,4 +1,9 @@
+/**
+ * @file JavaScript 运行环境与通用检查规则。
+ * @author SGJ
+ */
 import globals from 'globals'
+/** 按文件使用场景声明可用的全局变量。 */
 export const environments = [
   { files: ['src/**/*.{ts,vue,js}'], languageOptions: { globals: globals.browser } },
   {
@@ -6,6 +11,7 @@ export const environments = [
     languageOptions: { globals: globals.node },
   },
 ]
+/** 各类脚本共用的基础规则。 */
 export const general = {
   rules: {
     'no-debugger': 'error',

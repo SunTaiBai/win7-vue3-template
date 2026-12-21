@@ -1,3 +1,7 @@
+/**
+ * @file Vue 单文件组件检查规则。
+ * @author SGJ
+ */
 import ts from 'typescript-eslint'
 import parser from 'vue-eslint-parser'
 export default [

@@ -1,13 +1,21 @@
+/**
+ * @file 开发环境图标服务和生产环境按需打包。
+ * @author SGJ
+ */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
 import type { Plugin } from 'vite'
 
+/** 本地压缩图标库和自定义资源所在目录。 */
 const root = resolve('tools/icons')
+/** 随图标资源一起发布的许可证文件名。 */
 const license = 'LICENSE-ionicons.txt'
+/** 限定图标库前缀及可用于文件名的字符。 */
 const id = /^(ion|custom):[a-z0-9-]+$/
 
+/** 校验自定义 SVG 并返回去除首尾空白的内容，不支持的结构会抛错。 */
 export function checkedSvg(svg: string) {
   // 仅接受普通几何图形。禁止链接、事件、样式、外部实体及可执行标签。
   const tag =
@@ -22,6 +30,7 @@ export function checkedSvg(svg: string) {
     throw new Error('仅支持使用双引号和基础几何元素的 SVG')
   return clean
 }
+/** 按指定名称收集图标、索引和许可证，省略名称集合时返回完整图库。 */
 export function iconFiles(names?: Set<string>) {
   const library = new Map(
     Object.entries(
@@ -48,10 +57,12 @@ export function iconFiles(names?: Set<string>) {
   files.set(license, readFileSync(resolve(root, license), 'utf8'))
   return files
 }
+/** 开发时提供全部图标，构建时合并静态引用和逗号分隔的额外名称。 */
 export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
   const prefix = 'icon-library/'
   return {
     name: 'local-icon-library',
+    /** 按相对路径返回图标或索引，未知文件交给后续中间件。 */
     configureServer(server) {
       const files = iconFiles()
       server.middlewares.use('/icon-library/', (req, res, next) => {
@@ -69,6 +80,7 @@ export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
         res.end(body)
       })
     },
+    /** 仅输出最终代码引用或显式声明的图标，空集合不产生图库资源。 */
     generateBundle(_, bundle) {
       const names = new Set(
         include

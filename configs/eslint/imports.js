@@ -1,3 +1,7 @@
+/**
+ * @file 模块导入顺序与约束。
+ * @author SGJ
+ */
 import sort from 'eslint-plugin-simple-import-sort'
 export default {
   plugins: { 'simple-import-sort': sort },

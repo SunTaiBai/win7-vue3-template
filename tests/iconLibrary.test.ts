@@ -1,3 +1,7 @@
+/**
+ * @file 校验离线图标索引和自定义素材约束。
+ * @author SGJ
+ */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { build } from 'vite'

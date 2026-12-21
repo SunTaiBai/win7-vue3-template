@@ -1,3 +1,7 @@
+/**
+ * @file 验证主题令牌、颜色可读性和组件适配。
+ * @author SGJ
+ */
 import { readability } from '@ctrl/tinycolor'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -22,6 +26,7 @@ import { buttonTypes } from '@/core/theme/types'
 
 import type { ThemeTokens } from '@/core/theme'
 
+/** 检查主题交互状态的前景与背景对比度，失败时标明皮肤和模式。 */
 function assertReadable(t: ThemeTokens, id: string) {
   const c = t.colors
   for (const state of Object.values(t.components.buttons).flatMap((button) =>
