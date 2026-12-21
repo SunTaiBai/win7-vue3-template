@@ -71,7 +71,8 @@ function actions(e: MouseEvent) {
     : { tab: current.value, left: `${Math.max(0, rect.right - 152)}px`, top: `${rect.bottom}px` }
 }
 /** 右键浮层与可滚动的标签视口。 */
-const menu = ref<HTMLElement>(),
+const actionButton = ref<HTMLButtonElement>(),
+  menu = ref<HTMLElement>(),
   list = ref<HTMLElement>()
 useResizeObserver([list, strip], measure)
 /** 操作目标和浮层坐标。 */
@@ -83,9 +84,7 @@ const context = ref<{
   /** 浮层距视口顶部的像素数。 */
   top: string
 }>()
-onClickOutside(menu, () => {
-  context.value = undefined
-})
+onClickOutside(menu, () => (context.value = undefined), { ignore: [actionButton] })
 /** 记录目标标签并确定菜单显示位置。 */
 function show(event: MouseEvent, tab: Tab) {
   context.value = {
@@ -95,7 +94,7 @@ function show(event: MouseEvent, tab: Tab) {
   }
 }
 watch(
-  () => [props.active, props.tabs.length, overflow.value],
+  [() => props.active, () => props.tabs, overflow],
   () => {
     context.value = undefined
     void nextTick(() =>
@@ -196,6 +195,7 @@ watch(
       »
     </button>
     <button
+      ref="actionButton"
       class="tool"
       type="button"
       title="标签操作"

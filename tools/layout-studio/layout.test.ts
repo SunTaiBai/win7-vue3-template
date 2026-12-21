@@ -2,6 +2,9 @@
  * @file 验证布局模式、菜单分组、权限和背景图层。
  * @author SGJ
  */
+import { createApp, effectScope, ref, shallowReactive } from 'vue'
+import { createMemoryHistory, createRouter, routeLocationKey, routerKey } from 'vue-router'
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -18,8 +21,66 @@ import {
 } from '@/layouts/preferences/background'
 import { positionGroup, readImport, readValue, updateValue } from '@/layouts/preferences/editor'
 import { routeMenus } from '@/layouts/routes'
+import { useTabs } from '@/layouts/useTabs'
 
 import type { Draft } from '@/layouts/preferences/access'
+
+void test('标签按固定后的相邻顺序切换，守卫拦截保留现场，缓存按访问顺序淘汰', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:page', component: {} }],
+  })
+  await router.push('/home')
+  const route = shallowReactive({ ...router.currentRoute.value })
+  router.afterEach((to, _, failure) => {
+    if (!failure) Object.assign(route, to)
+  })
+  const app = createApp({}).provide(routerKey, router).provide(routeLocationKey, route)
+  const scope = effectScope()
+  const enabled = ref(true)
+  try {
+    const model = scope.run(() =>
+      app.runWithContext(() =>
+        useTabs(
+          () => enabled.value,
+          () => 2,
+        ),
+      ),
+    )
+    assert.ok(model)
+    const { tabs, byKey, recent, close, others } = model
+    const tab = (path: string) => {
+      const item = byKey.value.get(path)
+      assert.ok(item)
+      return item
+    }
+    const order = () => tabs.value.map((t) => t.key)
+    const list = '/list?area=west'
+    tab('/home').fixed = true
+    for (const key of [list, '/repair', '/list?area=east', list]) await router.push(key)
+    tab('/repair').fixed = true
+    assert.deepEqual(order(), ['/home', '/repair', list, '/list?area=east'])
+    assert.deepEqual(recent.value, [list, '/list?area=east'])
+    const unblock = router.beforeEach(() => false)
+    await close(tab(list))
+    await others(tab('/home'))
+    assert.equal(tabs.value.length, 4)
+    assert.equal(route.fullPath, list)
+    unblock()
+    await close(tab(list))
+    assert.equal(route.fullPath, '/list?area=east')
+    assert.deepEqual(recent.value, ['/list?area=east'])
+    await others(tab('/home'))
+    await close(tab('/repair'))
+    assert.deepEqual(order(), ['/home', '/repair'])
+    enabled.value = false
+    await router.push('/another')
+    assert.deepEqual(order(), [])
+    assert.deepEqual(recent.value, [])
+  } finally {
+    scope.stop()
+  }
+})
 
 void test('切换布局时保留独立的工业背景并强制混合模式标题居左', () => {
   const draft: Draft = {

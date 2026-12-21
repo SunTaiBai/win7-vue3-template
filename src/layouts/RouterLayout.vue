@@ -44,14 +44,12 @@ watch(
   },
 )
 /** 按标签可见性、偏好权限和缓存上限跟踪页面。 */
-const { tabs, recent, close, others } = useTabs(
+const { tabs, byKey, recent, close, others } = useTabs(
   () => props.trackHiddenTabs || config.value.tabbar?.enabled !== false,
   () => config.value.content?.maxCache ?? 10,
 )
-/** 固定标签优先展示，保留原始访问顺序。 */
-const openTabs = computed(() => [...tabs.value].sort((a, b) => Number(b.fixed) - Number(a.fixed)))
-/** 当前页面的刷新版本，用于重建缓存实例。 */
-const version = computed(() => tabs.value.find((t) => t.key === route.fullPath)?.version)
+/** 同一路由的刷新只重建对应版本的页面。 */
+const pageKey = (key: string) => `${key}:${byKey.value.get(key)?.version ?? 0}`
 /** 优先使用外部菜单，缺省时读取同层子路由。 */
 const menus = computed(() => {
   const record = route.matched[unref(depth) - 1]
@@ -92,7 +90,7 @@ defineExpose({ root, menus, maximized })
     <template #tabs>
       <LayoutTabs
         v-model:maximized="maximized"
-        :tabs="openTabs"
+        :tabs="tabs"
         :active="route.fullPath"
         @select="select"
         @close="close"
@@ -115,7 +113,7 @@ defineExpose({ root, menus, maximized })
       <template v-if="config?.content?.keepAlive && recent.length">
         <KeepAlive
           v-for="key in recent"
-          :key="key + ':' + tabs.find((t) => t.key === key)?.version"
+          :key="pageKey(key)"
         >
           <component
             :is="Component"
@@ -126,7 +124,7 @@ defineExpose({ root, menus, maximized })
       <component
         :is="Component"
         v-else
-        :key="route.fullPath + ':' + version"
+        :key="pageKey(route.fullPath)"
       />
     </RouterView>
     <template
