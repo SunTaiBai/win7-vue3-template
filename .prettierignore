@@ -4,3 +4,4 @@ docs/.vitepress/cache/
 coverage
 .npm-cache
 package-lock.json
+types/icon-names.generated.d.ts

@@ -5,6 +5,7 @@
 export default {
   ignores: [
     '**/node_modules/**',
+    'types/icon-names.generated.d.ts',
     'dist/**',
     'docs/.vitepress/dist/**',
     'docs/.vitepress/cache/**',

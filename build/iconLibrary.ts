@@ -8,6 +8,7 @@ import { gunzipSync } from 'node:zlib'
 
 import { icons } from '../src/assets/icons'
 import { iconFile, iconSetOf, iconSets } from '../src/components/icons/names'
+import { writeIconTypes } from './iconTypes'
 
 import type { IconSet } from '../src/components/icons/names'
 import type { Plugin } from 'vite'
@@ -147,7 +148,8 @@ export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
     name: 'local-icon-library',
     /** 按相对路径返回本地图标或索引。 */
     configureServer(server) {
-      let files: Map<string, string> | undefined
+      const files = iconFiles()
+      writeIconTypes(JSON.parse(files.get('index.json') ?? '[]') as string[])
       server.middlewares.use('/icon-library/', (req, res) => {
         const file = req.url?.slice(1).split('?')[0] ?? ''
         if (file === 'references.json') {
@@ -156,7 +158,6 @@ export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
           res.end(referencedNames(extra))
           return
         }
-        files ??= iconFiles()
         const body = files.get(file)
         if (!body) {
           res.statusCode = 404

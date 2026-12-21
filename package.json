@@ -13,6 +13,8 @@
   ],
   "scripts": {
     "dev": "vite",
+    "icons:types": "tsx build/generateIconTypes.ts",
+    "pretypecheck": "npm run icons:types",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",

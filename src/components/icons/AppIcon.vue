@@ -2,13 +2,19 @@
   用本地 SVG 遮罩渲染单色图标。
   @author SGJ
 -->
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="const N extends string = IconName, const F extends string = IconName"
+>
 import { computed, ref, watch } from 'vue'
 
 import { iconFile, iconSetOf } from './names'
 
+import type { IconInput, IconName } from './index'
+
 const props = defineProps<{
-  name: string
+  name: IconInput<N>
   /** 数字按像素处理，字符串支持 CSS 长度，默认随字号。 */
   size?: number | string
   /** 项目语义色或 CSS 颜色，默认继承文字颜色。 */
@@ -19,7 +25,7 @@ const props = defineProps<{
   spin?: boolean
   title?: string
   /** 动态名称无效或对应文件加载失败时使用。 */
-  fallback?: string
+  fallback?: IconInput<F>
 }>()
 
 const width = computed(() =>

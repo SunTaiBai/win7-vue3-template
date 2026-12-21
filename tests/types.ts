@@ -2,6 +2,7 @@
  * @file 验证公共类型及声明约束。
  * @author SGJ
  */
+import type { IconName } from '@/components/icons'
 import type { Nullable, Recordable } from '#/common'
 import type { ThemeTokens } from '~/src/core/theme'
 import type { RouteMeta } from 'vue-router'
@@ -13,3 +14,9 @@ export const item: Recordable<Nullable<ThemeTokens>> = { sample: null }
 export const bad: RouteMeta = { title: 0 }
 // @ts-expect-error 全局版本号必须是字符串
 export const version: number = __APP_VERSION__
+export const icon: IconName = 'ion:layers-outline'
+export const tablerIcon: IconName<'tabler'> = 'tabler:settings'
+// @ts-expect-error 不能写入不存在的完整图标名
+export const missingIcon: IconName = 'ion:layers-typo'
+// @ts-expect-error 指定图库后应排除其他库的同名图标
+export const wrongSet: IconName<'tabler'> = 'lucide:settings'
