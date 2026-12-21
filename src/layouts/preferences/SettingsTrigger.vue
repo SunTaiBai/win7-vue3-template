@@ -73,4 +73,10 @@ button.lab-floating {
   color: rgb(var(--color-on-primary));
   box-shadow: 0 3px 12px #06174526;
 }
+@media (max-width: 760px) {
+  button.lab-floating {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
 </style>

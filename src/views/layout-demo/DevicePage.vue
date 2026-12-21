@@ -3,9 +3,10 @@
   @author SGJ
 -->
 <script setup lang="ts">
+import { useElementSize } from '@vueuse/core'
 import { computed, h, ref } from 'vue'
 
-import { type DataTableColumns, NCard, NDataTable, NInput, NTag } from 'naive-ui'
+import { type DataTableColumns, NCard, NDataTable, NInput, NTag, NText } from 'naive-ui'
 
 import { devices } from './devices'
 /** 由路由传入的列表筛选模式。 */
@@ -15,6 +16,10 @@ const props = defineProps<{
 }>()
 /** 跨编号、名称、区域和任务的搜索词。 */
 const keyword = ref('')
+/** 根据内容区实际宽度切换列，兼容宽侧栏、预览窗口和独立面板。 */
+const page = ref<HTMLElement>()
+const { width } = useElementSize(page)
+const compact = computed(() => width.value > 0 && width.value < 640)
 /** 同时满足检修模式及关键词条件的设备。 */
 const rows = computed(() =>
   devices.filter(
@@ -27,27 +32,50 @@ const rows = computed(() =>
   ),
 )
 
-/** 根据路由模式切换状态列和检修任务列。 */
-const columns = computed<DataTableColumns<(typeof devices)[number]>>(() => [
+type Device = (typeof devices)[number]
+/** 窄屏下把编号、区域和更新时间移到名称下方，状态与检修任务始终可见。 */
+const details: DataTableColumns<Device> = [
+  {
+    key: 'name',
+    title: '设备信息',
+    render: (row) => [
+      h('strong', row.name),
+      h(
+        NText,
+        { depth: 3, class: 'device-detail' },
+        () => `${row.code} · ${row.area} · ${row.time}`,
+      ),
+    ],
+  },
+]
+const identity: DataTableColumns<Device> = [
   { key: 'code', title: '编号' },
   { key: 'name', title: '设备名称' },
   { key: 'area', title: '所在区域' },
+]
+/** 根据路由模式切换状态列和检修任务列。 */
+const columns = computed<DataTableColumns<Device>>(() => [
+  ...(compact.value ? details : identity),
   props.maintenance
-    ? { key: 'task', title: '检修任务' }
+    ? { key: 'task', title: '检修任务', width: compact.value ? 108 : undefined }
     : {
         key: 'status',
         title: '状态',
+        width: compact.value ? 94 : undefined,
         /** 用标签区分正在检修和正常运行的设备。 */
         render: (d) =>
           h(NTag, { type: d.task ? 'warning' : 'success', size: 'small', bordered: false }, () =>
             d.task ? '检修中' : '正常运行',
           ),
       },
-  { key: 'time', title: '更新时间' },
+  ...(compact.value ? [] : [{ key: 'time', title: '更新时间' }]),
 ])
 </script>
 <template>
-  <section class="demo-page">
+  <section
+    ref="page"
+    class="demo-page"
+  >
     <header>
       <h1>{{ maintenance ? '检修记录' : '设备列表' }}</h1>
       <NInput
@@ -62,7 +90,7 @@ const columns = computed<DataTableColumns<(typeof devices)[number]>>(() => [
       <NDataTable
         :columns="columns"
         :data="rows"
-        :scroll-x="640"
+        :size="compact ? 'small' : 'medium'"
         :bordered="false"
       >
         <template #empty>未找到匹配设备</template>
@@ -70,3 +98,10 @@ const columns = computed<DataTableColumns<(typeof devices)[number]>>(() => [
     </NCard>
   </section>
 </template>
+<style scoped>
+.demo-page :deep(.device-detail) {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+</style>
