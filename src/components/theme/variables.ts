@@ -62,6 +62,7 @@ export function nativeFields(t: ThemeTokens) {
   }
   add('common', common)
   const source = theme as unknown as Record<string, Source>
+  const inputHosts: string[] = []
   for (const [name, component] of Object.entries(source)) {
     if (name === 'name' || name === 'common') continue
     const patch = overrides[name]
@@ -69,9 +70,15 @@ export function nativeFields(t: ThemeTokens) {
     // 内部选择框、下拉菜单没有独立的全局入口；已有局部覆盖的 peers 也要能单独调整。
     const peers = patch?.peers as Record<string, Record<string, unknown>> | undefined
     for (const [peer, def] of Object.entries(component.peers ?? {})) {
-      if (!source[peer] || peers?.[peer])
+      if (peer === 'Input') inputHosts.push(name)
+      else if (!source[peer] || peers?.[peer])
         add(`${name}.peers.${peer}`, def.self?.(common) ?? {}, peers?.[peer])
     }
+  }
+  // 将复合控件的独立配置排在通用 Input 之后，未改动时展示实际继承的值。
+  const input = { ...source.Input?.self?.(common), ...overrides.Input }
+  for (const name of inputHosts) {
+    add(`${name}.peers.Input`, { border: input.border, borderDisabled: input.borderDisabled })
   }
   return result
 }
