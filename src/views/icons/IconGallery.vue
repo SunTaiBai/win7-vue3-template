@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { useMessage } from 'naive-ui'
@@ -15,12 +15,24 @@ import { iconFile } from '@/components/icons/names'
 import BaseIcon from '@/core/components/BaseIcon.vue'
 import { useTheme } from '@/core/composables/useTheme'
 
+import { componentCode } from './details'
+import IconDetails from './IconDetails.vue'
+
+import type { IconOptions } from './details'
+import type { IconEntry } from '@/components/icons/search'
+
+const entries = shallowRef<IconEntry[]>([])
+const details = ref<InstanceType<typeof IconDetails>>()
 const query = ref('')
 const { dark, setMode } = useTheme()
 const message = useMessage()
 const { copy } = useClipboard({ legacy: true })
 
-async function copyIcon(name: string, type: '名称' | 'SVG' | '组件' = '名称') {
+async function copyIcon(
+  name: string,
+  type: '名称' | 'SVG' | '组件' = '名称',
+  options?: IconOptions,
+) {
   try {
     let content = name
     if (type === 'SVG') {
@@ -33,7 +45,7 @@ async function copyIcon(name: string, type: '名称' | 'SVG' | '组件' = '名�
         throw new Error('未找到本地 SVG')
       }
     } else if (type === '组件') {
-      content = `<AppIcon name="${name}" />`
+      content = componentCode(name, options)
     }
     await copy(content)
     iconCollection.remember(name)
@@ -48,7 +60,8 @@ async function copyIcon(name: string, type: '名称' | 'SVG' | '组件' = '名�
     <IconBrowser
       v-model:query="query"
       gallery
-      @select="copyIcon"
+      @loaded="entries = $event"
+      @select="details?.open($event)"
     >
       <template #header="{ count }">
         <header>
@@ -95,6 +108,11 @@ async function copyIcon(name: string, type: '名称' | 'SVG' | '组件' = '名�
         </button>
       </template>
     </IconBrowser>
+    <IconDetails
+      ref="details"
+      :entries="entries"
+      @copy="copyIcon"
+    />
   </main>
 </template>
 <style scoped>

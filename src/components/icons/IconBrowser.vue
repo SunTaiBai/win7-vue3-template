@@ -20,7 +20,7 @@ const props = defineProps<{
   value?: string
   gallery?: boolean
 }>()
-const emit = defineEmits<{ select: [name: string] }>()
+const emit = defineEmits<{ select: [name: string]; loaded: [entries: IconEntry[]] }>()
 const query = defineModel<string>('query', { default: '' })
 const { favorites, recent, groups, remember, clearRecent } = iconCollection
 const group = ref<string | null>(null)
@@ -155,6 +155,7 @@ async function load() {
       references.value = new Set(await readNames('references'))
     } else {
       entries.value = createIconIndex(await readNames('index'))
+      emit('loaded', entries.value)
     }
   } catch {
     failed.value = true
@@ -287,7 +288,8 @@ function selectLibrary(key: string, event: MouseEvent) {
                 class="choice"
                 type="button"
                 :title="icon.name"
-                :aria-label="gallery ? '复制名称 ' + icon.name : icon.name"
+                :aria-label="gallery ? '查看详情 ' + icon.name : icon.name"
+                :aria-haspopup="gallery ? 'dialog' : undefined"
                 :aria-pressed="gallery ? undefined : value === icon.name"
                 @click="choose(icon.name)"
               >
