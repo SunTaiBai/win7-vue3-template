@@ -36,6 +36,18 @@ const icon = ref('ion:layers-outline')
 
 后台菜单保存名称字符串。展示组件只请求当前图标文件，使用 CSS 遮罩跟随文字颜色。图标按钮需设置可访问名称。选择器打开时读取索引，按行虚拟滚动，支持英文名称、部分常用中文关键词和样式分类。
 
+## 图标属性
+
+```vue
+<AppIcon name="tabler:settings" :size="24" color="primary" :rotate="90" flip="horizontal" />
+<AppIcon name="lucide:loader" spin title="加载中" />
+<AppIcon :name="menu.icon" fallback="ion:help-circle-outline" />
+```
+
+- `size` 默认跟随字号，支持像素数值和 CSS 长度。`color` 默认继承文字颜色，支持 CSS 颜色以及 `primary`、`accent`、`success`、`warning`、`error`、`info`、`secondary`、`foreground`。
+- `rotate` 接受顺时针角度，`flip` 可选 `horizontal`、`vertical`、`both`。持续旋转 `spin` 可与两者同时使用，系统偏好减少动态效果时自动停用。
+- `title` 为图标提供提示和可访问名称，省略时作为装饰图标。动态名称无效或主图加载失败时显示 `fallback`。备用图标也须随应用发布，写成完整字面量即可。静态名称拼写错误仍会在构建时报告。
+
 ## 构建与部署
 
 Vite 插件 `iconLibrary()` 在开发环境提供完整图库。生产构建排除 `/icons` 浏览页和压缩包，扫描最终 JS 中带引号的完整图标名，仅将对应 SVG、精简索引和涉及图库的许可输出到 `dist/icon-library/`。没有引用时不生成该目录。生产环境的 `IconPicker` 只能选择已发布的图标。

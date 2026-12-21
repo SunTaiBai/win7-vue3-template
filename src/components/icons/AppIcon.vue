@@ -1,35 +1,95 @@
 <!--
-  按图标名称和尺寸渲染单个离线图标。
+  用本地 SVG 遮罩渲染单色图标。
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { iconFile, iconSetOf } from './names'
-/** 单个图标的资源名与显示尺寸。 */
+
 const props = defineProps<{
-  /** 带图库前缀的完整图标名。 */
   name: string
   /** 数字按像素处理，字符串支持 CSS 长度，默认随字号。 */
   size?: number | string
+  /** 项目语义色或 CSS 颜色，默认继承文字颜色。 */
+  color?: string
+  /** 顺时针旋转角度。 */
+  rotate?: number
+  flip?: 'horizontal' | 'vertical' | 'both'
+  spin?: boolean
+  title?: string
+  /** 动态名称无效或对应文件加载失败时使用。 */
+  fallback?: string
 }>()
-/** 宽高共用的 CSS 长度。 */
+
 const width = computed(() =>
   typeof props.size === 'number' ? `${props.size}px` : (props.size ?? '1em'),
 )
-/** 仅为合法名称生成相对部署根目录的 SVG 遮罩地址。 */
-const image = computed(() =>
-  iconSetOf(props.name)
-    ? `url("${import.meta.env.BASE_URL}icon-library/${iconFile(props.name)}")`
-    : undefined,
+const color = computed(() => {
+  const value = props.color
+  if (value && /^(primary|accent|success|warning|error|info|secondary|foreground)$/.test(value)) {
+    return `rgb(var(--color-${value}))`
+  }
+  return value
+})
+const transform = computed(() => {
+  const { flip, rotate, spin } = props
+  if (!rotate && !flip && !spin) {
+    return undefined
+  }
+  const x = flip === 'horizontal' || flip === 'both' ? -1 : 1
+  const y = flip === 'vertical' || flip === 'both' ? -1 : 1
+  return `rotate(${rotate ?? 0}deg) scale(${x}, ${y})`
+})
+function url(name?: string) {
+  return name && iconSetOf(name)
+    ? `${import.meta.env.BASE_URL}icon-library/${iconFile(name)}`
+    : undefined
+}
+const primary = computed(() => url(props.name))
+const fallback = computed(() => url(props.fallback))
+const failed = ref(false)
+// CSS 遮罩没有 error 事件。仅在显式提供备用图标时监听主图加载结果。
+watch(
+  [primary, fallback],
+  ([src, backup], _, onCleanup) => {
+    failed.value = false
+    if (!src || !backup || src === backup || typeof Image === 'undefined') {
+      return
+    }
+    const probe = new Image()
+    probe.onerror = () => {
+      failed.value = true
+    }
+    onCleanup(() => {
+      probe.onerror = null
+    })
+    probe.src = src
+  },
+  { immediate: true },
 )
+const image = computed(() => {
+  const src = !primary.value || failed.value ? fallback.value : primary.value
+  return src ? `url("${src}")` : undefined
+})
 </script>
 <template>
   <span
     v-if="image"
-    aria-hidden="true"
+    :aria-hidden="title ? undefined : true"
+    :aria-label="title"
+    :role="title ? 'img' : undefined"
+    :title="title"
     class="app-icon"
-    :style="{ width, height: width, maskImage: image, WebkitMaskImage: image }"
+    :class="{ 'app-icon--spin': spin }"
+    :style="{
+      width,
+      height: width,
+      color,
+      maskImage: image,
+      WebkitMaskImage: image,
+      '--app-icon-transform': transform,
+    }"
   />
 </template>
 <style scoped>
@@ -40,5 +100,19 @@ const image = computed(() =>
   background: currentColor;
   -webkit-mask: center/contain no-repeat;
   mask: center/contain no-repeat;
+  transform: var(--app-icon-transform, none);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-icon--spin {
+    animation: app-icon-spin 1.2s linear infinite;
+  }
+}
+@keyframes app-icon-spin {
+  from {
+    transform: rotate(0deg) var(--app-icon-transform);
+  }
+  to {
+    transform: rotate(360deg) var(--app-icon-transform);
+  }
 }
 </style>
