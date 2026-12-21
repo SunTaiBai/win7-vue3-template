@@ -9,6 +9,7 @@ import { RouterLink } from 'vue-router'
 
 import { useMessage } from 'naive-ui'
 
+import { iconCollection } from '@/components/icons/collection'
 import IconBrowser from '@/components/icons/IconBrowser.vue'
 import { iconFile } from '@/components/icons/names'
 import BaseIcon from '@/core/components/BaseIcon.vue'
@@ -35,6 +36,7 @@ async function copyIcon(name: string, type: '名称' | 'SVG' | '组件' = '名�
       content = `<AppIcon name="${name}" />`
     }
     await copy(content)
+    iconCollection.remember(name)
     message.success(`已复制${type} · ${name}`)
   } catch {
     message.error(`无法复制${type}，请检查本地资源和剪贴板权限`)

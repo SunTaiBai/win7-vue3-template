@@ -4,11 +4,13 @@
 -->
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 
-import { NButton, NEmpty, NInput, NSelect, NSpin, NVirtualList } from 'naive-ui'
+import { NButton, NEmpty, NInput, NPopconfirm, NSelect, NSpin, NVirtualList } from 'naive-ui'
 
 import AppIcon from './AppIcon.vue'
+import { iconCollection } from './collection'
+import FavoriteButton from './FavoriteButton.vue'
 import { iconSets } from './names'
 import { createIconIndex, searchIcons } from './search'
 
@@ -18,8 +20,19 @@ const props = defineProps<{
   value?: string
   gallery?: boolean
 }>()
-defineEmits<{ select: [name: string] }>()
+const emit = defineEmits<{ select: [name: string] }>()
 const query = defineModel<string>('query', { default: '' })
+const { favorites, recent, groups, remember, clearRecent } = iconCollection
+const group = ref<string | null>(null)
+const groupOptions = computed(() => [
+  { label: '未分组', value: '' },
+  ...groups.value.map((value) => ({ label: value, value })),
+])
+watch(groups, (names) => {
+  if (group.value && !names.includes(group.value)) {
+    group.value = null
+  }
+})
 const host = ref<HTMLElement>()
 const { width } = useElementSize(host)
 const library = ref('all')
@@ -60,23 +73,52 @@ const tabs = computed<[string, string][]>(() => {
     ([prefix]) => available.has(prefix) || (props.gallery && prefix === 'custom'),
   )
   if (props.gallery && import.meta.env.DEV && entries.value.length) {
-    sets.push(['used', '已引用'])
+    sets.unshift(['used', '已引用'])
   }
-  return [['all', '全部'], ...sets]
+  return [['all', '全部'], ['favorites', '收藏'], ['recent', '最近使用'], ...sets]
 })
+// 只用当前索引解析本地记录，避免请求其他项目或构建中未发布的图标。
+const byName = computed(() => new Map(entries.value.map((icon) => [icon.name, icon])))
 const filtered = computed(() => {
-  if (library.value === 'all' && style.value === 'all') {
-    return entries.value
+  let list = entries.value
+  if (library.value === 'favorites' || library.value === 'recent') {
+    const saved = library.value === 'favorites'
+    const names = saved ? [...favorites.value.keys()].reverse() : recent.value
+    list = []
+    for (const name of names) {
+      const icon = byName.value.get(name)
+      if (icon && (!saved || group.value === null || favorites.value.get(name) === group.value)) {
+        list.push(icon)
+      }
+    }
+  } else if (library.value === 'used') {
+    list = list.filter((icon) => references.value.has(icon.name))
+  } else if (library.value !== 'all') {
+    list = list.filter((icon) => icon.prefix === library.value)
   }
-  return entries.value.filter(
-    (icon) =>
-      (library.value === 'all' ||
-        icon.prefix === library.value ||
-        (library.value === 'used' && references.value.has(icon.name))) &&
-      (style.value === 'all' || style.value === styleOf(icon)),
-  )
+  return style.value === 'all' ? list : list.filter((icon) => style.value === styleOf(icon))
 })
 const results = computed(() => searchIcons(filtered.value, query.value))
+const empty = computed(() => {
+  if (!query.value && style.value === 'all') {
+    if (library.value === 'favorites') {
+      return group.value === null ? '点击图标旁的星标即可收藏' : '此分组中没有图标'
+    }
+    if (library.value === 'recent') {
+      return '选过或复制过的图标会出现在这里'
+    }
+    if (library.value === 'custom') {
+      return '将 SVG 放入 tools/icons/custom 并重启开发服务'
+    }
+  }
+  return '没有匹配的图标'
+})
+function choose(name: string) {
+  if (!props.gallery) {
+    remember(name)
+  }
+  emit('select', name)
+}
 const columns = computed(() =>
   props.gallery
     ? Math.max(1, Math.min(5, Math.floor(width.value / 334)))
@@ -171,6 +213,33 @@ function selectLibrary(key: string, event: MouseEvent) {
         {{ label }}
       </button>
     </nav>
+    <div
+      v-if="library === 'favorites' && groups.length"
+      class="management"
+    >
+      <NSelect
+        v-model:value="group"
+        clearable
+        size="small"
+        style="width: 180px"
+        placeholder="全部分组"
+        :options="groupOptions"
+        aria-label="收藏分组筛选"
+      />
+    </div>
+    <div
+      v-if="library === 'recent' && recent.length"
+      class="management"
+    >
+      <NPopconfirm
+        positive-text="清空"
+        negative-text="取消"
+        @positive-click="clearRecent"
+      >
+        <template #trigger><button type="button">清空最近使用</button></template>
+        清空本浏览器的最近使用记录？收藏将保留。
+      </NPopconfirm>
+    </div>
     <NSpin
       v-if="loading"
       class="placeholder"
@@ -185,15 +254,11 @@ function selectLibrary(key: string, event: MouseEvent) {
     <NEmpty
       v-else-if="!rows.length"
       class="placeholder"
-      :description="
-        library === 'custom' && !query
-          ? '将 SVG 放入 tools/icons/custom 并重启开发服务'
-          : '没有匹配的图标'
-      "
+      :description="empty"
     />
     <NVirtualList
       v-else
-      :key="[query, library, style, columns].join(':')"
+      :key="[query, library, group, style, columns].join(':')"
       :items="rows"
       :item-size="rowHeight"
       :padding-top="gallery ? rowHeight - 80 : 8"
@@ -224,7 +289,7 @@ function selectLibrary(key: string, event: MouseEvent) {
                 :title="icon.name"
                 :aria-label="gallery ? '复制名称 ' + icon.name : icon.name"
                 :aria-pressed="gallery ? undefined : value === icon.name"
-                @click="$emit('select', icon.name)"
+                @click="choose(icon.name)"
               >
                 <span class="source">{{ icon.label }}</span>
                 <span>{{ icon.title }}</span>
@@ -239,6 +304,7 @@ function selectLibrary(key: string, event: MouseEvent) {
                 />
               </div>
             </div>
+            <FavoriteButton :name="icon.name" />
           </div>
         </div>
       </template>
@@ -280,12 +346,29 @@ function selectLibrary(key: string, event: MouseEvent) {
   margin-right: auto;
 }
 .gallery .libraries button {
-  padding: 0 clamp(12px, 1.05vw, 24px);
+  padding: 0 clamp(10px, 0.85vw, 22px);
   font-size: 16px;
 }
 .libraries button:hover,
 .libraries button[aria-pressed='true'] {
   color: rgb(var(--color-accent));
+}
+.management {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 10px;
+  color: rgb(var(--color-accent));
+}
+.tile .favorite {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+}
+@media (hover: hover) {
+  .tile:not(:hover):not(:focus-within) .favorite[aria-pressed='false'] {
+    opacity: 0;
+  }
 }
 .libraries button[aria-pressed='true'] {
   border-bottom-color: currentColor;
@@ -329,6 +412,7 @@ function selectLibrary(key: string, event: MouseEvent) {
   display: block;
   text-align: left;
   width: 100%;
+  padding-right: 22px;
   line-height: 19px;
   font-size: 14px;
 }
