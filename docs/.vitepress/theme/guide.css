@@ -83,7 +83,7 @@
   border: 1px solid var(--vp-c-divider);
   border-radius: 9px;
 }
-.vp-doc > div > div[class*='language-'] > button.copy + span.lang {
+.VPDoc .vp-doc > div > div[class*='language-'] > button.copy + span.lang {
   inset: 0 0 auto;
   height: var(--bar-height);
   padding-left: 16px;
@@ -174,11 +174,10 @@
 .vp-doc :not(pre) > code {
   overflow-wrap: anywhere;
 }
-/* 尽量整体换行，避免短枚举或一个属性名的末尾单独占一行。 */
+/* 短枚举整体换行，长签名可以在单元格内折行，不撑开自动布局的表格。 */
 .vp-doc td code {
   display: inline-block;
-  width: max-content;
-  max-width: min(100%, 19em);
+  max-width: 100%;
   vertical-align: baseline;
 }
 .vp-doc :is(td, th) {
