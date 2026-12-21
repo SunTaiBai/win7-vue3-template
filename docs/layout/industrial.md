@@ -1,6 +1,14 @@
 # 工业导航与背景
 
-把 `config.mode` 设置为 `'industrial'`，可直接启用居中标题、左右菜单、内置导航切片和独立的深色主题。切换到其他模式后恢复原主题。要修改默认配色，请看[主题联动](./preferences.md#主题联动)。
+<script setup>
+import LayoutPreview from '../.vitepress/components/LayoutPreview.vue'
+</script>
+
+<LayoutPreview :initial="{mode:'industrial'}" />
+
+在 [src/config/layout.ts](../../src/config/layout.ts) 中保留权限导出并使用 `defineLayout({ mode: 'industrial', preferences })` 即可试用。要调整菜单间距可设置 `modes.industrial.navigation.gap`。
+
+单独使用组件时，把 `config.mode` 设置为 `'industrial'`，可直接启用居中标题、左右菜单、内置导航切片和独立的深色主题。切换到其他模式后恢复原主题。要修改默认配色，请看[主题联动](./preferences.md#主题联动)。
 
 ![实际工业导航，设备管理为选中态，左右功能不同](/layout-demo/industrial.png)
 

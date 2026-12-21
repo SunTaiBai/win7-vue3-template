@@ -4,29 +4,19 @@
 
 ## 如何保存和导入
 
-在应用的 `/layout` 按 <kbd>Alt</kbd> + <kbd>,</kbd>，修改任意设置后点右下角 **导出配置**。下次想继续调整时选 **JSON 备份**。
+推荐打开[布局设计器](./designer.md)。业务应用的 `/layout` 同样支持“复制 TS”和“导出配置”。
 
-<figure class="layout-shot"><img src="/layout-demo/save.png" alt="导出配置菜单包括可重新导入的 JSON 备份、布局配置和项目外观" width="384" height="236" /></figure>
+| 目的         | 操作                               | 结果                                                              |
+| ------------ | ---------------------------------- | ----------------------------------------------------------------- |
+| 交付项目     | 复制代码或下载 `layout.ts`         | 替换 `src/config/layout.ts`，由 `AppLayout` 读取                  |
+| 保留可编辑稿 | 下载 `layout.json`                 | 在设计器的 JSON 页签导入，或用应用抽屉的“导入 JSON”恢复开放的模式 |
+| 查看某个属性 | 点设计器抽屉内带虚线的字段名       | 在“字段 API”查看路径、取值和用途。点击“定位”回到对应面板          |
+| 验证交付权限 | 在预览下方选权限，再点“体验交付版” | 测试者的改动只停留在预览内，返回设计后恢复原稿                    |
 
-| 目的               | 选择      | 之后怎么用                                                                                 |
-| ------------------ | --------- | ------------------------------------------------------------------------------------------ |
-| 留一份可恢复的草稿 | JSON 备份 | 用“导入 JSON”选中 `layout.config.json`，恢复该模式                                         |
-| 提交业务布局       | 布局配置  | 把 `layout.config.ts` 放到业务模块，导入 `layoutConfig` 并传给 `:config`。也可点“复制 TS”  |
-| 给项目换肤         | 项目外观  | 核对差异后合入 `src/config/layoutStyle.ts`。仅普通模式提供，不改变顶栏位置、菜单数据或权限 |
-
-```vue
-<script setup lang="ts">
-import BasicLayout from '@/layouts/BasicLayout.vue'
-import { layoutConfig } from './layout.config'
-</script>
-
-<template>
-  <BasicLayout :config="layoutConfig" />
-</template>
-```
+设计器默认导出所有已配置模式的差异。勾选“展开默认值”可写出各模式已解析的结构与默认主题，外观语义色和未覆盖的样式仍随主题变化。勾选“仅当前模式”会省略其他模式分支，公用项和权限保留。JSON 备份始终保留完整设计稿。项目使用相同的类型定义检查模式和字段，编辑无效时保留上次有效画面。导入只接受 JSON。
 
 ::: warning 导出范围
-TS 和 JSON 保存当前模式的布局快照，包含已生效的结构默认值。路由、菜单树、项目基础外观、其他模式草稿、用户权限和主题偏好需要另行交付。只导入可信的 JSON 文件，导入时布局模式也要在允许范围内。普通外观的本地图片会嵌入导出文件，含临时图片的整组背景在刷新后不保留。
+保存文件前请核对权限和资源路径，尤其是含本地图片的配置。临时图片以数据地址导出，刷新前先保存。设计器的主题面板改动会写入对应模式，业务应用的个人主题偏好独立保存。应用抽屉导入备份时按宿主授权恢复布局，不能从文件覆盖权限、存储键和主题作用域。旧版单模式 JSON 仍可在应用抽屉导入。
 :::
 
 “高级”提供配置代码和恢复项目配置。有 `storageKey` 且会话存储可用时，可以在这里模拟不同分辨率。想撤回一次操作用“撤销”，最多记录 30 步。“重置当前模式”只删当前模式草稿，确认“恢复项目配置”会清除所有模式草稿与撤销历史，保留主题。
@@ -84,21 +74,25 @@ export function preferencesFor(
 
 ## 主题联动
 
-[layoutThemes.ts](../../src/config/layoutThemes.ts) 决定哪些模式使用独立主题。[工业蓝皮肤](../../src/config/themes/industrial.ts) 定义颜色，[主题注册表](../../src/config/themes/index.ts) 提供可选键名。进入工业模式时，布局通过应用提供的主题入口切换当前作用域。根节点 CSS 变量、Naive UI 组件和主题面板都读取同一份结果。
+[layout.ts](../../src/config/layout.ts) 中的 `modes[模式].theme` 决定哪些模式使用独立主题。[工业蓝皮肤](../../src/config/themes/industrial.ts) 定义颜色，[主题注册表](../../src/config/themes/index.ts) 提供可选键名。进入工业模式时，布局通过应用提供的主题入口切换当前作用域。根节点 CSS 变量、Naive UI 组件和主题面板都读取同一份结果。
 
-若要让顶部导航也拥有独立主题，取消示例中第二项的注释。若要所有模式都跟随全局偏好，将映射改为 `{}` 并保留类型声明。
+以下例子让顶部导航拥有独立主题，工业布局继续使用内置的深色工业蓝。给一个模式设置 `theme: false` 即可让它跟随全局主题。
 
 ```ts
-import type { PreferenceOverrides } from '@/core/theme/preferences'
-import type { LayoutMode } from '@/layouts/types'
+import { defineLayout } from '@/layouts/project'
 
-export const layoutThemes: Partial<Record<LayoutMode, PreferenceOverrides>> = {
-  industrial: { preset: 'industrial', mode: 'dark' },
-  // horizontal: { preset: 'blue', mode: 'system', radius: 8 },
-}
+export const preferences = false
+
+export default defineLayout({
+  preferences,
+  mode: 'horizontal',
+  modes: {
+    horizontal: { theme: { preset: 'blue', mode: 'system', radius: 8 } },
+  },
+})
 ```
 
-1. 未配置独立映射的模式使用全局偏好。全局初始值在 [theme.ts](../../src/config/theme.ts)。
+1. 优先读取当前模式的 `theme`，再读取 `common.theme`，最后使用模式默认值。工业布局默认启用独立深色主题，其余模式跟随全局。全局初始值在 [theme.ts](../../src/config/theme.ts)。
 2. 独立模式以项目默认值为基础，叠加本模式映射，再叠加本模式保存的个人修改。全局个人主色不会覆盖工业默认色。切换皮肤会清除自定义主色。
 3. 设置 `allow: ['theme']` 可在抽屉中打开主题面板。关闭入口仍会应用已配置的主题映射。主题作用于当前应用，多个独立布局同时挂载时，最近进入的作用域优先。
 4. 切换布局、卸载或被 `KeepAlive` 暂存时释放当前作用域，恢复上一个主题。再次进入时读取该模式自己的偏好。单独挂载到未提供主题入口的 Vue 应用时，布局不会主动切换主题。

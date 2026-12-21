@@ -38,7 +38,7 @@ npm run dev
 
 开发模式下进入[拖拽布局实验室](docs/dock-layout.md) `/dock`，可体验悬浮组合、标签停靠、交点缩放和布局方案。业务接入示例见[路由注册](docs/dock-layout.md#在路由里注册)和[初始布局](docs/dock-layout.md#手动注册和初始布局)。
 
-[Layout 布局指南](docs/layout.md)提供真实页面对比和配置复制。可直接阅读[完整接入示例](docs/layout/quick-start.md)、[菜单与缓存](docs/layout/menus.md)、[外观设置](docs/layout/appearance.md)、[工业导航](docs/layout/industrial.md)、[主题和权限](docs/layout/preferences.md)、[组件 API](docs/layout/api.md) 与[配置 API](docs/layout/config.md)。未使用布局的项目可执行 `npm run layout:check-bundle` [检查生产依赖](docs/layout/release.md)。
+运行 `npm run docs:dev`，在[布局设计器](docs/layout/designer.md)中实时预览、编辑 JSON、查询 API 和下载配置。路由接入 `AppLayout` 后，只需替换 [src/config/layout.ts](src/config/layout.ts) 即可更换布局。详见 [Layout 布局指南](docs/layout.md)。可直接阅读[完整接入示例](docs/layout/quick-start.md)、[菜单与缓存](docs/layout/menus.md)、[外观设置](docs/layout/appearance.md)、[工业导航](docs/layout/industrial.md)、[主题和权限](docs/layout/preferences.md)、[组件 API](docs/layout/api.md) 与[配置 API](docs/layout/config.md)。未使用布局的项目可执行 `npm run layout:check-bundle` [检查生产依赖](docs/layout/release.md)。
 
 从首页进入[主题实验室](docs/theme-guide.md) `/theme`，左侧可编辑基础设置、项目样式和 Naive UI 变量，右侧可切换自定义组件和 Naive UI 组件预览。搜索支持组件名、变量名和中文说明。
 

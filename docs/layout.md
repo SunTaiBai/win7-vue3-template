@@ -46,11 +46,11 @@ onUnmounted(() => window.removeEventListener('hashchange', redirectBookmark))
 
 # Layout 布局指南
 
-切换下方选项，对比同一个设备列表。点击截图查看原图，或直接查看[路由接入示例](./layout/quick-start.md)、[组件 API](./layout/api.md) 和[配置字段](./layout/config.md)。
+在真实布局中切换菜单、编辑配置，或[打开完整设计器](./layout/designer.md)并排查看代码。
 
 <LayoutPreview />
 
-将复制的代码放进 Vue 的 `<script setup lang="ts">`，在模板中使用 `<BasicLayout :config="config" />`。组件导入、菜单数据、标志和设置权限见[完整示例](./layout/quick-start.md#完整接入示例)。
+第一次接入时，按照[路由示例](./layout/quick-start.md)添加 `AppLayout`。以后直接把生成的 `layout.ts` 替换到 `src/config/layout.ts`。点“查看代码”可编辑 JSON、查询当前模式的字段和复制示例。
 
 通栏分离使用混合导航、顶部通栏、分离式侧栏和品牌风格。查看[两步图解](./layout/appearance.md#通栏顶栏与分离式侧栏)。
 
@@ -67,19 +67,19 @@ npm run layout:studio
 3. 普通模式在“外观”调样式，工业模式在“背景”换图。点击调色板打开主题设置。完成后[导出项目配置或 JSON 备份](./layout/preferences.md#如何保存和导入)。
 
 ::: tip 文档与应用是两个服务
-`npm run docs:dev` 打开阅读站，`npm run layout:studio` 打开可操作的实验室。两个站点的地址都可能以 `/layout` 结尾，请核对终端显示的端口。离线查看本页截图无需启动业务应用。
+`npm run docs:dev` 打开阅读站，`npm run layout:studio` 打开可操作的实验室。两个站点的地址都可能以 `/layout` 结尾，请核对终端显示的端口。文档自带可交互预览，离线部署静态站点即可使用，不依赖业务服务。
 :::
 
 ## 选择接入层级
 
-| 目标                                 | 推荐入口                                                     |
-| ------------------------------------ | ------------------------------------------------------------ |
-| 新建后台模块，自动生成菜单和标签页   | [BasicLayout 完整示例](./layout/quick-start.md#完整接入示例) |
-| 从接口生成菜单、进入详情后保持高亮   | [后台菜单、详情页与缓存](./layout/menus.md)                  |
-| 自己管理导航、选择事件和页面内容     | [Layout 与独立导航](./layout/api.md#layout)                  |
-| 调整普通侧栏留白、图片、菜单选中样式 | [普通布局外观](./layout/appearance.md)                       |
-| 设计标题居中、两侧分组的监控大屏     | [工业导航与背景](./layout/industrial.md)                     |
-| 限制用户能改哪些字段、恢复主题       | [偏好设置与主题](./layout/preferences.md)                    |
-| 项目不用布局，检查打包结果           | [生产打包与排错](./layout/release.md)                        |
+| 目标                                 | 推荐入口                                      |
+| ------------------------------------ | --------------------------------------------- |
+| 新建后台模块，自动生成菜单和标签页   | [AppLayout 路由接入](./layout/quick-start.md) |
+| 从接口生成菜单、进入详情后保持高亮   | [后台菜单、详情页与缓存](./layout/menus.md)   |
+| 自己管理导航、选择事件和页面内容     | [Layout 与独立导航](./layout/api.md#layout)   |
+| 调整普通侧栏留白、图片、菜单选中样式 | [普通布局外观](./layout/appearance.md)        |
+| 设计标题居中、两侧分组的监控大屏     | [工业导航与背景](./layout/industrial.md)      |
+| 限制用户能改哪些字段、恢复主题       | [偏好设置与主题](./layout/preferences.md)     |
+| 项目不用布局，检查打包结果           | [生产打包与排错](./layout/release.md)         |
 
 需要将多个工作窗口停靠、拆分或悬浮时，参阅独立的 [DockLayout 工作台](./dock-layout.md)。

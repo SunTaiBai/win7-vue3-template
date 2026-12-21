@@ -2,6 +2,19 @@
 
 `BasicLayout` 与 `Layout` 共用 `config: LayoutConfig`。可选字段省略时继承模式和项目设置。下表使用 TypeScript 的字段名，组件属性见 [组件 API](./api.md)。
 
+## LayoutProject 项目配置
+
+[设计器](./designer.md) 中的“字段 API”随模式筛选控件。按字段名或用途搜索，点“定位”可打开实际设置。下面的表格也覆盖代码专用字段。
+
+| 字段          | 类型                      | 用途                                                                                                                |
+| ------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `mode`        | `LayoutMode`              | 初始布局，省略时使用 `sidebar`                                                                                      |
+| `common`      | 共享配置                  | 标题的 `title`、`logo` 和 `enabled` 放在 `common.brand`。缓存和边距放在 `common.content`。共享主题用 `common.theme` |
+| `modes`       | 对应模式的 `ModeSettings` | 只读当前模式分支，优先于共享配置。模式内的 `theme` 允许主题覆盖对象或 `false`                                       |
+| `preferences` | `Preferences`             | 默认关闭，可按路径和模式授权，见[偏好设置](./preferences.md)                                                        |
+
+项目文件把 `preferences` 声明为同文件的命名导出，再传给 `defineLayout`，构建时可移除关闭的偏好模块。设计器生成的文件已包含这一声明。传给 `defineLayout` 时，可把下面的相对字段路径放进 `modes[模式]`。例如侧栏宽度写在 `modes.sidebar.sidebar.width`，权限路径为 `sidebar.width`。顶部导航不接受侧栏，工业模式沿用独有的背景和分组，普通布局使用 `appearance` 管理视觉样式。使用底层 `LayoutConfig` 时可直接传入下表字段。
+
 ## 布局预设
 
 `config.mode` 选择结构，同时引入该结构的默认配置。一般只需要写差异，例如 `{ mode: 'industrial', brand: { title: '能源中心' } }`。可用模式以 [modes.ts](../../src/layouts/modes.ts) 为准，完整字段和单位见 [types.ts](../../src/layouts/types.ts)。
@@ -94,7 +107,7 @@ export const plantLayout = mergeLayoutConfig(industrial, {
 
 ## LayoutStyle
 
-常规实例读取 `config.appearance`。项目级 [layoutStyle.ts](../../src/config/layoutStyle.ts) 接收 `ProjectStyle`，额外支持 `modes[普通模式]`。同一层的 `dark` 和 `light` 只覆盖该明暗状态。默认值会跟随主题字号、圆角和颜色。
+常规实例读取 `config.appearance`。项目入口使用 `modes[普通模式].appearance`。同一层的 `dark` 和 `light` 只覆盖该明暗状态。默认值会跟随主题字号、圆角和颜色。
 
 | 路径（省略 `appearance.`）                                       | 可用值与行为                                                                                                                                |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

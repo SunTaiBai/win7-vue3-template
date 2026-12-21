@@ -1,20 +1,16 @@
 # 接入路由布局
 
-业务后台优先使用 `BasicLayout`。它已放置子路由出口和设置入口，父页面只需渲染一个组件。项目现有的 [App.vue](../../src/App.vue)、[启动入口](../../src/core/bootstrap.ts) 和 [路由插件](../../src/core/plugins/index.ts) 可以保持原样。
+业务后台可以直接使用 [AppLayout](./api.md#applayout)，把默认模式、结构、外观、主题和交付权限集中放在 [src/config/layout.ts](../../src/config/layout.ts)。项目现有的 [App.vue](../../src/App.vue)、[启动入口](../../src/core/bootstrap.ts) 和 [路由插件](../../src/core/plugins/index.ts) 可以保持原样。
 
 ## 先跑通一个页面
 
-打开 `src/router/index.ts`，把下面这项放进现有的 `routes` 数组。它复用项目已有的设备列表，适合先验证菜单、默认跳转和设置权限。
+打开 `src/router/index.ts`，把下面这项放进现有的 `routes` 数组。它复用项目已有的设备列表，适合先验证菜单和默认跳转。
 
-```ts{5-8}
+```ts
 {
   path: '/admin',
-  component: () => import('@/layouts/BasicLayout.vue'),
+  component: () => import('@/layouts/AppLayout.vue'),
   redirect: '/admin/devices',
-  props: {
-    config: { brand: { title: '设备中心' }, content: { keepAlive: true } },
-    preferences: { allow: ['sidebar.width', 'content.padding'] },
-  },
   children: [
     {
       path: 'devices',
@@ -25,11 +21,46 @@
 },
 ```
 
-运行 `npm run dev`，在应用地址后加 `/admin`。看到“设备列表”就说明父路由和子页面已经接通。按 <kbd>Alt</kbd> + <kbd>,</kbd> 检查面板，只应看到侧栏宽度、内容边距两个配置项。
+运行 `npm run dev`，在应用地址后加 `/admin`。看到“设备列表”就说明父路由和子页面已经接通。正式接入时把 `DevicePage.vue` 换成自己的业务页。
 
-::: tip 接入自己的业务
-把 `DevicePage.vue` 换成实际页面。想先体验所有设置，把 `props.preferences` 改成 `true`。项目无需偏好入口时删掉 `preferences` 即可。下方完整示例可独立运行，试用完可删除这条 `/admin` 路由。
-:::
+## 以后只改一个文件
+
+打开[布局设计器](./designer.md)，修改配置后下载 `layout.ts`，替换 `src/config/layout.ts`。也可以手写以下内容。
+
+```ts
+import { defineLayout } from '@/layouts/project'
+
+import type { Preferences } from '@/layouts/preferences/access'
+
+export const preferences: Preferences = {
+  allow: ['mode', 'sidebar.width', 'content.padding'],
+  modes: ['sidebar', 'mixed', 'industrial'],
+}
+
+export default defineLayout({
+  mode: 'mixed',
+  common: {
+    brand: { title: '设备中心' },
+    content: { keepAlive: true },
+  },
+  modes: {
+    sidebar: { sidebar: { width: 248 } },
+    mixed: {
+      header: { placement: 'full' },
+      sidebar: { detached: true },
+      appearance: { preset: 'brand' },
+    },
+    industrial: { navigation: { gap: -12 } },
+  },
+  preferences,
+})
+```
+
+1. 访问 `/admin`，检查顶栏是否通栏、侧栏是否独立留白。混合模式需要有子菜单的一级入口才会显示侧栏内容，示例只有一个叶子节点，可在下方完整示例试用多级导航。
+2. 按 <kbd>Alt</kbd> + <kbd>,</kbd>，切到工业布局。顶部会使用内置图片和工业深色主题，侧栏配置自动隐藏。
+3. 将 `preferences` 改为 `false`，用户看到的页面将隐藏设置入口。开发用的 `/layout` 为了方便调试，始终开放完整面板。
+
+**只使用一种布局**时，保留 `export const preferences = false`，下面写 `export default defineLayout({ mode: 'industrial', preferences })` 即可。命名导出让构建器在打包时确定是否移除设置模块。路由、业务菜单、页面组件和插槽由业务代码维护，切换布局不必重新注册路由。多个模块需要不同配置或权限时，按下例给 `BasicLayout` 传自己的配置。
 
 ## 完整接入示例
 

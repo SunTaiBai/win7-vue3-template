@@ -1,6 +1,14 @@
 # Layout 组件 API
 
-常规后台从 [BasicLayout](#basiclayout) 开始。已有自己的路由状态或标签管理器时，使用 [Layout](#layout)。布局配置另见 [LayoutConfig 字段表](./config.md)。
+常规后台从 [AppLayout](#applayout) 开始。需要自己维护路由状态或标签管理器时可用 [Layout](#layout)。布局配置另见 [配置字段](./config.md)。
+
+## AppLayout
+
+在父路由上使用 `component: () => import('@/layouts/AppLayout.vue')`。组件自动读取 [src/config/layout.ts](../../src/config/layout.ts)，支持传入菜单、标签跟踪选项及布局插槽。所有使用此入口的页面共享默认配置。完整配置见[路由接入](./quick-start.md)。
+
+## RouterLayout
+
+只需要路由、菜单、标签缓存及插槽时，可直接导入 `@/layouts/RouterLayout.vue`。支持 `config`、`menus` 和 `trackHiddenTabs`，可选 `theme` 传入布局的独立主题或 `false`。组件无偏好设置依赖。
 
 ## BasicLayout
 
@@ -25,12 +33,13 @@ const preferences: Preferences = { allow: ['mode', 'sidebar.width'], modes: ['si
 
 作为父路由组件或其外壳使用。它读取所在层的路由记录，在内部渲染 `RouterView`，点击菜单调用 `router.push(key)`。业务侧监听路由变化即可。需要接管点击事件时用 [Layout](#layout)。
 
-| 属性              | 类型                                     | 省略时的行为                                                           |
-| ----------------- | ---------------------------------------- | ---------------------------------------------------------------------- |
-| `config`          | [LayoutConfig](./config.md#layoutconfig) | 侧边导航，使用项目默认外观                                             |
-| `menus`           | `LayoutMenuItem[]`                       | 从路由生成菜单。传入空数组会隐藏所有菜单项                             |
-| `preferences`     | `boolean` 或 `PreferenceOptions`         | 关闭设置、快捷键和偏好存储                                             |
-| `trackHiddenTabs` | `boolean`                                | 默认关闭。启用偏好设置时自动跟踪隐藏标签，缓存还需 `content.keepAlive` |
+| 属性              | 类型                                     | 省略时的行为                                                                     |
+| ----------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `project`         | `LayoutProject`                          | 不读取项目文件。显式传入时优先于 `config`，单独传的 `preferences` 优先于项目权限 |
+| `config`          | [LayoutConfig](./config.md#layoutconfig) | 侧边导航，使用项目默认外观                                                       |
+| `menus`           | `LayoutMenuItem[]`                       | 从路由生成菜单。传入空数组会隐藏所有菜单项                                       |
+| `preferences`     | `boolean` 或 `PreferenceOptions`         | 关闭设置、快捷键和偏好存储                                                       |
+| `trackHiddenTabs` | `boolean`                                | 默认关闭。启用偏好设置时自动跟踪隐藏标签，缓存还需 `content.keepAlive`           |
 
 ### PreferenceOptions
 
@@ -165,4 +174,7 @@ const menus = [
 | ------------------------------- | ------------------ | ---------------------------------------------------------- |
 | `routeMenus(routes, base = '')` | `LayoutMenuItem[]` | `routes` 接收只读路由记录数组，`base` 是相对子路由的父路径 |
 | `mergeLayoutConfig(...parts)`   | `LayoutConfig`     | 依次递归合并配置，数组整体替换，不修改传入值               |
+| `defineLayout(project)`         | `LayoutProject`    | 校验配置所属的模式，原样返回项目定义                       |
+| `modeConfig(project, mode?)`    | `LayoutConfig`     | 读取当前或指定模式的结构和外观                             |
+| `modeTheme(mode, project?)`     | `LayoutTheme`      | 解析模式默认主题，返回 `false` 时跟随全局                  |
 | `defineLayoutStyle(style)`      | `ProjectStyle`     | 提供类型检查和补全，原样返回外观定义                       |

@@ -1,5 +1,11 @@
 # 普通布局外观
 
+<script setup>
+import LayoutPreview from '../.vitepress/components/LayoutPreview.vue'
+</script>
+
+<LayoutPreview :initial="{ mode: 'sidebar', modes: { sidebar: { sidebar: { detached: true }, appearance: { preset: 'rounded' } } } }" />
+
 **快速试用**　打开 `/layout`，按 `Alt + ,`，在“布局”选择侧边、顶部、混合或全屏，再到“外观”选择风格。切换风格保留菜单结构、路由、主题和你逐项修改的值。工业布局继续使用自己的背景图层、菜单切片与主题，不读取普通外观。
 
 ## 通栏顶栏与分离式侧栏
@@ -67,13 +73,13 @@ const config = {
 2. 按原始菜单树层级或业务键定制时使用 `menu.levels` 和 `menu.overrides`，优先级依次为公共、分区、层级、单项。根菜单是第 1 层，混合导航的二级菜单即使移到侧栏也仍是第 2 层。单项键与菜单 `key` 一致。层级与单项使用 `ItemStyle`，普通文字色直接写 `color`，选中背景可以写 `active: { background: { color: 'primary/16' } }`。
 3. 区域和各菜单状态的“背景颜色”右侧都有图层按钮。纯色可用主题色或自定义颜色，渐变可调整角度和多个均匀分布的色标，图片可设置适配、位置和遮罩。对透明菜单切片，未另行指定背景的交互状态会沿用普通图片。需要不同选中切片时单独设置选中状态。
 4. 展开“高级选项 · 多图层”可叠加背景，数组从底到顶绘制。各图片层可独立调整位置、透明度、缩放和旋转。对照片加 `mask: 'surface'` 可随明暗主题切换遮罩颜色，`maskOpacity` 控制浓度，`fadeMask` 可向下渐隐。模糊只影响底图。
-5. 选择本地文件后可以立即预览。含临时图片的整组背景不会写入会话存储，刷新或离开布局前请先导出。导出时图片内嵌为数据地址，大图建议换为项目资源路径。外观导出仅包含视觉配置，若要同时保存顶栏位置、分离开关和逐项菜单配置，请在“导出配置”中选择“布局配置”或“JSON 备份”。
+5. 选择本地文件后可以立即预览。含临时图片的整组背景不会写入会话存储，刷新或离开布局前请先导出。导出时图片内嵌为数据地址，大图建议换为项目资源路径。在“导出配置”中选择“项目入口”或“JSON 备份”，结构和外观会一起保存。
 
 <figure class="layout-shot"><img src="/layout-demo/fill.png" width="384" height="680" loading="lazy" alt="侧边栏渐变背景，115 度，从主色 28% 过渡到容器底色" /><figcaption>点击背景颜色右边的图层图标，再选“渐变”。</figcaption></figure>
 
 ## 给整个项目换一种风格
 
-打开 [layoutStyle.ts](../../src/config/layoutStyle.ts)，只改 `preset` 即可应用到所有未单独设置风格的普通布局。项目默认使用经典。七种风格的具体差异见 [presets.ts](../../src/layouts/styles/presets.ts)。
+打开 [layout.ts](../../src/config/layout.ts)，修改 `modes[模式].appearance.preset`。项目默认使用经典。七种风格的具体差异见 [presets.ts](../../src/layouts/styles/presets.ts)。
 
 | 风格 | 配置值    | 主要变化                                                 |
 | ---- | --------- | -------------------------------------------------------- |
@@ -85,25 +91,27 @@ const config = {
 | 清透 | `mist`    | 顶栏和侧栏叠加主题渐变，顶部选中菜单带下划线             |
 | 品牌 | `brand`   | 顶栏使用主题主色和配套文字色，侧栏用竖线标记选中项       |
 
-例如让整个项目使用简约风格，只给顶部导航使用圆润风格，深色模式下单独调整选中背景。下面的内容可直接放进 `src/config/layoutStyle.ts`。
+以下代码可以直接放入 `src/config/layout.ts`。侧边和混合模式复用相同的菜单差异，顶部导航独立使用圆润预设。
 
 ```ts
-import { defineLayoutStyle } from '../layouts/styles/model'
+import { defineLayout } from '@/layouts/project'
+import type { LayoutStyle } from '@/layouts'
 
-export default defineLayoutStyle({
+const shared = {
   preset: 'simple',
-  menu: {
-    fontSize: 14,
-    gap: 4,
-    active: { color: 'accent', background: 'primary/12' },
-  },
-  dark: {
-    menu: { active: { background: 'primary/24' } },
-    sidebar: { background: 'elevated' },
-  },
+  menu: { fontSize: 14, gap: 4, active: { color: 'accent', background: 'primary/12' } },
+  dark: { menu: { active: { background: 'primary/24' } } },
+} satisfies LayoutStyle
+
+export const preferences = false
+
+export default defineLayout({
+  preferences,
+  mode: 'sidebar',
   modes: {
-    horizontal: { preset: 'rounded', menu: { active: { indicator: 'bottom' } } },
-    mixed: { tabs: { style: 'card', showClose: 'hover' } },
+    sidebar: { appearance: shared },
+    mixed: { appearance: { ...shared, tabs: { style: 'card', showClose: 'hover' } } },
+    horizontal: { appearance: { preset: 'rounded', menu: { active: { indicator: 'bottom' } } } },
   },
 })
 ```
@@ -154,13 +162,13 @@ const preferences: PreferenceOptions = {
 
 颜色优先选主题色。`primary/12` 表示当前主题主色、不透明度 12%，换肤后继续跟随。文字可使用 `foreground`、`accent` 或主色底上的 `on-primary`。业务需要固定色时可用 `#1677FF`，已有业务变量时可用 `var(--brand)`。可用语义色见 [colorReference.ts](../../src/core/theme/colorReference.ts)。
 
-样式按字段依次应用主题基础值、所选风格、项目公共配置、`modes[当前模式]` 和实例的 `appearance`。已授权的草稿先合入实例配置，同一路径以草稿为准。每一层先读取通用值，再读取该层的 `light` 或 `dark`。例如项目公共配置明确写了 `menu.gap`，切换风格时这个值会保留。省略字段即可继续继承。尺寸使用 px，完整字段和默认值见 [model.ts](../../src/layouts/styles/model.ts)。
+样式按字段依次应用主题基础值、所选风格、分离式侧栏默认值和当前模式的 `appearance`。已授权的草稿先合入实例配置，同一路径以草稿为准。每一层先读取通用值，再读取该层的 `light` 或 `dark`。例如当前模式明确写了 `menu.gap`，切换风格时这个值会保留。省略字段即可继续继承。尺寸使用 px，完整字段和默认值见 [model.ts](../../src/layouts/styles/model.ts)。
 
 ## 可视化调试和导出
 
 1. 在“外观”编辑“通用”或“仅深色 / 仅浅色”。当前主题另有单独设置时，该设置优先。点击字段旁的还原按钮清除本次覆盖，重新继承项目值。顶部重置按钮会重置当前模式的整个布局草稿。
 2. 完整权限下，点抽屉底部“从页面选取配置区域”，再点实际菜单、标签页、侧栏或内容区，可直接展开对应分组。切换结构后，草稿按模式分别保留。
-3. 在“导出配置”中点“项目外观 · layoutStyle.ts”。文件基于当前项目外观配置，将当前模式的显式差异合入对应的 `modes` 项，保留主题引用和其他模式已有项目值。其他模式尚未导出的会话草稿不会写入。核对差异后再合入项目文件。若要将某组修改用于所有普通模式，把相应字段移到顶层。
+3. 点击“导出配置 → 项目入口”，核对生成的 `layout.ts`。全部已编辑模式、主题引用与原定交付权限会一起保留。
 4. `allow: ['appearance']` 开放全部普通外观。仅授权 `appearance.menu` 时不包含 `appearance.dark.menu` 或 `appearance.light.menu`。按需额外开放这些路径。主题窗口由 `theme` 授权，导出工具需要完整权限。关闭偏好设置后，项目外观仍生效。
 
 旧配置里的普通菜单字体、状态颜色、透明度、背景和 `navigation.gap` 在解析时迁移到 `appearance.menu`。普通区域原有的背景迁移到 `appearance` 下的对应区域，旧字段授权仍可用。新旧字段同时存在时以新字段为准。逐个菜单的 `menu.overrides` 继续生效。工业模式保留原字段与负间距。
