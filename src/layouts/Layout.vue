@@ -17,7 +17,7 @@ import LayoutNavigation from './LayoutNavigation.vue'
 import MenuIcon from './MenuIcon.vue'
 import { resolveLayout } from './modes'
 import { trail } from './navigation'
-import { menuStyleKey } from './styles/menu'
+import { layoutStyleKey } from './styles/menu'
 import { resolveStyle, styleVariables } from './styles/resolve'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
@@ -43,7 +43,7 @@ const c = computed(() => resolveLayout(props.config))
 /** 外观仅作用于本布局实例，工业模式不生成普通样式。 */
 const tokens = inject(themeTokensKey, undefined)
 const appearance = computed(() => resolveStyle(c.value, tokens?.value))
-provide(menuStyleKey, appearance)
+provide(layoutStyleKey, appearance)
 const variables = computed(() => styleVariables(appearance.value))
 /** 应用可选的主题作用域入口，独立使用时允许缺省。 */
 const enterScope = inject(themeScopeKey, undefined)
@@ -61,10 +61,7 @@ if (enterScope) {
     { immediate: true },
   )
 }
-provide(
-  'jsj-layout-images',
-  computed(() => c.value.mode === 'industrial'),
-)
+
 /** 未提供菜单时按空树渲染。 */
 const menus = computed(() => props.menus ?? [])
 /** 从顶层到当前菜单的完整路径。 */
@@ -132,6 +129,12 @@ watch(
 )
 /** 仅桌面端允许折叠为图标栏。 */
 const collapsed = computed(() => !isSmall.value && folded.value)
+/** 折叠栏可继承展开背景、隐藏装饰，或使用单独的背景。 */
+const railPaint = computed(() => {
+  const side = appearance.value?.sidebar
+  if (!side || !collapsed.value || side.collapsedMode === 'inherit') return side?.background
+  return side.collapsedMode === 'custom' ? side.collapsedBackground : 'surface'
+})
 /** 决定标题是否随侧栏一起显示。 */
 const sideBrand = computed(
   () =>
@@ -139,6 +142,14 @@ const sideBrand = computed(
     (c.value.header?.enabled === false ||
       c.value.brand?.position === 'sidebar' ||
       (c.value.mode === 'sidebar' && c.value.brand?.position === undefined)),
+)
+/** 通栏标题沿用侧栏标志。自定义导航序列仍由业务控制标题位置。 */
+const fullBrand = computed(
+  () =>
+    hasSide.value &&
+    !sideBrand.value &&
+    c.value.header?.placement === 'full' &&
+    (!mixed.value || !c.value.navigation?.items),
 )
 /** 按折叠状态选择侧栏宽度。 */
 const sideWidth = computed(() =>
@@ -174,7 +185,10 @@ function chooseTop(key: string) {
     :class="{ 'jsj-standard': c.mode !== 'industrial', 'jsj-maximized': maximized }"
     @keydown.esc="drawer = false"
   >
-    <LayoutBackground :background="c.background" />
+    <LayoutBackground
+      :paint="appearance?.layout.background"
+      :background="c.background"
+    />
     <button
       v-if="hasSide && isSmall && drawer"
       type="button"
@@ -186,12 +200,16 @@ function chooseTop(key: string) {
       v-if="hasSide && (!isSmall || drawer)"
       :class="{ 'jsj-drawer': isSmall }"
       :data-collapsed="collapsed"
+      :data-fold-paint="appearance?.sidebar.collapsedMode"
       :style="{ width: sideWidth }"
       @mouseenter="!pinned && (folded = false)"
       @mouseleave="!pinned && (folded = true)"
       @focusin="!pinned && (folded = false)"
     >
-      <LayoutBackground :background="c.sidebar?.background" />
+      <LayoutBackground
+        :paint="railPaint"
+        :background="c.sidebar?.background"
+      />
       <div
         v-if="sideBrand && c.brand"
         :style="{ height: headerHeight }"
@@ -272,8 +290,23 @@ function chooseTop(key: string) {
       v-if="c.header?.enabled !== false || (hasSide && isSmall)"
       :style="{ height: headerHeight }"
     >
-      <LayoutBackground :background="c.header?.background" />
+      <LayoutBackground
+        :paint="appearance?.header.background"
+        :background="c.header?.background"
+      />
       <slot name="header">
+        <LayoutBrand
+          v-if="fullBrand && c.brand"
+          class="full-brand"
+          :brand="c.brand"
+        >
+          <template
+            v-if="$slots['sidebar-logo']"
+            #logo
+          >
+            <slot name="sidebar-logo" />
+          </template>
+        </LayoutBrand>
         <button
           v-if="hasSide"
           type="button"
@@ -299,7 +332,7 @@ function chooseTop(key: string) {
         </button>
         <template v-if="c.mode === 'sidebar'">
           <LayoutBrand
-            v-if="!sideBrand && c.brand"
+            v-if="!sideBrand && !fullBrand && c.brand"
             :brand="c.brand"
           />
           <div
@@ -332,7 +365,7 @@ function chooseTop(key: string) {
           :active-key="mixed ? path[0]?.key : activeKey"
           :menu="c.menu"
           :navigation="c.navigation"
-          :brand="sideBrand ? undefined : c.brand"
+          :brand="sideBrand || fullBrand ? undefined : c.brand"
           @select="chooseTop"
         >
           <template
@@ -354,21 +387,30 @@ function chooseTop(key: string) {
         class="jsj-tabs"
         :style="{ height: lengthCss(c.tabbar?.height) }"
       >
-        <LayoutBackground :background="c.tabbar?.background" />
+        <LayoutBackground
+          :paint="appearance?.tabs.background"
+          :background="c.tabbar?.background"
+        />
         <slot name="tabs" />
       </div>
       <main
         ref="content"
         :style="{ padding: lengthCss(c.content?.padding) }"
       >
-        <LayoutBackground :background="c.content?.background" />
+        <LayoutBackground
+          :paint="appearance?.content.background"
+          :background="c.content?.background"
+        />
         <slot />
       </main>
       <footer
         v-if="c.footer?.enabled !== false && $slots.footer"
         :style="{ height: lengthCss(c.footer?.height) }"
       >
-        <LayoutBackground :background="c.footer?.background" />
+        <LayoutBackground
+          :paint="appearance?.footer.background"
+          :background="c.footer?.background"
+        />
         <slot name="footer" />
       </footer>
     </div>
@@ -392,6 +434,7 @@ function chooseTop(key: string) {
 }
 .jsj-standard {
   display: grid;
+  background-color: var(--_jsj-layout-background);
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
 }
@@ -537,6 +580,12 @@ main {
   border-top: var(--_jsj-footer-border);
   box-shadow: var(--_jsj-footer-shadow);
 }
+.jsj-standard aside[data-collapsed='true'][data-fold-paint='custom'] {
+  background-color: var(--_jsj-sidebar-collapsed-background);
+}
+.jsj-standard aside[data-collapsed='true'][data-fold-paint='plain'] {
+  background-color: var(--surface);
+}
 .jsj-standard aside[data-collapsed='true'] .jsj-list {
   padding-inline: min(var(--_jsj-sidebar-collapsed-padding), 20%);
 }
@@ -590,6 +639,18 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   box-shadow: var(--_jsj-header-shadow);
   padding: 0 12px 0 8px;
   gap: 12px;
+}
+.full-brand {
+  padding-inline: 8px;
+  max-width: 45%;
+  flex-shrink: 0;
+}
+@media (max-width: 540px) {
+  .full-brand {
+    font-size: 15px;
+    padding-inline: 2px;
+    gap: 6px;
+  }
 }
 .jsj-standard .jsj-toggle {
   width: 32px;

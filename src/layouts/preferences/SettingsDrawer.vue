@@ -12,6 +12,8 @@ import HelpTip from '@/components/HelpTip.vue'
 import { themeTokensKey } from '@/core/theme/scope'
 
 import { hasMenuImage, menuGroups } from '../navigation'
+import { hasImage } from '../styles/paint'
+import { resolveStyle } from '../styles/resolve'
 import { appearanceGroups } from './appearance'
 import { visibleRegions } from './background'
 import { oppositeGroup, positionGroup, readValue, updateValue } from './editor'
@@ -138,7 +140,15 @@ const parts = computed(() =>
   menuGroups(props.menus, props.config.navigation ?? {}, props.config.brand),
 )
 /** 图片已提供轮廓时隐藏形状控件。 */
-const imageShape = computed(() => industrial.value && hasMenuImage(props.config.menu?.item))
+const imageShape = computed(() => {
+  if (industrial.value) return hasMenuImage(props.config.menu?.item)
+  const style = resolveStyle(props.config, tokens?.value)
+  const areas =
+    mode.value === 'mixed'
+      ? [style?.topMenu, style?.sideMenu]
+      : [mode.value === 'sidebar' ? style?.sideMenu : style?.topMenu]
+  return areas.every((area) => hasImage(area?.normal.background))
+})
 /** 从当前布局快照读取字段值。 */
 const get = (key: string) => readValue(props.config, key)
 /** 同时根据权限、模式和依赖开关判断字段是否可见。 */
@@ -312,9 +322,18 @@ const { picking, finish } = usePicker(
   (area, state) => {
     pickedState.value = state
     if (area) {
-      if (area === '系统标题') tab.value = '标题'
-      else if (showAppearance.value && area !== '布局') {
-        pickedGroup.value = area === '菜单项' ? '菜单' : area === '顶部导航' ? '顶部栏' : area
+      if (area === '系统标题' && industrial.value) tab.value = '标题'
+      else if (showAppearance.value) {
+        pickedGroup.value =
+          area === '系统标题'
+            ? '标题背景'
+            : area === '布局'
+              ? '整体背景'
+              : area === '菜单项'
+                ? '菜单'
+                : area === '顶部导航'
+                  ? '顶部栏'
+                  : area
         tab.value = '外观'
       } else if (area === '菜单项') tab.value = '导航'
       else if (showBackground.value && area !== '侧边栏') background(area)

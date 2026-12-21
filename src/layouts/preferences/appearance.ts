@@ -20,7 +20,7 @@ export const names: Record<StylePreset, string> = {
 function fields(area: string, items: Field[]) {
   return items.map((f) => ({ ...f, key: `appearance.${area}.${f.key}` }))
 }
-/** 普通布局仅使用主题色控件，不提供工业图层入口。 */
+/** 文字、边线等单色字段复用主题选择器。 */
 function color(key: string, label: string): Field {
   return {
     key,
@@ -34,7 +34,11 @@ function px(key: string, label: string, help: string, max = 48): Field {
   return { ...number(key, label, help, 0, max), unit: 'px' }
 }
 
-const background = color('background', '背景颜色')
+const background: Field = {
+  ...color('background', '背景颜色'),
+  kind: 'paint',
+  help: '直接调色，或点图层按钮设置图片、渐变和多层背景。',
+}
 const text = color('color', '文字颜色')
 const shadow = toggle('shadow', '投影', '在区域边缘绘制轻微阴影，突出层次。')
 const surface = [
@@ -55,7 +59,7 @@ function stateFields(area: 'menu' | MenuArea | 'tabs') {
       label,
       fields: fields(`${area}.${key}`, [
         text,
-        background,
+        area === 'tabs' ? color('background', '背景颜色') : background,
         ...(area !== 'tabs'
           ? [
               color('iconColor', '图标颜色'),
@@ -100,7 +104,8 @@ export function appearanceGroups(config: LayoutConfig, can: (path: string) => bo
     (config.mode === 'sidebar' || config.mode === 'mixed') && config.sidebar?.enabled !== false
   const header = config.header?.enabled !== false
   const menu = side || (header && config.mode !== 'sidebar')
-  const available = (field: Field) => can(field.key)
+  const available = (field: Field) =>
+    can(field.key) || (field.kind === 'paint' && can(`${field.key}.color`))
   return [
     ...Object.entries(menuAreas).map(([area, label]) => ({
       title: area === 'menu' ? '菜单' : `${label}菜单`,
@@ -125,6 +130,13 @@ export function appearanceGroups(config: LayoutConfig, can: (path: string) => bo
       ]),
       states: stateFields(area as 'menu' | MenuArea),
     })),
+    { title: '整体背景', visible: true, fields: fields('layout', [background]) },
+    {
+      title: '标题背景',
+      visible:
+        (side || header) && config.brand?.enabled !== false && config.brand?.position !== false,
+      fields: fields('brand', [background]),
+    },
     { title: '弹出菜单容器', visible: menu, fields: fields('popup', [...surface, radius]) },
     {
       title: '侧边栏',
@@ -145,6 +157,13 @@ export function appearanceGroups(config: LayoutConfig, can: (path: string) => bo
           label: '侧栏圆角',
           help: '按左上、右上、右下、左下调整圆角。',
         },
+        select(
+          'collapsedMode',
+          '折叠背景',
+          '折叠后沿用展开背景，或改用无图的主题底色和独立背景。',
+          { inherit: '继承展开样式', plain: '主题底色', custom: '独立设置' },
+        ),
+        { ...background, key: 'collapsedBackground', label: '折叠底图' },
         px('collapsedPadding', '折叠留白', '折叠为图标时的水平留白。', 24),
         select('borderSide', '边框位置', '显示右侧分隔线或完整边框。', {
           right: '仅右侧',

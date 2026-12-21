@@ -16,7 +16,16 @@ function inheritedFields(source: object, overrides: object) {
   for (const [key, value] of Object.entries(source)) {
     const next = (overrides as Record<string, unknown>)[key]
     if (next === undefined) result[key] = value
-    else if (value && typeof value === 'object' && next && typeof next === 'object') {
+    else if (
+      key !== 'background' &&
+      key !== 'collapsedBackground' &&
+      !Array.isArray(value) &&
+      !Array.isArray(next) &&
+      value &&
+      typeof value === 'object' &&
+      next &&
+      typeof next === 'object'
+    ) {
       const children = inheritedFields(value, next)
       if (Object.keys(children).length) result[key] = children
     }
@@ -33,7 +42,10 @@ export function styleFile(config: LayoutConfig, project: ProjectStyle = projectS
   for (const scheme of ['light', 'dark'] as const) {
     if (local[scheme]) local[scheme] = inheritedFields(local[scheme], edited)
   }
-  const output = { ...project, modes: { ...project.modes, [mode]: merge(local, edited) } }
+  const output = {
+    ...project,
+    modes: { ...project.modes, [mode]: merge(inheritedFields(local, edited), edited) },
+  }
   return `/**\n * @file 普通布局外观配置。\n * @author SGJ\n */\nimport { defineLayoutStyle } from '../layouts/styles/model'\n\nexport default defineLayoutStyle(${JSON.stringify(output, null, 2)})\n`
 }
 

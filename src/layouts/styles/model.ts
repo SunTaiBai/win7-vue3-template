@@ -2,7 +2,7 @@
  * @file 普通布局的外观字段、默认值和局部覆盖类型。
  * @author SGJ
  */
-import type { ItemStyle, LayoutMode } from '../types'
+import type { ItemStyle, LayoutMode, Paint } from '../types'
 
 /** 仅普通布局使用外观预设。 */
 export type StandardMode = Exclude<LayoutMode, 'industrial'>
@@ -13,7 +13,7 @@ export type StylePreset = 'default' | 'simple' | 'rounded' | 'compact' | 'card'
 export type Edges = number | [number, number, number, number]
 
 /** 区域共享的填充、文字与分隔效果。 */
-const surface = { background: 'surface', color: 'foreground', border: true, shadow: false }
+const surface = { background: 'surface' as Paint, color: 'foreground', border: true, shadow: false }
 
 /** 菜单四种状态共用装饰，图标默认随文字变色。 */
 const decoration = {
@@ -24,6 +24,8 @@ const decoration = {
 }
 /** 数字尺寸使用像素，时间使用毫秒。颜色引用主题变量，空字体继承页面。 */
 export const defaults = {
+  layout: { background: 'background' as Paint },
+  brand: { background: 'transparent' as Paint },
   sidebar: {
     ...surface,
     padding: 8 as Edges,
@@ -31,6 +33,8 @@ export const defaults = {
     radius: 0 as Edges,
     linkWorkspace: true,
     collapsedPadding: 6,
+    collapsedMode: 'inherit' as 'inherit' | 'plain' | 'custom',
+    collapsedBackground: 'surface' as Paint,
     borderColor: 'foreground/10',
     borderWidth: 1,
     borderSide: 'right' as 'right' | 'all',
@@ -38,8 +42,8 @@ export const defaults = {
   },
   header: { ...surface },
   footer: { ...surface, border: false },
-  content: { background: 'transparent', radius: 0, shadow: false, inset: 0 },
-  popup: { ...surface, background: 'elevated', radius: 8, shadow: true },
+  content: { background: 'transparent' as Paint, radius: 0, shadow: false, inset: 0 },
+  popup: { ...surface, background: 'elevated' as Paint, radius: 8, shadow: true },
   menu: {
     radius: 8,
     gap: 2,
@@ -48,16 +52,26 @@ export const defaults = {
     fontWeight: 400,
     letterSpacing: 0,
     italic: false,
-    normal: { ...decoration, color: 'foreground/80', background: 'transparent', opacity: 1 },
-    hover: { ...decoration, color: 'accent', background: 'foreground/6', opacity: 1 },
+    normal: {
+      ...decoration,
+      color: 'foreground/80',
+      background: 'transparent' as Paint,
+      opacity: 1,
+    },
+    hover: { ...decoration, color: 'accent', background: 'foreground/6' as Paint, opacity: 1 },
     active: {
       ...decoration,
       color: 'accent',
-      background: 'primary/15',
+      background: 'primary/15' as Paint,
       opacity: 1,
       indicator: 'none' as 'left' | 'bottom' | 'none',
     },
-    disabled: { ...decoration, color: 'foreground/80', background: 'transparent', opacity: 0.5 },
+    disabled: {
+      ...decoration,
+      color: 'foreground/80',
+      background: 'transparent' as Paint,
+      opacity: 0.5,
+    },
   },
   tabs: {
     ...surface,

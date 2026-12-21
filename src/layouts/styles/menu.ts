@@ -10,7 +10,7 @@ import type { resolveStyle } from './resolve'
 import type { ComputedRef, InjectionKey } from 'vue'
 
 /** 注入当前布局实例的外观；工业或独立使用时不生成普通菜单样式。 */
-export const menuStyleKey: InjectionKey<ComputedRef<ReturnType<typeof resolveStyle>>> =
+export const layoutStyleKey: InjectionKey<ComputedRef<ReturnType<typeof resolveStyle>>> =
   Symbol('layout-style')
 /** 在区域样式上应用菜单树覆盖。切换弹层不重置业务层级。 */
 export function itemStyle(

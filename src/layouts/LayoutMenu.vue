@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { onClickOutside, useEventListener } from '@vueuse/core'
-import { computed, inject, nextTick, type Ref, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
 
 import { colorCss } from '@/core/theme/colorReference'
 
@@ -12,7 +12,8 @@ import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
 import MenuIcon from './MenuIcon.vue'
 import { trail } from './navigation'
-import { itemStyle, menuStyleKey } from './styles/menu'
+import { itemStyle, layoutStyleKey } from './styles/menu'
+import { hasImage } from './styles/paint'
 import { cssVariables } from './styles/resolve'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
@@ -49,9 +50,8 @@ defineSlots<{
     item: LayoutMenuItem
   }) => unknown
 }>()
-/** 是否启用工业背景图绘制。 */
-const industrial = inject<Ref<boolean> | undefined>('jsj-layout-images', undefined)
-const layout = inject(menuStyleKey, undefined)
+const layout = inject(layoutStyleKey, undefined)
+const industrial = computed(() => (layout ? !layout.value : undefined))
 const area = computed(() =>
   props.flyout ? 'popupMenu' : props.horizontal ? 'topMenu' : 'sideMenu',
 )
@@ -138,23 +138,23 @@ function appearance(m: LayoutMenuItem) {
         : 'normal'
   const state = status === 'normal' ? undefined : item[status]
   const background = state?.background ?? item.background
+  const paint = background ?? skin.value?.[status].background
   const iconColor = state?.iconColor ?? item.iconColor
   const color = state?.color ?? item.color
   const prefix = `var(--_jsj-menu-${status}-`
   // 菱形等透明素材由图片决定轮廓。独立添加的纯色图层仍按原顺序保留。
-  const imageMenu =
-    props.horizontal &&
-    industrial?.value &&
-    (Array.isArray(background) ? background.some((layer) => layer.image) : !!background?.image)
+  const imageMenu = !!(skin.value || (props.horizontal && industrial.value)) && hasImage(paint)
   const shape = imageMenu ? 'rectangle' : (item.shape ?? 'rounded')
   return {
     m,
     active,
     background,
+    paint,
     imageMenu,
     status,
     showIcon: item.showIcon !== false || props.collapsed,
     style: {
+      backgroundColor: skin.value && typeof paint === 'object' ? 'transparent' : undefined,
       fontFamily: item.fontFamily,
       fontWeight: item.fontWeight,
       fontSize: lengthCss(item.fontSize),
@@ -213,7 +213,7 @@ const rows = computed(() => props.menus.map(appearance))
     @keydown.esc="escape"
   >
     <div
-      v-for="{ m, active, background, style, imageMenu, status, showIcon } in rows"
+      v-for="{ m, active, background, paint, style, imageMenu, status, showIcon } in rows"
       :key="m.key"
     >
       <button
@@ -233,6 +233,7 @@ const rows = computed(() => props.menus.map(appearance))
       >
         <LayoutBackground
           :background="background"
+          :paint="skin ? paint : undefined"
           :mirror="mirror"
           :transparent-image="imageMenu"
         />
@@ -280,6 +281,10 @@ const rows = computed(() => props.menus.map(appearance))
           :class="floating ? 'jsj-flyout' : 'jsj-nested'"
           :style="floating ? coords : undefined"
         >
+          <LayoutBackground
+            v-if="floating && layout"
+            :paint="layout.popup.background"
+          />
           <LayoutMenu
             :menus="m.children"
             :level="floating ? 0 : (level ?? 0) + 1"
@@ -401,6 +406,7 @@ button > svg {
   gap: var(--_jsj-menu-gap);
 }
 .jsj-plain .jsj-flyout {
+  isolation: isolate;
   color: var(--_jsj-popup-color);
   background-color: var(--_jsj-popup-background);
   border: var(--_jsj-popup-border);

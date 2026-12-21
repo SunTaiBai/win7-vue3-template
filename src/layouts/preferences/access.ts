@@ -66,14 +66,19 @@ export function access(options?: Preferences) {
 }
 
 // 已保存的值必须再次按本次开放的字段过滤，不能覆盖应用锁定的配置。
-function allowedValues(data: LayoutConfig, can: (key: string) => boolean) {
+function allowedValues(data: LayoutConfig, can: (key: string) => boolean, mode: LayoutMode) {
   /** 按完整路径递归保留允许恢复的字段。 */
   function filter(source: object, prefix = '') {
     const result: Record<string, unknown> = {}
     for (const [name, v] of Object.entries(source)) {
       const path = prefix ? `${prefix}.${name}` : name
       if (['constructor', 'prototype', '__proto__', 'mode'].includes(name)) continue
-      if (v && typeof v === 'object' && !Array.isArray(v) && name !== 'background') {
+      // 图片、渐变和图层数组整体授权。仅授予 .color 时只能恢复颜色简写。
+      if (name === 'background' || name === 'collapsedBackground') {
+        if (path.startsWith('appearance.')) {
+          if (can(path) || (typeof v === 'string' && can(`${path}.color`))) result[name] = v
+        } else if (mode === 'industrial' && can(path)) result[name] = v
+      } else if (v && typeof v === 'object' && !Array.isArray(v)) {
         const nested = filter(v, path)
         if (Object.keys(nested).length) result[name] = nested
       } else if (can(path)) result[name] = v
@@ -97,6 +102,6 @@ export function displayConfig(base: LayoutConfig, draft: Draft, options?: Prefer
           content: { keepAlive: base.content?.keepAlive, maxCache: base.content?.maxCache },
         }
   const saved = draft.configs[mode]
-  const override = saved && (full ? saved : allowedValues(saved, can))
+  const override = saved && (full ? saved : allowedValues(saved, can, mode))
   return resolveLayout(mergeLayoutConfig(original, override ?? {}, { mode }))
 }

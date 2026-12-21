@@ -2,7 +2,7 @@
  * @file 管理布局草稿、撤销重做和配置导入导出。
  * @author SGJ
  */
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onScopeDispose, provide, ref, shallowRef } from 'vue'
 
 import { readImport, styleFile, updateValue } from './editor'
 
@@ -104,8 +104,23 @@ export function useEditor(
       notice.value = '导入失败，请检查配置和允许的模式'
     }
   }
+  /** 临时文件只在编辑会话中使用短地址，导出时才把图片嵌入配置。 */
+  const files = new Map<string, string>()
+  provide('jsj-preview-image', (file: File, data: string) => {
+    const url = URL.createObjectURL(file)
+    files.set(url, data)
+    return url
+  })
+  onScopeDispose(() => files.forEach((_, url) => URL.revokeObjectURL(url)))
+  const portable = computed<LayoutConfig>(() =>
+    files.size
+      ? JSON.parse(
+          JSON.stringify(props.config, (k, v) => (k === 'image' ? (files.get(v) ?? v) : v)),
+        )
+      : props.config,
+  )
   /** 导出用的格式化布局快照。 */
-  const json = computed(() => JSON.stringify(props.config, null, 2))
+  const json = computed(() => JSON.stringify(portable.value, null, 2))
   /** 面向项目接入的代码片段。 */
   const code = computed(
     () =>
@@ -115,7 +130,7 @@ export function useEditor(
   function download(format: 'ts' | 'json' | 'style') {
     const a = document.createElement('a')
     const source =
-      format === 'style' ? styleFile(props.config) : format === 'ts' ? code.value : json.value
+      format === 'style' ? styleFile(portable.value) : format === 'ts' ? code.value : json.value
     a.href = URL.createObjectURL(new Blob([source], { type: 'text/plain' }))
     a.download = format === 'style' ? 'layoutStyle.ts' : `layout.config.${format}`
     a.click()

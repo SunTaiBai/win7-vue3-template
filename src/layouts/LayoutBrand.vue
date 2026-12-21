@@ -3,8 +3,11 @@
   @author SGJ
 -->
 <script setup lang="ts">
+import { inject } from 'vue'
+
 import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
+import { layoutStyleKey } from './styles/menu'
 
 import type { Brand } from './types'
 defineProps<{
@@ -13,6 +16,7 @@ defineProps<{
   /** 侧栏折叠时收起标题文字。 */
   collapsed?: boolean
 }>()
+const layout = inject(layoutStyleKey, undefined)
 </script>
 <template>
   <div
@@ -21,7 +25,10 @@ defineProps<{
     :title="brand.title"
     :style="{ width: collapsed ? '100%' : lengthCss(brand.width), height: lengthCss(brand.height) }"
   >
-    <LayoutBackground :background="brand.background" />
+    <LayoutBackground
+      :paint="layout?.brand.background"
+      :background="brand.background"
+    />
     <slot>
       <img
         v-if="brand.logo"
@@ -51,6 +58,7 @@ defineProps<{
 .jsj-brand {
   position: relative;
   isolation: isolate;
+  background-color: var(--_jsj-brand-background, transparent);
   display: flex;
   align-items: center;
   justify-content: center;

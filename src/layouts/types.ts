@@ -6,10 +6,25 @@ import type { LayoutStyle } from './styles/model'
 
 /** 数值按像素处理，字符串保留 CSS 长度单位。 */
 export type Length = number | string
+/** 线性渐变，角度按 CSS 方向，节点可引用主题色。 */
+export interface Gradient {
+  angle?: number
+  colors: string[]
+}
 /** 一个独立绘制的背景层，所有变换只影响该层。 */
 export interface Layer {
   /** 内置素材标识、本地数据地址或图片 URL。 */
   image?: string
+  /** 渐变与图片二选一，图片优先。 */
+  gradient?: Gradient
+  /** 覆盖图片或渐变的主题色遮罩。 */
+  mask?: string
+  /** 遮罩的不透明度。 */
+  maskOpacity?: number
+  /** 遮罩向底部渐隐。 */
+  fadeMask?: boolean
+  /** 仅模糊背景图层，单位 px。 */
+  blur?: number
   /** 图片下方的填充色。 */
   color?: string
   /** CSS 背景尺寸，默认拉伸到图层宽高。 */
@@ -39,6 +54,8 @@ export interface Layer {
 }
 /** 单层背景或按从底到顶顺序排列的图层。 */
 export type Background = Layer | Layer[]
+/** 普通布局可用颜色简写，也可直接指定图层。 */
+export type Paint = string | Background
 /** 可独立控制显示和背景的布局区域。 */
 export interface Region {
   /** 区域独立的背景图层。 */

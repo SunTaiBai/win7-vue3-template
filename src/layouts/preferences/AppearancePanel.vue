@@ -3,19 +3,20 @@
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, defineAsyncComponent, inject, onMounted, reactive, ref } from 'vue'
 
 import HelpTip from '@/components/HelpTip.vue'
 import ThemeColorInput from '@/components/theme/ThemeColorInput.vue'
 import { themeTokensKey } from '@/core/theme/scope'
 
+import { hasImage, isPaint, paintLayers } from '../styles/paint'
 import { resolveStyle } from '../styles/resolve'
 import { appearanceGroups, menuAreas, names } from './appearance'
 import EdgeInput from './EdgeInput.vue'
 import { readValue, updateValue } from './editor'
 import SettingField from './SettingField.vue'
 
-import type { LayoutConfig } from '../types'
+import type { LayoutConfig, Paint } from '../types'
 import type { Field } from './fields'
 
 const props = defineProps<{
@@ -29,6 +30,8 @@ const props = defineProps<{
   can: (path: string) => boolean
 }>()
 const emit = defineEmits<{ change: [config: LayoutConfig] }>()
+const FillPanel = defineAsyncComponent(() => import('./FillPanel.vue'))
+const expanded = ref('')
 const panel = ref<HTMLElement>()
 onMounted(() => {
   if (props.initialGroup)
@@ -63,8 +66,16 @@ const groups = computed(() =>
         ...group,
         selected,
         controls: [...group.fields, ...(selected?.fields ?? [])].filter((f) => {
+          if (
+            group.menuArea &&
+            f.key.endsWith('.radius') &&
+            hasImage(style.value?.[group.menuArea].normal.background)
+          )
+            return false
           if (group.menuArea && f.key.endsWith('.borderColor'))
             return readValue(style.value ?? {}, f.key.slice(11, -'Color'.length)) === true
+          if (f.key === 'appearance.sidebar.collapsedBackground')
+            return style.value?.sidebar.collapsedMode === 'custom'
           if (f.key === 'appearance.tabs.radius') return style.value?.tabs.style !== 'line'
           if (
             f.key.startsWith('appearance.sidebar.border') &&
@@ -79,7 +90,11 @@ const groups = computed(() =>
 )
 /** 只有获得授权的目标字段可写，重置单项时恢复继承。 */
 function edit(key: string, value?: unknown) {
-  if (props.can(key)) emit('change', updateValue(props.config, key, value))
+  if (
+    props.can(key) ||
+    ((value === undefined || typeof value === 'string') && props.can(`${key}.color`))
+  )
+    emit('change', updateValue(props.config, key, value))
 }
 /** 通用与明暗覆盖分别写入独立路径。 */
 function target(field: Field) {
@@ -91,6 +106,18 @@ function value(field: Field) {
     readValue(props.config, target(field)) ??
     (style.value && readValue(style.value, field.key.slice('appearance.'.length)))
   )
+}
+/** 无效的导入值按当前主题重新回显。 */
+function paint(field: Field): Paint {
+  const raw = value(field)
+  return isPaint(raw) ? raw : 'transparent'
+}
+/** 多层填充展示图层数，避免把对象当作纯色。 */
+function description(field: Field) {
+  const layers = paintLayers(paint(field))
+  if (layers.length > 1) return `${layers.length} 个图层`
+  const layer = layers[0]
+  return layer?.gradient ? '渐变背景' : layer?.image !== undefined ? '背景图片' : '纯色图层'
 }
 </script>
 <template>
@@ -218,7 +245,7 @@ function value(field: Field) {
           @change="edit(target(f), $event)"
         >
           <template
-            v-if="f.kind === 'color' || f.kind === 'edges'"
+            v-if="f.kind === 'color' || f.kind === 'edges' || f.kind === 'paint'"
             #control
           >
             <EdgeInput
@@ -227,6 +254,43 @@ function value(field: Field) {
               :value="value(f)"
               @change="edit(target(f), $event)"
             />
+            <div
+              v-else-if="f.kind === 'paint'"
+              class="fill"
+            >
+              <ThemeColorInput
+                v-if="typeof paint(f) === 'string' || !can(target(f))"
+                :label="f.label"
+                :value="typeof paint(f) === 'string' ? String(paint(f)) : 'transparent'"
+                @update:value="edit(target(f), $event)"
+              />
+              <button
+                v-else
+                class="fill-name"
+                @click="expanded = expanded === target(f) ? '' : target(f)"
+              >
+                {{ description(f) }}
+              </button>
+              <button
+                v-if="can(target(f))"
+                class="paint-toggle"
+                :aria-expanded="expanded === target(f)"
+                :aria-label="f.label + '图层'"
+                title="设置图片、渐变和图层"
+                @click="expanded = expanded === target(f) ? '' : target(f)"
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                >
+                  <path d="M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5" />
+                </svg>
+              </button>
+            </div>
             <ThemeColorInput
               v-else
               :label="f.label"
@@ -258,6 +322,12 @@ function value(field: Field) {
             </button>
           </template>
         </SettingField>
+        <FillPanel
+          v-if="f.kind === 'paint' && can(target(f)) && expanded === target(f)"
+          :key="target(f)"
+          :value="paint(f)"
+          @change="edit(target(f), $event)"
+        />
       </template>
     </details>
   </div>
@@ -266,6 +336,31 @@ function value(field: Field) {
 .appearance {
   --accent: rgb(var(--color-accent));
   --muted: rgb(var(--color-foreground) / 7%);
+}
+.fill {
+  width: 100%;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.fill-name,
+.paint-toggle {
+  border: 1px solid rgb(var(--color-foreground) / 16%);
+  border-radius: 6px;
+  min-height: 32px;
+}
+.fill-name {
+  flex: 1;
+  font-size: 13px;
+}
+.paint-toggle {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  color: var(--accent);
+}
+.paint-toggle[aria-expanded='true'] {
+  background: rgb(var(--color-primary) / 12%);
 }
 .presets {
   display: grid;

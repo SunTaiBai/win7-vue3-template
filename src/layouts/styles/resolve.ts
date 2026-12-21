@@ -6,6 +6,7 @@ import projectStyle from '../../config/layoutStyle'
 import { colorCss } from '../../core/theme/colorReference'
 import { defaults as layoutDefaults, merge } from '../config'
 import { defaults } from './model'
+import { hasImage, isPaint } from './paint'
 import { night, presets } from './presets'
 
 import type { ThemeTokens } from '../../core/theme'
@@ -24,6 +25,14 @@ function apply(target: Record<string, unknown>, source: unknown) {
   for (const [key, base] of Object.entries(target)) {
     const value = (source as Record<string, unknown>)[key]
     if (value === null || value === undefined) continue
+    if (key === 'background' || key === 'collapsedBackground') {
+      if (
+        isPaint(value) &&
+        (typeof value === 'string' || 'shadow' in target || !('color' in target))
+      )
+        target[key] = value
+      continue
+    }
     if (
       ['padding', 'margin', 'radius'].includes(key) &&
       'collapsedPadding' in target &&
@@ -34,7 +43,7 @@ function apply(target: Record<string, unknown>, source: unknown) {
       apply(base as Record<string, unknown>, value)
     } else if (typeof value === typeof base) {
       if (
-        (key === 'color' || key === 'background' || key === 'borderColor' || key === 'iconColor') &&
+        (key === 'color' || key === 'borderColor' || key === 'iconColor') &&
         !colorCss(String(value))
       )
         continue
@@ -113,6 +122,19 @@ export function resolveStyle(
       apply(result, layer?.[key])
       apply(result, layer?.[dark ? 'dark' : 'light']?.[key])
     }
+    // 普通态设置透明切片时，不再叠加默认悬停、选中底色。显式状态仍独立生效。
+    if (hasImage(result.normal.background)) {
+      for (const name of ['active', 'hover', 'disabled'] as const) {
+        const explicit = layers.some((layer) =>
+          [layer, layer?.[dark ? 'dark' : 'light']].some(
+            (scope) =>
+              scope?.[key]?.[name]?.background !== undefined ||
+              scope?.menu?.[name]?.background !== undefined,
+          ),
+        )
+        if (!explicit) result[name].background = result.normal.background
+      }
+    }
     return result
   }
   return {
@@ -132,6 +154,10 @@ export function cssVariables(style: object) {
     for (const [key, value] of Object.entries(source)) {
       if (key.endsWith('Menu')) continue
       const name = prefix + key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+      if ((key === 'background' || key === 'collapsedBackground') && typeof value !== 'string') {
+        vars[`--_jsj-${name}`] = `var(--jsj-${name}, transparent)`
+        continue
+      }
       if (edges(value)) {
         vars[`--_jsj-${name}`] = `var(--jsj-${name}, ${value.map((n) => `${n}px`).join(' ')})`
         continue
@@ -141,7 +167,13 @@ export function cssVariables(style: object) {
         continue
       }
       let css: string
-      if (key === 'background' || key === 'color' || key === 'borderColor' || key === 'iconColor')
+      if (
+        key === 'background' ||
+        key === 'collapsedBackground' ||
+        key === 'color' ||
+        key === 'borderColor' ||
+        key === 'iconColor'
+      )
         css = colorCss(value) ?? 'inherit'
       else if (key === 'border') css = value ? '1px solid var(--line)' : 'none'
       else if (key === 'shadow') css = value ? '0 3px 14px rgb(0 0 0 / 10%)' : '0 0 transparent'

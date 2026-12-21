@@ -12,7 +12,7 @@ export interface Field {
   /** 问号提示中展示的用途与限制。 */
   help: string
   /** 决定控件类型及输入值转换方式。 */
-  kind: 'switch' | 'number' | 'length' | 'text' | 'color' | 'select' | 'edges'
+  kind: 'switch' | 'number' | 'length' | 'text' | 'color' | 'select' | 'edges' | 'paint'
   /** 允许的最小数值。 */
   min?: number
   /** 允许的最大数值。 */

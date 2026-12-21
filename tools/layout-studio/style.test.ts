@@ -11,6 +11,7 @@ import { access, displayConfig } from '@/layouts/preferences/access'
 import { appearanceGroups } from '@/layouts/preferences/appearance'
 import { readImport, styleFile, updateValue } from '@/layouts/preferences/editor'
 import { itemStyle } from '@/layouts/styles/menu'
+import { gradientCss, hasImage, isPaint, layerImage } from '@/layouts/styles/paint'
 import { resolveStyle, styleVariables } from '@/layouts/styles/resolve'
 
 void test('默认外观保持原始圆角和明暗高亮，工业布局跳过解析', () => {
@@ -129,7 +130,7 @@ void test('外观面板只保留授权字段和可见区域，工业模式完全
   )
   assert.deepEqual(
     appearanceGroups(resolveLayout({ mode: 'screen' }), () => true).map((g) => g.title),
-    ['内容区域', '动画'],
+    ['整体背景', '内容区域', '动画'],
   )
 })
 
@@ -235,4 +236,93 @@ void test('顶部、侧栏和弹出菜单分别继承，按原始层级和业务
     ),
     [],
   )
+})
+void test('普通背景图层保留主题色、遮罩、交互状态和明暗差异', () => {
+  const gradient = { angle: 125, colors: ['primary/14', 'surface', 'elevated'] }
+  assert.equal(
+    gradientCss(gradient),
+    'linear-gradient(125deg, rgb(var(--color-primary) / 14%), rgb(var(--color-surface) / 100%), rgb(var(--color-elevated) / 100%))',
+  )
+  const layers = [
+    { gradient },
+    { image: '/assets/nav.png', mask: 'background', maskOpacity: 0.55, fadeMask: true },
+  ]
+  assert.equal(isPaint(layers), true)
+  assert.match(
+    layerImage(layers[1] ?? {}, '/assets/nav.png') ?? '',
+    /55%, transparent.*url\("\/assets\/nav.png"\)/,
+  )
+  assert.equal(isPaint({ gradient: { colors: ['primary', 'bad'] } }), false)
+  assert.equal(isPaint({ image: 'javascript:bad' }), false)
+  const style = resolveStyle(
+    {
+      mode: 'mixed',
+      appearance: {
+        topMenu: { normal: { background: layers }, active: { background: 'primary' } },
+        header: { background: layers },
+        dark: { sidebar: { background: { image: '/night.jpg' } } },
+      },
+    },
+    { dark: true },
+    {},
+  )
+  assert.deepEqual(style?.topMenu.hover.background, layers)
+  assert.equal(style?.topMenu.active.background, 'primary')
+  assert.ok(!hasImage(style?.sideMenu.normal.background))
+  assert.ok(hasImage(style?.sidebar.background))
+  assert.equal(
+    styleVariables(style)?.['--_jsj-header-background'],
+    'var(--jsj-header-background, transparent)',
+  )
+  assert.equal(styleVariables(style)?.['--_jsj-header-background-0-gradient-angle'], undefined)
+})
+void test('受限背景权限仅接受纯色，整组权限可编辑图片，旧工业权限不能解锁普通图层', () => {
+  const colorOnly = access({ allow: ['appearance.sidebar.background.color'] })
+  const fields = appearanceGroups(resolveLayout(), colorOnly.can).flatMap((group) =>
+    group.fields.map((f) => f.key),
+  )
+  assert.deepEqual(fields, ['appearance.sidebar.background'])
+  const draft = {
+    mode: 'sidebar',
+    configs: {
+      sidebar: {
+        mode: 'sidebar',
+        appearance: { sidebar: { background: [{ image: '/a.png' }] } },
+        header: { background: { image: '/b.png' } },
+      },
+    },
+  } as const
+  const saved = JSON.parse(JSON.stringify(draft))
+  assert.equal(
+    displayConfig({}, saved, { allow: ['appearance.sidebar.background.color'] }).appearance?.sidebar
+      ?.background,
+    undefined,
+  )
+  assert.equal(
+    displayConfig({}, saved, { allow: ['background'] }).appearance?.header?.background,
+    undefined,
+  )
+  assert.deepEqual(
+    displayConfig({}, saved, { allow: ['appearance.sidebar.background'] }).appearance?.sidebar
+      ?.background,
+    [{ image: '/a.png' }],
+  )
+  saved.configs.sidebar.appearance.sidebar.background = 'primary/20'
+  assert.equal(
+    displayConfig({}, saved, { allow: ['appearance.sidebar.background.color'] }).appearance?.sidebar
+      ?.background,
+    'primary/20',
+  )
+})
+void test('兼容原区域和菜单图层，新路径优先，工业预设不迁移', () => {
+  const original = {
+    header: { background: { image: 'original.png' } },
+    menu: { item: { active: { background: [{ image: 'active.png' }] } } },
+  }
+  const standard = resolveLayout({ ...original, appearance: { header: { background: 'primary' } } })
+  assert.equal(standard.appearance?.header?.background, 'primary')
+  assert.equal(standard.header?.background, undefined)
+  assert.deepEqual(standard.appearance?.menu?.active?.background, [{ image: 'active.png' }])
+  assert.equal(original.header.background.image, 'original.png')
+  assert.equal(resolveLayout({ mode: 'industrial' }).appearance, undefined)
 })

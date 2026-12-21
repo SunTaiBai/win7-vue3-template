@@ -45,7 +45,20 @@ export function usePreferences(
     draft.value = value ?? initial()
     if (!key.value) return
     try {
-      if (value) sessionStorage.setItem(key.value, JSON.stringify(value))
+      if (value)
+        sessionStorage.setItem(
+          key.value,
+          JSON.stringify(value, (k, v) => {
+            // 刷新后临时地址会失效。仅跳过包含临时图片的背景，其他区域照常保存。
+            if (
+              (k === 'background' || k === 'collapsedBackground') &&
+              Array.isArray(v) &&
+              v.some((layer) => String(layer?.image).startsWith('blob:'))
+            )
+              return undefined
+            return v
+          }),
+        )
       else sessionStorage.removeItem(key.value)
       saved.value = true
     } catch {

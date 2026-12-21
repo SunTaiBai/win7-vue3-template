@@ -25,6 +25,7 @@ const token = computed(() => themeColor(props.value))
 const custom = ref(false)
 const label = computed(() => {
   const t = token.value
+  if (props.value === 'currentColor') return '跟随文字'
   if (!t) return props.value === 'transparent' ? '透明' : props.value
   return colors[t.key] + (t.alpha < 100 ? ` · ${t.alpha}%` : '')
 })
@@ -32,7 +33,7 @@ watch(() => props.value, init, { immediate: true })
 
 /** 打开时按当前值恢复页签，放弃上次未提交的输入。 */
 function init() {
-  custom.value = !token.value && props.value !== 'transparent'
+  custom.value = !token.value && !['transparent', 'currentColor'].includes(props.value)
   draft.value = custom.value ? props.value : ''
 }
 /** 仅提交受支持的颜色语法。 */
