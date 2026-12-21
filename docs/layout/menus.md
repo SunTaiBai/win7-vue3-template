@@ -58,7 +58,7 @@ const menus: LayoutMenuItem[] = [
 - `BasicLayout` 点击叶子时执行 `router.push(key)`，默认用 `route.path` 高亮。建议每个键都是唯一的绝对路径，不带查询串。后台返回业务 ID 时，先映射到项目已注册的路径。
 - 接口异步返回时可以从 `ref<LayoutMenuItem[]>([])` 开始，拿到授权数据后整体赋值。动态注册路由时，显式传入同步更新的菜单树，避免依赖原始的静态 `children`。
 - 菜单数据不会自动注册页面，也不会替代访问控制。前端应结合路由守卫，服务端按用户权限校验每次数据请求。
-- 在开发页 `/icons` 搜索图标。使用 `ion:名称` 或 `custom:名称`，其他字符串按文字显示。仅后台返回的名称无法从前端源码推断，构建前可在 PowerShell 设置 `$env:ICON_NAMES='ion:desktop-outline,ion:list-outline'`，或[单独部署离线图库](../icons.md#构建与部署)。
+- 在开发页 `/icons` 搜索并复制完整图标名，例如 `ion:desktop-outline`、`tabler:settings` 或 `custom:pump`。未注册图库的字符串按文字显示。仅后台返回的名称无法从前端源码推断，构建前可在 PowerShell 设置 `$env:ICON_NAMES='ion:desktop-outline,tabler:settings'`，或[单独部署离线图库](../icons.md#构建与部署)。
 
 ## 后台数据约定
 

@@ -1,6 +1,17 @@
 # 离线图标
 
-开发时访问 `/icons` 预览并复制名称。图库采用 [Ionicons 7.4.0](https://www.npmjs.com/package/ionicons/v/7.4.0)，共 1,356 个图标。压缩资源来自 npm 包内的 `dist/svg/*.svg`，项目中已附 MIT 许可。使用时无需 npm 安装图标依赖或联网。
+运行 `npm run dev`，打开工作台的「离线图标」或访问 `/icons`。10 套图库共 32,022 个图标，另有 6 个项目内置图标。所有资源和许可已放入仓库，无需安装图标依赖或访问外网。各库的来源、版本和更新方法见 `tools/icons/SOURCES.md`。
+
+- 在顶部输入 `设置`、`闹钟 添加`、`AlarmAddOutlined` 或完整名称 `material:alarm-add-outlined`。点分类可限定图库，点卡片复制完整名称。悬停、键盘聚焦或使用触屏时，还能复制 SVG 和 Vue 组件代码。
+- 「已引用」展示 `src` 中带引号的完整图标名和 `ICON_NAMES`，包含开发示例，可能包含注释中的名称。查看生产实际输出请检查 `dist/icon-library/index.json`。
+- 「内置」展示 `BaseIcon` 使用的 6 个图形，支持用 `base:layers` 等名称在 `AppIcon` 中复用。原有 `BaseIcon` 继续使用内联路径。
+
+| 图库                             | 图标名前缀                                   |
+| -------------------------------- | -------------------------------------------- |
+| Fluent、Ant Design、Font Awesome | `fluent:`、`antd:`、`fa:`                    |
+| Ionicons 4、5、7                 | `ionicons4:`、`ionicons5:`、`ion:`           |
+| Material、Tabler、Carbon、Lucide | `material:`、`tabler:`、`carbon:`、`lucide:` |
+| 内置、自定义                     | `base:`、`custom:`                           |
 
 ## 接入
 
@@ -19,6 +30,7 @@ const icon = ref('ion:layers-outline')
     :name="icon"
     :size="20"
   />
+  <AppIcon name="tabler:settings" />
 </template>
 ```
 
@@ -26,9 +38,17 @@ const icon = ref('ion:layers-outline')
 
 ## 构建与部署
 
-Vite 插件 `iconLibrary()` 在开发环境提供本地图标库。生产构建扫描生成的 JS 中带引号的完整图标名，输出用到的 SVG、索引和许可证到 `dist/icon-library/`。未使用任何图标的项目不会输出图库。运行时拼接名称和后台数据无法静态识别。
+Vite 插件 `iconLibrary()` 在开发环境提供完整图库。生产构建排除 `/icons` 浏览页和压缩包，扫描最终 JS 中带引号的完整图标名，仅将对应 SVG、精简索引和涉及图库的许可输出到 `dist/icon-library/`。没有引用时不生成该目录。生产环境的 `IconPicker` 只能选择已发布的图标。
 
-- 后台菜单固定时，构建前把所需名称放入环境变量 `ICON_NAMES`，以英文逗号分隔，例如 `ion:home-outline,ion:settings-outline`。构建会合并代码内的图标名，未知名称会报错。
+把完整名称写入模板或配置，例如 `'tabler:settings'`。动态拼接和后台返回的名称无法可靠推断，按需在启动构建的同一个 PowerShell 会话中补充清单。
+
+```powershell
+$env:ICON_NAMES = 'ion:home-outline,lucide:settings'
+npm run build
+Remove-Item Env:ICON_NAMES
+```
+
+- 生产构建会合并清单与代码中的名称并去重，清单中未知名称会报错。将产物部署到本地或内网 HTTP 服务，保留应用基础路径下的 `icon-library/`。
 - 后台可任意选图标时，构建后执行 `npx --no-install tsx build/exportIcons.ts`，单独发布生成的 `dist/icon-library/` 到应用同源基础路径下的 `icon-library/`，应用包可排除此目录。更新图库无需重新构建前端。不要使用外部 CDN。
 - 也可用 `npx --no-install tsx build/exportIcons.ts ion:home-outline ion:layers-outline` 导出指定清单。命令替换索引，会保留目录下已有的文件。若要求精确控制部署体积，请在空输出目录中执行并列出应用和后台所需的全部图标。
 - 按需加载指浏览器只请求实际显示的文件。任意名称在离线环境可用的前提是本地静态服务器备有对应文件。请确保缺失的 SVG 返回 404，索引采用可重新验证的缓存策略。
