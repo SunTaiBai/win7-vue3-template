@@ -1,0 +1,90 @@
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { arrange, ratios, resize } from '@/components/DockLayout/geometry'
+import { catalog } from '@/components/DockLayout/registry'
+import { allTabs, group, locate, move, split, tabs, workspace } from '@/components/DockLayout/tree'
+import { parseLayout } from '@/components/DockLayout/validate'
+
+const leaf = (id: string) => group({ id, type: id })
+const four = () => split(split(leaf('a'), leaf('b'), 'x'), split(leaf('c'), leaf('d'), 'x'), 'y')
+const box = { x: 0, y: 0, w: 806, h: 506 }
+const panels = new Map(['a', 'b', 'c', 'd'].map((id) => [id, { id, title: id, component: {} }]))
+void test('交点在两个方向同步移动，对齐的分隔条共同遵守最小尺寸', () => {
+  const { bars, joints } = arrange(four(), box, panels)
+  assert.equal(joints.length, 1)
+  const joint = joints[0]
+  assert.ok(joint)
+  assert.equal(joint.bars.length, 3)
+  assert.deepEqual(
+    [...ratios(joint.bars, 800, -800, bars).values()],
+    [650 / 800, 650 / 800, 100 / 500],
+  )
+  const t = arrange(split(leaf('a'), split(leaf('b'), leaf('c'), 'y'), 'x'), box, panels)
+  assert.equal(t.joints[0]?.bars.length, 2)
+})
+void test('悬浮窗口合并、整组停靠、拆出标签和回到原组', () => {
+  const state = workspace(four())
+  move(state, 'a', { ...box })
+  move(state, 'b', { ...box })
+  move(state, 'a', { target: 'b', side: 'bottom' })
+  assert.equal(state.windows.length, 1)
+  const frame = state.windows[0]
+  assert.ok(frame)
+  move(state, frame.id, { side: 'left' })
+  assert.equal(state.windows.length, 0)
+  assert.equal(locate(state, 'a').parent?.axis, 'y')
+  move(state, 'a', { target: 'b', side: 'center' })
+  assert.equal(tabs(locate(state, 'b').node).length, 2)
+  move(state, 'a', box)
+  const origin = state.windows[0]?.origin
+  assert.ok(origin)
+  move(state, 'a', origin)
+  assert.equal(locate(state, 'a').node, locate(state, 'b').node)
+  assert.equal(allTabs(state).length, 4)
+})
+void test('八向缩放保持对边和边界', () => {
+  const b = { x: 100, y: 100, w: 400, h: 300 }
+  for (const dir of ['w', 'e', 'n', 's', 'nw', 'ne', 'sw', 'se']) {
+    const r = resize(b, dir, 1000, 1000, 900, 600, { w: 180, h: 120 })
+    assert.ok(r.w >= 180 && r.h >= 120 && r.x + r.w <= 900 && r.y + r.h <= 600)
+    assert.equal(dir.includes('w') ? r.x + r.w : r.x, dir.includes('w') ? 500 : 100)
+    assert.equal(dir.includes('n') ? r.y + r.h : r.y, dir.includes('n') ? 400 : 100)
+  }
+})
+void test('布局导入拒绝重复标识、未注册、比例错误、丢失固定中心', () => {
+  const s = workspace(four())
+  const parse = () => parseLayout(JSON.stringify(s), panels, 'a')
+  assert.deepEqual(parse(), s)
+  s.fixed = true
+  move(s, 'a', box)
+  assert.throws(parse)
+  s.fixed = false
+  s.root = split(leaf('b'), leaf('b'), 'x')
+  assert.throws(parse)
+  s.root = leaf('unknown')
+  assert.throws(parse)
+  s.root = split(leaf('b'), leaf('c'), 'x', 2)
+  assert.throws(parse)
+})
+void test('仅注册显式启用的路由，保留静态参数，菜单隐藏独立控制', () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/a',
+        component: {},
+        props: { mode: 1 },
+        meta: { title: 'A', hideInMenu: true, dock: true },
+      },
+      { path: '/b', component: {}, meta: { title: 'B', dock: { enabled: false } } },
+      { path: '/c', component: {}, meta: { title: 'C' } },
+      { path: '/d', redirect: '/a', meta: { title: 'D', dock: true } },
+    ],
+  })
+  const list = catalog([], router.getRoutes())
+  assert.deepEqual([...list.keys()], ['/a'])
+  assert.deepEqual(list.get('/a')?.props, { mode: 1 })
+})

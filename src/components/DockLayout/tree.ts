@@ -1,0 +1,129 @@
+import type { Anchor, DockNode, DockState, DockTab, Frame, Group, Position, Rect } from './types'
+
+let seq = 0
+export const uid = () => `dock-${Date.now().toString(36)}-${++seq}`
+export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+export const group = (...tabs: DockTab[]): Group => ({ id: uid(), tabs, active: tabs[0]?.id ?? '' })
+export function split(a: DockNode, b: DockNode, axis: 'x' | 'y', ratio = 0.5): DockNode {
+  return { id: uid(), axis, ratio, a, b }
+}
+export function nodes(node?: DockNode): DockNode[] {
+  if (!node) return []
+  return 'tabs' in node ? [node] : [node, ...nodes(node.a), ...nodes(node.b)]
+}
+export const groups = (node?: DockNode) => nodes(node).filter((n): n is Group => 'tabs' in n)
+export const tabs = (node?: DockNode) => groups(node).flatMap((g) => g.tabs)
+export const allNodes = (state: DockState) => [
+  ...nodes(state.root),
+  ...state.windows.flatMap((f) => nodes(f.tree)),
+]
+export const allTabs = (state: DockState) =>
+  allNodes(state).flatMap((n) => ('tabs' in n ? n.tabs : []))
+export function locate(state: DockState, id: string) {
+  const frame = state.windows.find(
+    (f) =>
+      f.id === id ||
+      nodes(f.tree).some((n) => n.id === id) ||
+      tabs(f.tree).some((t) => t.id === id),
+  )
+  const tree = frame?.tree ?? state.root
+  const tab = tabs(tree).find((t) => t.id === id)
+  const node =
+    frame?.id === id
+      ? tree
+      : nodes(tree).find((n) => n.id === id || ('tabs' in n && n.tabs.some((t) => t.id === id)))
+  const parent = nodes(tree).find((n) => 'axis' in n && (n.a === node || n.b === node))
+  return { frame, tree, node, tab, parent: parent && 'axis' in parent ? parent : undefined }
+}
+export function anchor(state: DockState, id: string): Anchor {
+  const { node, parent, tab, frame } = locate(state, id)
+  if (frame?.origin) return frame.origin
+  if (node && 'tabs' in node && tab && node.tabs.length > 1)
+    return { target: node.id, side: 'center' }
+  if (!parent) return { side: 'right' }
+  const first = parent.a === node
+  return {
+    target: (first ? parent.b : parent.a).id,
+    side: parent.axis === 'x' ? (first ? 'left' : 'right') : first ? 'top' : 'bottom',
+    ratio: parent.ratio,
+  }
+}
+function replace(state: DockState, old: DockNode, next?: DockNode) {
+  const { parent, frame } = locate(state, old.id)
+  if (parent) {
+    if (next) parent[parent.a === old ? 'a' : 'b'] = next
+    else replace(state, parent, parent.a === old ? parent.b : parent.a)
+  } else if (frame) {
+    if (next) frame.tree = next
+    else state.windows.splice(state.windows.indexOf(frame), 1)
+  } else state.root = next
+}
+// 移出标签、分组或整棵悬浮树，空分支立即折叠。
+export function detach(state: DockState, id: string) {
+  const { tab, node } = locate(state, id)
+  if (!node) return
+  if (tab && 'tabs' in node && node.tabs.length > 1) {
+    const index = node.tabs.indexOf(tab)
+    node.tabs.splice(index, 1)
+    if (node.active === tab.id) node.active = (node.tabs[index] ?? node.tabs[index - 1])?.id ?? ''
+    return group(tab)
+  }
+  replace(state, node)
+  return node
+}
+export function insert(state: DockState, tree: DockNode, where: Anchor) {
+  const target = where.target ? (locate(state, where.target).node ?? state.root) : state.root
+  if (!target) {
+    state.root = tree
+    return
+  }
+  const { side } = where
+  if (side === 'center') {
+    const g = groups(target)[0]
+    if (!g) return
+    const incoming = tabs(tree)
+    g.tabs.push(...incoming)
+    g.active = groups(tree)[0]?.active ?? g.active
+    return
+  }
+  const first = side === 'top' || side === 'left'
+  replace(
+    state,
+    target,
+    split(
+      first ? tree : target,
+      first ? target : tree,
+      side === 'left' || side === 'right' ? 'x' : 'y',
+      where.ratio,
+    ),
+  )
+}
+export function move(
+  state: DockState,
+  id: string,
+  where: Anchor | (Rect & { parked?: Frame['parked'] }),
+) {
+  const { frame, node, tab } = locate(state, id)
+  if (!node) return
+  const origin = anchor(state, id)
+  if ('w' in where && frame && frame.tree === node && (!tab || tabs(node).length === 1)) {
+    Object.assign(frame, { parked: undefined }, where)
+    return
+  }
+  if ('side' in where && where.target) {
+    const target = locate(state, where.target).node
+    if (target === node && where.side === 'center') return
+    if (target && nodes(node).includes(target) && (!tab || tabs(node).length === 1)) return
+  }
+  const tree = detach(state, id)
+  if (!tree) return
+  if ('w' in where) state.windows.push({ id: uid(), tree, origin, ...where })
+  else insert(state, tree, where)
+}
+export function workspace(root?: DockNode): DockState {
+  return { version: 1, root, windows: [], locked: false, fixed: false }
+}
+export function oriented(side: Position, size: number, total: number) {
+  const ratio = Math.max(0.1, Math.min(0.9, size / Math.max(total, 1)))
+  return side === 'left' || side === 'top' ? ratio : 1 - ratio
+}

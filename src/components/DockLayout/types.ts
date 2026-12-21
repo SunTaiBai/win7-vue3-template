@@ -1,0 +1,93 @@
+import type { Component } from 'vue'
+
+export type Edge = 'left' | 'right' | 'top' | 'bottom'
+export type Position = Edge | 'center'
+export interface DockOptions {
+  id?: string
+  enabled?: boolean
+  group?: string
+  order?: number
+  multiple?: boolean
+  position?: Position
+  defaultMode?: 'dock' | 'float'
+  width?: number
+  height?: number
+  minWidth?: number
+  minHeight?: number
+  closable?: boolean
+  draggable?: boolean
+  resizable?: boolean
+  floatable?: boolean
+  maximizable?: boolean
+  keepAlive?: boolean
+  props?: Record<string, unknown>
+}
+export interface DockPanel extends DockOptions {
+  id: string
+  title: string
+  icon?: string
+  component: Component | (() => Promise<Component | { default: Component }>)
+  beforeClose?: (tab: DockTab) => boolean | Promise<boolean>
+}
+export interface DockTab {
+  id: string
+  type: string
+  title?: string
+  params?: Record<string, unknown>
+  pinned?: boolean
+  channel?: string
+}
+export interface Group {
+  id: string
+  tabs: DockTab[]
+  active: string
+}
+export interface Split {
+  id: string
+  axis: 'x' | 'y'
+  ratio: number
+  a: DockNode
+  b: DockNode
+}
+export type DockNode = Group | Split
+export interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+export interface Anchor {
+  target?: string
+  side: Position
+  ratio?: number
+}
+export interface Frame extends Rect {
+  id: string
+  tree: DockNode
+  top?: boolean
+  parked?: Edge | 'bottom-bar'
+  origin?: Anchor
+}
+export interface DockState {
+  version: 1
+  root?: DockNode
+  windows: Frame[]
+  fixed: boolean
+  locked: boolean
+}
+export interface DockStorage {
+  load: (key: string) => string | null | Promise<string | null>
+  save: (key: string, data: string) => void | Promise<void>
+}
+export interface DockProps {
+  panels?: DockPanel[]
+  autoRegisterRoutes?: boolean
+  initialLayout?: DockState
+  centerId?: string
+  fixedCenter?: boolean
+  storageKey?: string
+  userId?: string
+  storage?: DockStorage
+  autoSave?: boolean
+  beforeClose?: DockPanel['beforeClose']
+}
