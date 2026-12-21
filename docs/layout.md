@@ -10,6 +10,7 @@
 | 新建带菜单、标签和偏好设置的后台     | [完整接入示例](#完整接入示例)                              |
 | 从路由生成菜单，或使用后台返回的菜单 | [菜单与路由](#菜单与路由)                                  |
 | 调整标题、工业背景和左右菜单         | [布局预设](#布局预设) · [工业导航与背景](#工业导航与背景)  |
+| 切换普通布局风格、调色和导出外观     | [普通布局外观](#普通布局外观)                              |
 | 让工业模式默认使用独立深色主题       | [主题联动](#主题联动)                                      |
 | 限制最终用户能改哪些字段             | [偏好设置权限](#偏好设置权限)                              |
 | 自己控制导航和页面内容               | [独立组件与插槽](#独立组件与插槽)                          |
@@ -279,6 +280,114 @@ export const plantLayout = mergeLayoutConfig(industrial, {
 
 **切换模式时的继承范围**　初始 `config` 属于它指定的模式。通过偏好抽屉切换到其他模式时，仅跨模式带入 `brand.title`、`brand.logo`、`brand.enabled`、`content.keepAlive` 和 `content.maxCache`，其余字段使用目标模式的预设和该模式已保存的草稿。例如示例切到工业模式时保留“园区运维中心”，内容边距采用工业预设的 16 px。用户在某个模式中改的标题也保存在该模式的草稿中。
 
+## 普通布局外观
+
+**快速试用**　打开 `/layout`，按 `Alt + ,`，在“布局”选择侧边、顶部、混合或全屏，再到“外观”选择风格。切换风格保留菜单结构、路由、主题和你逐项修改的值。工业布局继续使用自己的背景图层、菜单切片与主题，不读取普通外观。
+
+### 给整个项目换一种风格
+
+打开 [layoutStyle.ts](../src/config/layoutStyle.ts)，只改 `preset` 即可应用到所有未单独设置风格的普通布局。项目默认使用经典。五种风格的具体差异见 [presets.ts](../src/layouts/styles/presets.ts)。
+
+| 风格 | 配置值    | 主要变化                                                 |
+| ---- | --------- | -------------------------------------------------------- |
+| 经典 | `default` | 保留现有导航和浏览器式弧边标签，菜单字号与圆角随主题变化 |
+| 简约 | `simple`  | 透明选中背景、左侧标识线和下划线标签                     |
+| 圆润 | `rounded` | 胶囊菜单、圆角卡片标签和较宽的间距                       |
+| 紧凑 | `compact` | 减少留白、缩小菜单字体，隐藏标签图标                     |
+| 卡片 | `card`    | 顶栏与侧栏使用阴影，内容区增加外边距和圆角               |
+
+例如让整个项目使用简约风格，只给顶部导航使用圆润风格，深色模式下单独调整选中背景。下面的内容可直接放进 `src/config/layoutStyle.ts`。
+
+```ts
+import { defineLayoutStyle } from '../layouts/styles/model'
+
+export default defineLayoutStyle({
+  preset: 'simple',
+  menu: {
+    fontSize: 14,
+    gap: 4,
+    active: { color: 'accent', background: 'primary/12' },
+  },
+  dark: {
+    menu: { active: { background: 'primary/24' } },
+    sidebar: { background: 'elevated' },
+  },
+  modes: {
+    horizontal: { preset: 'rounded', menu: { active: { indicator: 'bottom' } } },
+    mixed: { tabs: { style: 'card', showClose: 'hover' } },
+  },
+})
+```
+
+只修改某个业务入口时，直接给 `BasicLayout` 或 `Layout` 的 `:config` 加 `appearance`。下面的例子还将用户权限限定为切换风格、修改菜单选中背景，以及单独调整深色选中背景。
+
+```vue
+<script setup lang="ts">
+import { BasicLayout, type LayoutConfig, type PreferenceOptions } from '@/layouts'
+
+const config: LayoutConfig = {
+  mode: 'sidebar',
+  appearance: {
+    preset: 'card',
+    tabs: { style: 'line', showIcon: false },
+    transition: { page: 'fade', duration: 180 },
+  },
+}
+const preferences: PreferenceOptions = {
+  allow: [
+    'appearance.preset',
+    'appearance.menu.active.background',
+    'appearance.dark.menu.active.background',
+  ],
+  storageKey: 'ops:appearance:v1',
+}
+</script>
+
+<template>
+  <BasicLayout
+    :config="config"
+    :preferences="preferences"
+  />
+</template>
+```
+
+### 按区域调整与主题联动
+
+| 配置分组                      | 可调内容                                                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `menu`                        | 字体、间距、圆角和普通、悬停、选中、禁用四种状态。每种状态可改 `color`、`background`、`opacity`，选中标识 `active.indicator` 取 `none`、`left` 或 `bottom` |
+| `sidebar`、`header`、`footer` | 背景、文字、分隔线和投影，侧栏另有左右留白 `padding`                                                                                                       |
+| `tabs`                        | 样式 `chrome`、`card` 或 `line`，间距、圆角、图标、悬停与选中色。非固定标签的 `showClose` 可选 `always`、`hover`、`never`                                  |
+| `content`                     | 背景、圆角、投影和容器外边距 `inset`。容器内边距仍用布局配置的 `content.padding`                                                                           |
+| `transition`                  | 基础时长 `duration` 使用毫秒，0 关闭过渡。页面切换可选 `fade-slide`、`fade`、`none`，菜单过渡可选 `expand`、`none`                                         |
+
+颜色优先选主题色。`primary/12` 表示当前主题主色、不透明度 12%，换肤后继续跟随。文字可使用 `foreground`、`accent` 或主色底上的 `on-primary`。业务需要固定色时可用 `#1677FF`，已有业务变量时可用 `var(--brand)`。可用语义色见 [colorReference.ts](../src/core/theme/colorReference.ts)。
+
+样式按字段依次应用主题基础值、所选风格、项目公共配置、`modes[当前模式]` 和实例的 `appearance`。已授权的草稿先合入实例配置，同一路径以草稿为准。每一层先读取通用值，再读取该层的 `light` 或 `dark`。例如项目公共配置明确写了 `menu.gap`，切换风格时这个值会保留。省略字段即可继续继承。尺寸使用 px，完整字段和默认值见 [model.ts](../src/layouts/styles/model.ts)。
+
+### 可视化调试和导出
+
+1. 在“外观”编辑“通用”或“仅深色 / 仅浅色”。当前主题另有单独设置时，该设置优先。点击字段旁的还原按钮清除本次覆盖，重新继承项目值。顶部重置按钮会重置当前模式的整个布局草稿。
+2. 完整权限下，点抽屉底部“从页面选取配置区域”，再点实际菜单、标签页、侧栏或内容区，可直接展开对应分组。切换结构后，草稿按模式分别保留。
+3. 在“高级”点“导出外观 · layoutStyle.ts”。文件基于当前项目外观配置，将当前模式的显式差异合入对应的 `modes` 项，保留主题引用和其他模式已有项目值。其他模式尚未导出的会话草稿不会写入。核对差异后再合入项目文件。若要将某组修改用于所有普通模式，把相应字段移到顶层。
+4. `allow: ['appearance']` 开放全部普通外观。仅授权 `appearance.menu` 时不包含 `appearance.dark.menu` 或 `appearance.light.menu`。按需额外开放这些路径。主题窗口由 `theme` 授权，导出工具需要完整权限。关闭偏好设置后，项目外观仍生效。
+
+旧配置里的普通菜单字体、状态文字颜色、透明度和 `navigation.gap` 在解析时自动迁移到 `appearance.menu`，旧字段授权仍可用。新旧字段同时存在时以新字段为准。逐个菜单的 `menu.overrides` 继续生效。工业模式保留原字段与负间距。
+
+### 局部 CSS 扩展
+
+需要特殊阴影等细节时，可用业务外层类限定范围。公开的 `--jsj-*` 变量优先于面板值，适合产品固定样式。下面是普通 CSS 示例，若写在父组件的 `scoped` 样式中，可用 `:deep()` 匹配布局根节点。
+
+```css
+.ops .jsj-standard[data-layout-mode='mixed'] {
+  --jsj-menu-active-background: rgb(var(--color-primary) / 18%);
+  --jsj-tabs-radius: 8px;
+  --jsj-content-shadow: 0 4px 18px rgb(0 0 0 / 8%);
+}
+```
+
+只在使用布局的业务模块引入这类样式。无需在应用入口注册面板、引入布局样式或修改主题仓库。内部的 `--_jsj-*` 变量由解析器维护。
+
 ## 工业导航与背景
 
 ### 选择菜单排列方式
@@ -457,7 +566,7 @@ export function preferencesFor(
 
 - `allow` 按完整路径或父路径匹配。`brand.title` 仅开放标题，`brand` 覆盖标题组，`menu.item` 覆盖菜单项子字段。路径采用英文配置键，控件清单见 [fields.ts](../src/layouts/preferences/fields.ts)。字段允许写入也要满足显示条件，例如打开缓存才显示缓存上限，侧栏宽度只在有侧栏的模式显示。
 - `mode` 允许切换模式，`modes` 约束候选范围。只传 `modes` 不授予切换权。若允许切换且初始模式不在非空候选集合内，将回退到内置顺序中的首个可用项。固定模式时应直接设置 `config.mode` 并去掉 `mode` 授权。
-- 所有背景路径统一由 `background` 控制，只有工业布局显示背景面板。仅开放 `menu`、`brand` 或 `header.background` 都无法开放背景编辑。若希望修改菜单各状态的文字和透明度，需同时授权相应菜单字段，例如 `allow: ['background', 'menu.item']`。当前不支持只开放某一个区域的底图。
+- 工业背景图层统一由 `background` 控制，只有工业布局显示背景面板。仅开放 `menu`、`brand` 或 `header.background` 都无法开放工业背景编辑。若希望修改工业菜单各状态的文字和透明度，需同时授权相应菜单字段，例如 `allow: ['background', 'menu.item']`。普通布局中的背景色按 `appearance` 下的具体字段授权，两者相互独立。
 - `allow: 'all'` 或布尔值 `true` 才提供高级页、页面拾取、导入和导出。即使穷举所有普通字段也不会获得高级能力。想限制用户修改范围时请使用白名单，避免授予全量配置导入能力。
 - 读取已保存草稿时会按当前权限重新筛选。切换存储键或业务初始模式会重新读取对应草稿。建议键名包含应用、版本和用户标识。会话存储不可用时本次仍可编辑，刷新可能丢失。
 - 权限控制的是布局编辑界面。它不会限制独立的 `/theme` 页面、业务路由或后端接口。向不同角色交付时还要分别处理这些入口。
@@ -548,7 +657,7 @@ const menus = [
 
 1. 默认直接显示运行概览。点击右上角齿轮或按 `Alt + ,` 打开偏好设置。顶部导航、混合导航和隐藏顶栏时，齿轮悬浮在右侧。
 2. 拖动抽屉左边缘调整宽度。抽屉没有遮罩，修改会直接作用于当前页面。点击“从页面选取配置区域”后选取标题、菜单、侧边栏等区域，按 Esc 取消。
-3. “布局”选择模式，“导航”调整菜单和字体，“标题”编辑标识。悬停或聚焦问号查看说明。调色板图标打开主题窗，拖动标题栏可移动窗口。点窗口右上角的关闭按钮退出。
+3. “布局”选择模式，“外观”修改普通布局的风格、菜单状态和字体，“导航”调整菜单尺寸、对齐及工业菜单字体，“标题”编辑标识。悬停或聚焦问号查看说明。调色板图标打开主题窗，拖动标题栏可移动窗口。点窗口右上角的关闭按钮退出。
 4. 工业模式下打开“背景”，选择菜单项，点击属性旁的链条，将该属性同步到普通、悬浮、选中和禁用状态的同一图层。左右菜单组也能双向同步。再次点击解除，不会撤销已同步的值。链接只用于当前编辑，导出的是各状态实际值。
 5. “高级”提供代码、JSON 保存、清除配置和分辨率预览。只导入可信配置。上传图片以内嵌 Data URL 保存，大图片建议改用静态资源地址。存储受限时请先导出配置。
 
@@ -608,7 +717,7 @@ const modules = files
   .filter(file => file.type === 'chunk')
   .flatMap(file => Object.keys(file.modules))
   .map(id => id.replaceAll('\\', '/'))
-  .filter(id => /\/src\/(layouts\/|layout-presets\/|views\/layout-demo\/|config\/layoutThemes\.ts)/.test(id))
+  .filter(id => /\/src\/(layouts\/|layout-presets\/|views\/layout-demo\/|config\/layout(Themes|Style)\.ts)/.test(id))
 const images = files
   .map(file => file.fileName)
   .filter(name => /(^|\/)(nav-steel|menu|active|title)-[^/]+\.png$/i.test(name))
