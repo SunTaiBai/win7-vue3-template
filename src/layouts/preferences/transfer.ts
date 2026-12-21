@@ -76,13 +76,22 @@ export function snapshot(
 
 /** TypeScript 只用于交付，导入一律使用纯 JSON。 */
 export function layoutFile(project: LayoutProject) {
+  const { preferences = false, ...layout } = project
+  const body = JSON.stringify(layout, null, 2).slice(1, -1).trimEnd()
   return `/**
  * @file 项目布局配置，由布局设计器生成。
  * @author SGJ
  */
 import { defineLayout } from '@/layouts/project'
 
-export default defineLayout(${JSON.stringify(project, null, 2)})
+import type { Preferences } from '@/layouts/preferences/access'
+
+/** 交付权限。设为 false 时静态移除偏好面板。 */
+export const preferences: Preferences = ${JSON.stringify(preferences, null, 2)}
+
+export default defineLayout({${body}${body ? ',' : ''}
+  preferences,
+})
 `
 }
 

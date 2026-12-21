@@ -5,16 +5,14 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 
-import project from '@/config/layout'
+import project, { preferences } from '@/config/layout'
 
 import { modeConfig, modeTheme } from './project'
 import RouterLayout from './RouterLayout.vue'
 
 /** 关闭偏好时连设置入口样式也无需加载。 */
-const shell = project.preferences
-  ? defineAsyncComponent(() => import('./BasicLayout.vue'))
-  : RouterLayout
-const options = project.preferences
+const shell = preferences ? defineAsyncComponent(() => import('./BasicLayout.vue')) : RouterLayout
+const options = preferences
   ? { project }
   : { config: modeConfig(project), theme: modeTheme(project.mode ?? 'sidebar', project) }
 </script>
