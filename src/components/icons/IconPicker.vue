@@ -26,7 +26,7 @@ function pick(name: string) {
       v-model:value="value"
       clearable
       placeholder="输入图标名或选择图标"
-      aria-label="图标名称"
+      :input-props="{ 'aria-label': '图标名称' }"
     >
       <template
         v-if="value"

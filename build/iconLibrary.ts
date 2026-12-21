@@ -119,6 +119,23 @@ function collectNames(code: string, names: Set<string>) {
   }
 }
 
+/** 仅在开发者查看引用时扫描源码，包含演示路由，不参与生产清单。 */
+function referencedNames(extra: string[]) {
+  const names = new Set(extra)
+  function visit(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = resolve(dir, entry.name)
+      if (entry.isDirectory()) {
+        visit(file)
+      } else if (entry.isFile() && /\.(?:vue|[jt]sx?|json)$/.test(file)) {
+        collectNames(readFileSync(file, 'utf8'), names)
+      }
+    }
+  }
+  visit(resolve('src'))
+  return JSON.stringify([...names].sort())
+}
+
 /** 开发时提供全部图标，构建时合并静态引用和逗号分隔的额外名称。 */
 export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
   const prefix = 'icon-library/'
@@ -133,6 +150,12 @@ export function iconLibrary(include = process.env.ICON_NAMES ?? ''): Plugin {
       let files: Map<string, string> | undefined
       server.middlewares.use('/icon-library/', (req, res) => {
         const file = req.url?.slice(1).split('?')[0] ?? ''
+        if (file === 'references.json') {
+          res.setHeader('Content-Type', 'application/json')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(referencedNames(extra))
+          return
+        }
         files ??= iconFiles()
         const body = files.get(file)
         if (!body) {

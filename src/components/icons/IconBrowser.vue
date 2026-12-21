@@ -1,5 +1,5 @@
 <!--
-  离线图标浏览器，按分类和关键词筛选并虚拟滚动展示。
+  图标网站和表单弹窗共用的离线检索与虚拟列表。
   @author SGJ
 -->
 <script setup lang="ts">
@@ -9,104 +9,111 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { NButton, NEmpty, NInput, NSelect, NSpin, NVirtualList } from 'naive-ui'
 
 import AppIcon from './AppIcon.vue'
-defineProps<{
-  /** 当前高亮的图标标识。 */
+import { iconSets } from './names'
+import { createIconIndex, searchIcons } from './search'
+
+import type { IconEntry } from './search'
+
+const props = defineProps<{
   value?: string
+  gallery?: boolean
 }>()
-defineEmits<{
-  /** 选中时返回带图标库前缀的名称。 */
-  select: [name: string]
-}>()
-/** 用于测量可用宽度的列表容器。 */
+defineEmits<{ select: [name: string] }>()
+const query = defineModel<string>('query', { default: '' })
 const host = ref<HTMLElement>()
-/** 容器宽度变化时重新计算列数。 */
 const { width } = useElementSize(host)
-/** 搜索关键词和分类筛选条件。 */
-const query = ref(''),
-  category = ref('all')
-/** 离线索引中的图标名，不预加载图标内容。 */
-const names = shallowRef<string[]>([])
-/** 索引加载中和加载失败的状态。 */
-const loading = ref(true),
-  failed = ref(false)
-/** 筛选器提供的图标分类。 */
-const categories = [
-  { value: 'all', label: '全部图标' },
+const library = ref('all')
+const style = ref('all')
+const entries = shallowRef<IconEntry[]>([])
+const references = shallowRef(new Set<string>())
+const loading = ref(true)
+const failed = ref(false)
+
+const styles = [
+  { value: 'all', label: '全部样式' },
   { value: 'outline', label: '线框' },
   { value: 'sharp', label: '锐角' },
   { value: 'filled', label: '填充' },
   { value: 'logo', label: '品牌' },
-  { value: 'custom', label: '自定义' },
 ]
-/** 将常见中文搜索词映射为英文名称。 */
-const aliases: Record<string, string> = {
-  首页: 'home',
-  搜索: 'search',
-  菜单: 'menu',
-  设置: 'settings',
-  用户: 'person',
-  人员: 'people',
-  邮件: 'mail',
-  消息: 'chat',
-  删除: 'trash',
-  设备: 'desktop',
-  图层: 'layers',
-  列表: 'list',
-  时间: 'time',
-  文件: 'file',
-  通知: 'notifications',
-  编辑: 'pencil',
-  添加: 'add',
-  工具: 'construct',
-  下载: 'download',
-  上传: 'upload',
-  日历: 'calendar',
-  地图: 'map',
-  定位: 'location',
-  图片: 'image',
-  关闭: 'close',
-  刷新: 'refresh',
-  返回: 'back',
-  箭头: 'arrow',
-  保存: 'save',
-  复制: 'copy',
-}
-/** 按名称前缀或后缀识别图标分类。 */
-function group(name: string) {
-  if (name.startsWith('custom:')) return 'custom'
-  // 分类前缀不是完整的图标名，避免被生产构建当作静态资源引用。
-  if (/^ion:logo-/.test(name)) return 'logo'
-  if (name.endsWith('-sharp')) return 'sharp'
-  if (name.endsWith('-outline')) return 'outline'
+function styleOf({ slug, prefix }: IconEntry) {
+  if (/^(logo|brand)-/.test(slug)) {
+    return 'logo'
+  }
+  if (slug.endsWith('-sharp')) {
+    return 'sharp'
+  }
+  if (
+    /-outlined?$|-regular$/.test(slug) ||
+    prefix === 'tabler' ||
+    prefix === 'lucide' ||
+    prefix === 'base'
+  ) {
+    return 'outline'
+  }
   return 'filled'
 }
-/** 同时匹配分类与关键词的图标名。 */
-const results = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  const needle = aliases[q] ?? q
-  return names.value.filter(
-    (name) => (category.value === 'all' || group(name) === category.value) && name.includes(needle),
+
+const tabs = computed<[string, string][]>(() => {
+  const available = new Set<string>(entries.value.map((icon) => icon.prefix))
+  const sets = Object.entries(iconSets).filter(
+    ([prefix]) => available.has(prefix) || (props.gallery && prefix === 'custom'),
+  )
+  if (props.gallery && import.meta.env.DEV && entries.value.length) {
+    sets.push(['used', '已引用'])
+  }
+  return [['all', '全部'], ...sets]
+})
+const filtered = computed(() => {
+  if (library.value === 'all' && style.value === 'all') {
+    return entries.value
+  }
+  return entries.value.filter(
+    (icon) =>
+      (library.value === 'all' ||
+        icon.prefix === library.value ||
+        (library.value === 'used' && references.value.has(icon.name))) &&
+      (style.value === 'all' || style.value === styleOf(icon)),
   )
 })
-/** 当前容器每行可显示的图标数。 */
-const columns = computed(() => Math.max(2, Math.floor(width.value / 119)))
-/** 按列数切分的虚拟列表行。 */
+const results = computed(() => searchIcons(filtered.value, query.value))
+const columns = computed(() =>
+  props.gallery
+    ? Math.max(1, Math.min(5, Math.floor(width.value / 334)))
+    : Math.max(1, Math.floor(width.value / 205)),
+)
+const rowHeight = computed(() => (props.gallery ? (width.value < 668 ? 92 : 100) : 68))
 const rows = computed(() => {
   const list = []
-  for (let i = 0; i < results.value.length; i += columns.value)
-    list.push({ key: i, names: results.value.slice(i, i + columns.value) })
+  const items = results.value
+  const count = columns.value
+  for (let i = 0; i < items.length; i += count) {
+    list.push({ key: i, icons: items.slice(i, i + count) })
+  }
   return list
 })
-/** 读取图标索引并维护加载和重试状态。 */
+
+async function readNames(file: string): Promise<string[]> {
+  const response = await fetch(`${import.meta.env.BASE_URL}icon-library/${file}.json`)
+  if (!response.ok) {
+    throw new Error('无法读取本地图标索引')
+  }
+  const names: unknown = await response.json()
+  if (!Array.isArray(names) || !names.every((n) => typeof n === 'string')) {
+    throw new Error('图标索引格式错误')
+  }
+  return names
+}
+
 async function load() {
   loading.value = true
   failed.value = false
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}icon-library/index.json`)
-    if (!response.ok) throw new Error()
-    const list: unknown = await response.json()
-    if (!Array.isArray(list) || !list.every((n) => typeof n === 'string')) throw new Error()
-    names.value = list
+    if (import.meta.env.DEV && library.value === 'used') {
+      references.value = new Set(await readNames('references'))
+    } else {
+      entries.value = createIconIndex(await readNames('index'))
+    }
   } catch {
     failed.value = true
   } finally {
@@ -114,30 +121,56 @@ async function load() {
   }
 }
 onMounted(load)
+
+function selectLibrary(key: string, event: MouseEvent) {
+  library.value = key
+  const button = event.currentTarget as HTMLButtonElement
+  button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  if (key === 'used' || failed.value) {
+    void load()
+  }
+}
 </script>
 <template>
   <section
     ref="host"
     class="browser"
+    :class="{ gallery }"
   >
-    <div class="filters">
-      <NInput
-        v-model:value="query"
-        clearable
-        placeholder="搜索图标名称，如 home、设置"
-        aria-label="搜索图标"
-      />
-      <NSelect
-        v-model:value="category"
-        :options="categories"
-        aria-label="图标类型"
-        style="width: 116px; flex: none"
-      />
-    </div>
-    <div class="summary">
-      <span>图标库</span>
-      <span>{{ results.length }} / {{ names.length }}</span>
-    </div>
+    <slot
+      name="header"
+      :count="results.length"
+    >
+      <div class="filters">
+        <NInput
+          v-model:value="query"
+          clearable
+          placeholder="搜索图标，如 home、设置"
+          :input-props="{ 'aria-label': '搜索图标' }"
+        />
+        <NSelect
+          v-model:value="style"
+          :options="styles"
+          aria-label="图标样式"
+          style="width: 116px; flex: none"
+        />
+      </div>
+    </slot>
+    <nav
+      class="libraries"
+      aria-label="图标库"
+    >
+      <button
+        v-for="[key, label] in tabs"
+        :key="key"
+        type="button"
+        :aria-pressed="library === key"
+        :title="key === 'used' ? '源码中的完整图标名（含开发示例）及后台清单' : undefined"
+        @click="selectLibrary(key, $event)"
+      >
+        {{ label }}
+      </button>
+    </nav>
     <NSpin
       v-if="loading"
       class="placeholder"
@@ -152,37 +185,61 @@ onMounted(load)
     <NEmpty
       v-else-if="!rows.length"
       class="placeholder"
-      description="没有匹配的图标"
+      :description="
+        library === 'custom' && !query
+          ? '将 SVG 放入 tools/icons/custom 并重启开发服务'
+          : '没有匹配的图标'
+      "
     />
     <NVirtualList
       v-else
-      :key="query + ':' + category + ':' + columns"
+      :key="[query, library, style, columns].join(':')"
       :items="rows"
-      :item-size="102"
+      :item-size="rowHeight"
+      :padding-top="gallery ? rowHeight - 80 : 8"
       style="flex: 1; min-height: 0"
     >
       <template #default="{ item }">
         <div
           class="tiles"
-          :style="{ gridTemplateColumns: 'repeat(' + columns + ',minmax(0,1fr))' }"
+          :style="{
+            gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+            height: rowHeight + 'px',
+          }"
         >
-          <NButton
-            v-for="name in item.names"
-            :key="name"
-            :title="name"
-            :aria-label="name"
-            :aria-pressed="value === name"
-            :type="value === name ? 'primary' : 'default'"
-            :secondary="value === name"
-            :quaternary="value !== name"
-            @click="$emit('select', name)"
+          <div
+            v-for="icon in item.icons"
+            :key="icon.name"
+            class="tile"
+            :class="{ selected: value === icon.name }"
           >
             <AppIcon
-              :name="name"
-              :size="30"
+              :name="icon.name"
+              :size="gallery ? 40 : 28"
             />
-            <span class="caption">{{ name.split(':')[1] }}</span>
-          </NButton>
+            <div class="detail">
+              <button
+                class="choice"
+                type="button"
+                :title="icon.name"
+                :aria-label="gallery ? '复制名称 ' + icon.name : icon.name"
+                :aria-pressed="gallery ? undefined : value === icon.name"
+                @click="$emit('select', icon.name)"
+              >
+                <span class="source">{{ icon.label }}</span>
+                <span>{{ icon.title }}</span>
+              </button>
+              <div
+                v-if="gallery"
+                class="actions"
+              >
+                <slot
+                  name="actions"
+                  :icon="icon.name"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </template>
     </NVirtualList>
@@ -195,46 +252,146 @@ onMounted(load)
   height: 100%;
   min-height: 0;
 }
-.filters,
-.summary {
+.filters {
   display: flex;
   gap: 12px;
-  align-items: center;
+  margin-bottom: 10px;
 }
-.summary {
-  justify-content: space-between;
+.libraries {
+  flex: none;
+  display: flex;
+  overflow-x: auto;
+  background: rgb(var(--color-surface));
+  border-bottom: 1px solid rgb(var(--color-divider));
+  scrollbar-width: thin;
+}
+.libraries button {
+  flex: none;
+  height: 40px;
+  padding: 0 13px;
+  font-size: 14px;
   color: rgb(var(--color-secondary));
-  font-size: 13px;
-  padding: 14px 0 8px;
-  border-bottom: 1px solid rgb(var(--color-default));
-  margin-bottom: 8px;
+  border-bottom: 2px solid transparent;
+}
+.libraries button:first-child {
+  margin-left: auto;
+}
+.libraries button:last-child {
+  margin-right: auto;
+}
+.gallery .libraries button {
+  padding: 0 clamp(12px, 1.05vw, 24px);
+  font-size: 16px;
+}
+.libraries button:hover,
+.libraries button[aria-pressed='true'] {
+  color: rgb(var(--color-accent));
+}
+.libraries button[aria-pressed='true'] {
+  border-bottom-color: currentColor;
+  font-weight: 600;
 }
 .tiles {
   display: grid;
-  gap: 6px;
-  height: 102px;
-  padding: 4px 10px 4px 0;
+  align-items: start;
+  gap: 8px;
+  padding-right: 8px;
 }
-.tiles .n-button {
-  height: 94px;
-  padding: 4px;
-  min-width: 0;
-  border-radius: 9px;
+.gallery .tiles {
+  gap: 20px;
+  padding: 0 clamp(20px, 2.4vw, 64px);
 }
-.tiles :deep(.n-button__content) {
-  flex-direction: column;
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: 10px;
-  width: 100%;
+  min-width: 0;
+  height: 60px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  background: rgb(var(--color-surface));
 }
-.caption {
-  font-size: 12px;
-  overflow: hidden;
+.gallery .tile {
+  height: 80px;
+  padding: 0 20px;
+}
+.tile.selected,
+.browser:not(.gallery) .tile:hover {
+  color: rgb(var(--color-accent));
+  background: rgb(var(--color-hover));
+}
+.detail {
+  flex: 1;
+  min-width: 0;
+}
+.choice {
+  display: block;
+  text-align: left;
+  width: 100%;
+  line-height: 19px;
+  font-size: 14px;
+}
+.gallery .choice {
+  font-size: 16px;
+  color: rgb(var(--color-secondary));
+}
+.choice::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  border-radius: var(--radius);
+}
+.choice:focus-visible {
+  outline: 0;
+}
+.choice:focus-visible::after {
+  outline: 2px solid rgb(var(--color-accent));
+}
+.choice span {
+  display: block;
   white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
-  line-height: 18px;
+}
+.source {
+  font-size: 0.9em;
+  color: rgb(var(--color-secondary) / 80%);
+}
+.actions {
+  display: none;
+  position: relative;
+  gap: 14px;
+  color: rgb(var(--color-accent));
+  font-size: 14px;
+  line-height: 24px;
+}
+.tile:hover .actions,
+.tile:focus-within .actions {
+  display: flex;
+}
+@media (hover: none) {
+  .actions {
+    display: flex;
+  }
 }
 .placeholder {
   margin: auto;
+}
+@media (max-width: 900px) {
+  .gallery .libraries button {
+    font-size: 14px;
+  }
+  .gallery .tiles {
+    padding: 0 12px;
+    gap: 12px;
+  }
+  .gallery .tile {
+    padding: 0 14px;
+  }
+  .actions {
+    gap: 10px;
+    font-size: 13px;
+  }
 }
 </style>

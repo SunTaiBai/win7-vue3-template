@@ -8,6 +8,7 @@ import { build } from 'vite'
 
 import { checkedSvg, iconFiles, iconLibrary } from '../build/iconLibrary'
 import { iconFile, iconSetOf } from '../src/components/icons/names'
+import { createIconIndex, searchIcons } from '../src/components/icons/search'
 
 void test('离线索引覆盖全部图库，每个名称都能找到本地 SVG', () => {
   const files = iconFiles()
@@ -45,6 +46,29 @@ void test('离线索引覆盖全部图库，每个名称都能找到本地 SVG',
   assert.throws(() => iconFiles(new Set(['unknown:settings'])))
   assert.throws(() => iconFiles(new Set(['ion:missing-icon'])))
 })
+void test('离线搜索兼容中文、组合关键词、卡片标题与完整图标名', () => {
+  const entries = createIconIndex([
+    'tabler:settings',
+    'lucide:house',
+    'carbon:cognitive',
+    'material:alarm-add-outlined',
+    'ion:settings-outline',
+    'material:admin-panel-settings-filled',
+    'ion:home-outline',
+  ])
+  const find = (query: string) => searchIcons(entries, query).map((icon) => icon.name)
+  assert.deepEqual(find('设置'), [
+    'tabler:settings',
+    'ion:settings-outline',
+    'material:admin-panel-settings-filled',
+  ])
+  assert.deepEqual(find('首页'), ['lucide:house', 'ion:home-outline'])
+  assert.deepEqual(find('闹钟 添加'), ['material:alarm-add-outlined'])
+  assert.deepEqual(find('AlarmAddOutlined'), ['material:alarm-add-outlined'])
+  assert.deepEqual(find('tabler:settings'), ['tabler:settings'])
+  assert.deepEqual(find('未知名称'), [])
+})
+
 void test('自定义图标仅允许几何元素和安全属性', () => {
   const sample =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M0 0L2 2"/></svg>'
