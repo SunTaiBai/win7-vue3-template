@@ -1,0 +1,133 @@
+# 拖拽布局工作台
+
+开发时从首页进入 [拖拽布局实验室](../src/views/dock-lab/index.vue)，地址为 `/dock`。实验室和两条示例路由仅在开发模式注册。业务页面可单独引入 [DockLayout](../src/components/DockLayout/index.ts)，也可以把它放进 BasicLayout 内容区。
+
+## 先试一次
+
+1. 在设备树搜索「水泵」，选择水泵 02。观察曲线、属性、报警和实时数据同步切换。
+2. 拖动实时曲线、属性、报警、实时数据之间的圆点，同时调整四块区域。左边的 T 字交点也可拖动。相邻分隔线靠近时会吸附，双击分隔线或交点可以均分。
+3. 按住 Alt 拖出设备树，得到悬浮窗口。在窗口四边或四角缩放。把实时数据拖到该窗口下方的停靠指示器，形成上下组合。
+4. 拖最上方的窗口标题移动整个组合。拖里面的单个标签可以拆出面板。拖到另一个面板中心可以合并标签，拖动标签栏空白处可搬动整组。工作台四周支持整体停靠。Esc 可取消拖动。
+5. 右键标签可以固定、刷新、切换联动组、自动隐藏到四边、最小化、独立悬浮或在独立浏览器窗口打开。独立窗口可移往另一块显示器，关闭该窗口或点击「收回到工作台」会返回原标签。需要浏览器允许本站弹窗。组合分屏和停靠在工作台内操作。
+6. 点击「自由布局」切换到「固定中心」，实验室中的主实时曲线不能单独移走、关闭或随组移走。仍能在旁边分屏、切换标签和调整大小。锁形按钮可锁定整个布局，保留内容操作、标签切换和临时最大化。
+7. 在「布局方案」另存当前布局，再试试均分、撤销、重做、恢复默认、导出和导入。恢复默认不会删除已命名方案。窄于 680px 时改用单面板选择器，恢复宽屏时保留分屏结构。
+
+## 在路由里注册
+
+在 [路由表](../src/router/index.ts) 添加页面。只有显式配置 `meta.dock` 的记录才进入组件列表，菜单是否隐藏与此独立。简写为 `dock: true`，设为 `false` 或 `{ enabled: false }` 可隐藏。别名和重定向不重复注册。默认使用路由名或路径作为注册 ID，也可以指定稳定的 ID。
+
+```ts
+{
+  path: '/devices',
+  name: 'DeviceList',
+  component: () => import('@/views/layout-demo/DevicePage.vue'),
+  props: { maintenance: false },
+  meta: {
+    title: '设备列表',
+    icon: 'ion:list-outline',
+    dock: {
+      id: 'DeviceList',
+      group: '设备管理',
+      order: 1,
+      position: 'left',
+      width: 360,
+      minWidth: 200,
+      minHeight: 120,
+      multiple: false,
+      keepAlive: true,
+    },
+  },
+}
+```
+
+注册复用默认视图、标题、图标和静态 props，打开面板不会导航。组件中的 `useRoute()` 仍指向工作台页面。依赖动态路由参数的页面请通过 props 接收参数。只把当前用户有权使用的组件传给工作台，业务授权应在应用和接口层完成。
+
+## 手动注册和初始布局
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { DockLayout, group, split, workspace } from '@/components/DockLayout'
+import type { DockPanel } from '@/components/DockLayout'
+
+const dock = ref<InstanceType<typeof DockLayout>>()
+const panels: DockPanel[] = [
+  {
+    id: 'tasks',
+    title: '检修记录',
+    component: () => import('@/views/layout-demo/DevicePage.vue'),
+    props: { maintenance: true },
+    multiple: true,
+    defaultMode: 'float',
+    width: 720,
+    height: 440,
+  },
+]
+const initial = workspace(
+  split(
+    group({ id: 'DeviceList', type: 'DeviceList' }),
+    group({ id: 'tasks-main', type: 'tasks' }),
+    'x',
+    0.55,
+  ),
+)
+</script>
+
+<template>
+  <DockLayout
+    ref="dock"
+    style="height: 80vh"
+    :panels="panels"
+    :initial-layout="initial"
+    center-id="DeviceList"
+    fixed-center
+    storage-key="operations"
+    auto-register-routes
+    auto-save
+  />
+</template>
+```
+
+- 组件需要有确定高度的父容器。手动注册与路由同名时，手动配置优先。可只使用其中一种注册方式。
+- `type` 是注册 ID，`id` 是实例 ID。单例建议二者相同，多实例自行分配互不重复的 ID。一个 `group` 中可写多个标签，第一个默认激活。`split(a, b, 'x', 0.55)` 表示左右分屏且左侧占可分配宽度的 55%。`'y'` 表示上下分屏。
+- `center-id` 指向需要保护的实例，`fixed-center` 指定默认模式。省略 `center-id` 时工作台隐藏模式切换按钮。
+- `defaultMode` 可选 `dock` 或 `float`。`position` 可选 `left`、`right`、`top`、`bottom`、`center`。可按组件关闭 `closable`、`draggable`、`resizable`、`floatable`、`maximizable` 或 `keepAlive`。组件或工作台的 `beforeClose(tab)` 返回 false，或返回解析为 false 的 Promise，可阻止关闭。
+- `#brand`、`#tools`、`#status` 分别扩展标题、右侧工具和底部状态栏。颜色、圆角、字号及控件高度使用项目主题变量，可在工作台上覆盖 `--dk-head` 指定标签栏高度。
+
+## 业务接口
+
+通过父组件的 `dock.value` 调用，面板内部可用 `useDockLayout()` 获取同一控制器。打开多实例时请保存返回的实例 ID。
+
+```ts
+const id = dock.value?.open('tasks', { maintenance: true }, '检修对比')
+if (id) dock.value?.merge(id, 'DeviceList')
+```
+
+| 场景       | 方法                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 打开与操作 | `open(type, params?, title?)`、`activate(id)`、`refresh(id)`、`close(id)`                                                  |
+| 位置与显示 | `float(id)`、`popout(id)`、`dock(id, side, target?)`、`merge(id, target)`、`park(id, edge)`、`restore(id)`、`maximize(id)` |
+| 布局操作   | `setFixed(true)`、`toggleLock()`、`equalize()`、`undo()`、`redo()`                                                         |
+| 方案       | `getLayout()`、`loadLayout(jsonString)`、`saveLayout(name?)`、`resetLayout()`                                              |
+
+已注册面板可使用下列接口。联动数据按当前工作台及 A、B、C、D 分组隔离。可通过右键菜单改变标签所属组。
+
+```ts
+import { watch } from 'vue'
+import { useDockPanel } from '@/components/DockLayout'
+
+const { tab, size, visible, publish, selection, setTitle } = useDockPanel()
+publish('P-0102')
+watch(selection, (device) => setTitle('设备 ' + String(device)))
+watch([size, visible], ([{ width, height }, shown]) => {
+  if (shown) console.log(tab.value.id, width, height)
+})
+```
+
+## 保存与恢复
+
+`storage-key` 默认使用页面路径。同页多个工作台请指定不同的键。登录后传入稳定的 `user-id` 区分用户。默认使用 localStorage，开启 `auto-save` 后在操作结束时保存。每次完整拖动只占一次撤销记录，最多保留 40 步。
+
+要保存到后端，可传入 [DockStorage](../src/components/DockLayout/types.ts) 对象。实现 `load(key)` 返回上次保存的字符串或 null，`save(key, data)` 保存完整字符串。两者都支持异步。工作台按提交顺序写入。导入文件、读取缓存都会校验版本、面板注册、唯一 ID、分割比例和窗口尺寸。
+
+保存内容包括布局树、实例 ID、参数、选中标签、悬浮位置、隐藏状态和锁定状态。参数要能序列化为 JSON，避免放入敏感数据。业务表单、联动数据、独立弹窗句柄和撤销历史不写入布局。默认会在移动、合并和切换标签时保留组件实例，关闭、刷新组件或整页重载会重新创建实例。
