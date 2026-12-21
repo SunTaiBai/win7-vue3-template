@@ -8,12 +8,16 @@ import { NCard, NCode } from 'naive-ui'
 const example = `{
   path: '/admin',
   component: () => import('@/layouts/BasicLayout.vue'),
-  redirect: '/admin/home',
+  redirect: '/admin/devices',
+  props: {
+    config: { brand: { title: '设备中心' }, content: { keepAlive: true } },
+    preferences: { allow: ['sidebar.width', 'content.padding'] },
+  },
   children: [
     {
-      path: 'home',
-      component: () => import('@/views/theme/index.vue'),
-      meta: { title: '首页' },
+      path: 'devices',
+      component: () => import('@/views/layout-demo/DevicePage.vue'),
+      meta: { title: '设备列表', icon: 'ion:desktop-outline' },
     },
   ],
 }`
@@ -25,7 +29,7 @@ const example = `{
       <h2>1. 给功能区添加父路由</h2>
       <p>
         在 src/router/index.ts 的 routes 数组中追加下面的配置。访问 /admin 时会跳到
-        /admin/home，原来的 / 仍然独立显示。
+        /admin/devices，示例直接复用现有设备列表。正式接入时换成自己的业务页，保留原来的首页路由。
       </p>
       <NCode
         :code="example"
@@ -42,10 +46,18 @@ const example = `{
     <NCard>
       <h2>3. 选择布局</h2>
       <p>
-        默认后台直接使用 BasicLayout。自定义布局可参考 src/views/layout-demo/DemoLayout.vue，给
-        BasicLayout 传入 config。点击齿轮或按 Alt + 逗号打开偏好设置，修改后可直接导出配置。 给
-        BasicLayout 添加 preferences 即可开放完整面板。只开放侧栏宽度时可传入 :preferences="{ allow:
-        ['sidebar.width'] }"。省略此参数时不显示齿轮。
+        示例只开放侧栏宽度和内容边距。点击齿轮或按 Alt + 逗号打开偏好设置。将
+        <code>preferences</code>
+        设为
+        <code>true</code>
+        可试用完整面板，省略该项可隐藏入口。
+      </p>
+      <p>
+        用“导出配置 → 布局配置”保存 TypeScript，把导出的
+        <code>layoutConfig</code>
+        传给
+        <code>props.config</code>
+        。要在偏好设置中继续编辑，请导出 JSON 备份。
       </p>
     </NCard>
   </section>

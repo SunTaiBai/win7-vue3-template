@@ -95,13 +95,17 @@ export function useEditor(
         reader.onload = () => replace(updateValue(props.config, 'brand.logo', reader.result))
         reader.readAsDataURL(file)
       } else if (props.policy.full) {
+        if (/\.ts$/i.test(file.name)) {
+          notice.value = 'TS 用于项目接入。请选择“导出配置”中的 JSON 备份。'
+          return
+        }
         const value = readImport(await file.text())
         if (!props.policy.list.includes(value.mode ?? 'sidebar')) throw Error()
         replace(value)
         notice.value = '已导入配置'
       }
     } catch {
-      notice.value = '导入失败，请检查配置和允许的模式'
+      notice.value = '导入失败，请检查 JSON 备份和允许的布局模式'
     }
   }
   /** 临时文件只在编辑会话中使用短地址，导出时才把图片嵌入配置。 */
@@ -124,7 +128,7 @@ export function useEditor(
   /** 面向项目接入的代码片段。 */
   const code = computed(
     () =>
-      `import type {LayoutConfig} from '@/layouts'\n\nexport const layoutConfig = ${json.value} satisfies LayoutConfig\n`,
+      `import type { LayoutConfig } from '@/layouts'\n\nexport const layoutConfig = ${json.value} satisfies LayoutConfig\n`,
   )
   /** 将当前配置导出为本地文件。 */
   function download(format: 'ts' | 'json' | 'style') {

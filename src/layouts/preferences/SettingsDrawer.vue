@@ -6,7 +6,7 @@
 import { useWindowSize } from '@vueuse/core'
 import { computed, defineAsyncComponent, inject, ref, watch } from 'vue'
 
-import { NButton, NDrawer, NModal, NTooltip } from 'naive-ui'
+import { NButton, NDrawer, NDropdown, NModal, NPopconfirm, NTooltip } from 'naive-ui'
 
 import HelpTip from '@/components/HelpTip.vue'
 import { themeTokensKey } from '@/core/theme/scope'
@@ -107,6 +107,12 @@ const {
 )
 /** 工业模式允许图层和负菜单间距。 */
 const industrial = computed(() => mode.value === 'industrial')
+/** 统一展示交付文件和可重新编辑的备份，工业布局沿用自己的完整配置。 */
+const formats = computed(() => [
+  { key: 'json', label: 'JSON 备份 · 可重新导入' },
+  { key: 'ts', label: '布局配置 · layout.config.ts' },
+  ...(industrial.value ? [] : [{ key: 'style', label: '项目外观 · layoutStyle.ts' }]),
+])
 const tokens = inject(themeTokensKey, undefined)
 /** 仅当当前模式存在已授权的外观控件时开放页签。 */
 const showAppearance = computed(
@@ -615,7 +621,14 @@ watch(show, (v) => {
             >
               分辨率预览
             </NButton>
-            <NButton @click="clear">恢复项目配置</NButton>
+            <NPopconfirm
+              positive-text="恢复"
+              negative-text="取消"
+              @positive-click="clear"
+            >
+              <template #trigger><NButton>恢复项目配置</NButton></template>
+              将清除所有模式的布局草稿和撤销记录，保留主题设置。确定恢复吗？
+            </NPopconfirm>
           </div>
           <h3>
             配置代码
@@ -629,21 +642,10 @@ watch(show, (v) => {
             aria-label="配置代码"
             :value="code"
           />
-          <NButton
-            v-if="!industrial"
-            block
-            secondary
-            style="margin-bottom: 8px"
-            @click="download('style')"
-          >
-            导出外观 · layoutStyle.ts
-          </NButton>
-          <NButton
-            block
-            @click="download('json')"
-          >
-            保存 JSON
-          </NButton>
+          <p class="hint">
+            复制 TS 后，把 layoutConfig 传给
+            BasicLayout。需要稍后继续编辑时，请从底部“导出配置”中选择 JSON 备份。
+          </p>
         </template>
       </div>
       <footer v-if="policy.full || notice || !saved">
@@ -680,7 +682,7 @@ watch(show, (v) => {
             quaternary
             @click="fileInput?.click()"
           >
-            导入
+            导入 JSON
           </NButton>
           <input
             ref="fileInput"
@@ -693,15 +695,37 @@ watch(show, (v) => {
             size="small"
             @click="copy"
           >
-            复制配置
+            复制 TS
           </NButton>
-          <NButton
-            type="primary"
-            size="small"
-            @click="download('ts')"
+          <NDropdown
+            trigger="click"
+            placement="top-end"
+            :options="formats"
+            @select="download"
           >
-            导出配置
-          </NButton>
+            <NButton
+              type="primary"
+              size="small"
+              aria-haspopup="menu"
+            >
+              导出配置
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="14"
+                viewBox="0 0 16 14"
+              >
+                <path
+                  d="m5 9 4-4 4 4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </NButton>
+          </NDropdown>
         </div>
       </footer>
     </div>

@@ -126,7 +126,7 @@ function select(key: string) {
     <template #toolbar>
       <slot name="toolbar" />
       <SettingsTrigger
-        v-if="enabled && !floating"
+        v-if="enabled && !floating && !$slots.header"
         :opened="visible"
         @click="toggle"
       />
@@ -179,7 +179,7 @@ function select(key: string) {
     </template>
   </Layout>
   <SettingsTrigger
-    v-if="enabled && floating"
+    v-if="enabled && (floating || $slots.header)"
     floating
     :opened="visible"
     @click="toggle"
