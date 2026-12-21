@@ -1,11 +1,22 @@
 /**
- * @file 抽屉与字段文档共用的可见性规则，保留条件项对菜单树和实时外观的依赖。
+ * @file 抽屉与字段文档共用的分组、可见性规则及控件回显。
  * @author SGJ
  */
 import { hasMenuImage, menuGroups } from '../../navigation/menus'
 import { hasImage } from '../../styles/paint'
 import { readValue } from '../editor/values'
 import { visibleRegions } from '../industrial/layers'
+import {
+  brand,
+  dimensions,
+  group,
+  menu,
+  navigation,
+  paddingFields,
+  positionField,
+  typography,
+  visibility,
+} from './definitions'
 
 import type { MenuArea } from '../../styles/model'
 import type { resolveStyle } from '../../styles/resolve'
@@ -72,7 +83,64 @@ export function controls(
     if (key.startsWith('navigation.')) return industrial || mode === 'horizontal'
     return true
   }
-  return { available, visible, parts, imageShape }
+  /** 菜单组的可选方向由当前菜单和字段权限共同决定。 */
+  const sides = (['left', 'right'] as const).filter((name) => group(name).some(visible))
+
+  /** 抽屉传入当前一侧。文档不传方向，列出两侧可用字段，每个配置路径只列一次。 */
+  function sections(drawer?: { side: 'left' | 'right' }) {
+    const directions = drawer && sides.includes(drawer.side) ? [drawer.side] : sides
+    const titles = brand.flatMap((field): Field[] => {
+      if (field.key !== 'brand.position') return [field]
+      if (supportsSide)
+        return [
+          {
+            ...field,
+            choices: { start: '顶栏左侧', sidebar: '侧栏顶部' },
+            help: '通栏顶栏下可将系统标题移到侧栏顶部。',
+          },
+        ]
+      return drawer && typeof config.brand?.position === 'number' ? [field, positionField] : [field]
+    })
+    const tabs = {
+      布局: [
+        { title: '显示区域', fields: visibility },
+        { title: '尺寸与间距', fields: dimensions },
+      ],
+      导航: [
+        { title: '分组与排列', fields: navigation },
+        { title: '菜单尺寸与对齐', fields: menu },
+        { title: '内边距', fields: paddingFields },
+        { title: '导航字体', fields: industrial ? typography : [] },
+        { title: '菜单组定位', fields: directions.flatMap(group) },
+      ],
+      标题: [{ title: '系统标识', fields: titles }],
+    }
+    return Object.fromEntries(
+      Object.entries(tabs).map(([name, items]) => [
+        name,
+        items
+          .map((g) => ({ ...g, fields: g.fields.filter(visible) }))
+          .filter((g) => g.fields.length),
+      ]),
+    )
+  }
+
+  /** 仅用于回显，继承的默认值不写回草稿。 */
+  function display(field: Field) {
+    const value = readValue(config, field.key)
+    if (field.key === 'menu.item.align') return value ?? (mode === 'sidebar' ? 'start' : 'center')
+    if (field.key === 'menu.item.paddingLeft' || field.key === 'menu.item.paddingRight') {
+      if (mode === 'sidebar') return value ?? (field.key.endsWith('Left') ? 8 : 12)
+      return value ?? 10
+    }
+    if (field.key === 'brand.position' && field.kind === 'select' && typeof value === 'number')
+      return 'index'
+    if (field.key === 'navigation.split' && typeof value !== 'number') return undefined
+    if (field.key.endsWith('.align') && field.key.startsWith('navigation.'))
+      return value ?? config.navigation?.align ?? (parts.divided ? 'inner' : 'outer')
+    return value
+  }
+  return { available, visible, sides, sections, display, imageShape }
 }
 
 /** 外观字段可能依赖边框、阴影或图层，隐藏无效的二级选项。 */

@@ -15,18 +15,8 @@ import { resolveStyle } from '../../styles/resolve'
 import { appearanceGroups } from '../appearance/groups'
 import { editorHostKey } from '../bridge'
 import { useEditor } from '../editor/useEditor'
-import { oppositeGroup, positionGroup, readValue, updateValue } from '../editor/values'
-import {
-  brand,
-  dimensions,
-  group,
-  menu,
-  navigation,
-  paddingFields,
-  regions,
-  typography,
-  visibility,
-} from '../fields/definitions'
+import { oppositeGroup, positionGroup, readValue, updateValues } from '../editor/values'
+import { regions } from '../fields/definitions'
 import { controls } from '../fields/sections'
 import SettingField from '../fields/SettingField.vue'
 import LayoutModes from './LayoutModes.vue'
@@ -153,22 +143,13 @@ watch(
   { immediate: true },
 )
 const imageShape = computed(() => fields.value.imageShape)
-const get = (key: string) => readValue(props.config, key)
-const visible = (field: Field) => fields.value.visible(field)
 /** 是否允许展示模式选择区。 */
 const showModes = computed(() => can('mode') && props.policy.list.length > 0)
 /** 是否显示背景配置入口。 */
 const showBackground = computed(() => industrial.value && can('background'))
-/** 标题按菜单序号定位时使用的插入位置。 */
-const positionField: Field = {
-  key: 'brand.position',
-  label: '菜单序号',
-  kind: 'number',
-  min: 0,
-  help: '标题放在第几个菜单后，0 表示放在最前面。',
-}
-/** 至少具有一个可编辑字段的菜单组。 */
-const sides = computed(() => (['left', 'right'] as const).filter((s) => group(s).some(visible)))
+/** 文档和抽屉共用布局、导航和标题分组。 */
+const sides = computed(() => fields.value.sides)
+const groups = computed(() => fields.value.sections({ side: side.value }))
 /** 记录主动取消联动的字段，其他字段默认同步。 */
 const unlinked = ref(new Set<string>())
 /** 以模式和属性名构造左右共用的联动标识。 */
@@ -183,74 +164,21 @@ function editField(field: Field, value: unknown) {
   if (linkable(field.key) && !unlinked.value.has(linkId(field.key)))
     replace(positionGroup(props.config, field.key, value))
   else if (field.key === 'header.placement' && props.config.brand?.position !== false) {
-    const config = updateValue(props.config, field.key, value)
-    replace(updateValue(config, 'brand.position', value === 'full' ? 'start' : 'sidebar'))
+    replace(
+      updateValues(props.config, [
+        [field.key, value],
+        ['brand.position', value === 'full' ? 'start' : 'sidebar'],
+      ]),
+    )
   } else change(field, value)
 }
 /** 恢复联动时立即按当前侧的值同步。 */
 function toggleLink(field: Field) {
   const id = linkId(field.key)
-  if (unlinked.value.delete(id)) editField(field, get(field.key) ?? field.fallback)
+  if (unlinked.value.delete(id))
+    editField(field, readValue(props.config, field.key) ?? field.fallback)
   else unlinked.value.add(id)
 }
-/** 将实际配置转换为控件值，并补充与布局一致的默认值。 */
-function fieldDisplay(field: Field) {
-  const value = get(field.key)
-  if (field.key === 'menu.item.align')
-    return value ?? (mode.value === 'sidebar' ? 'start' : 'center')
-  if (field.key === 'menu.item.paddingLeft' || field.key === 'menu.item.paddingRight') {
-    if (mode.value === 'sidebar') return value ?? (field.key.endsWith('Left') ? 8 : 12)
-    return value ?? 10
-  }
-  if (field.key === 'brand.position' && typeof value === 'number') return 'index'
-  if (field.key === 'navigation.split' && typeof value !== 'number') return undefined
-  if (field.key.endsWith('.align') && field.key.startsWith('navigation.'))
-    return (
-      value ?? props.config.navigation?.align ?? (fields.value.parts.divided ? 'inner' : 'outer')
-    )
-  return value
-}
-/** 按页签组织字段并移除无可见项的分组。 */
-const groups = computed(() => {
-  const layout = [
-    { title: '显示区域', fields: visibility },
-    { title: '尺寸与间距', fields: dimensions },
-  ]
-  const nav = [
-    { title: '分组与排列', fields: navigation },
-    { title: '菜单尺寸与对齐', fields: menu },
-    { title: '内边距', fields: paddingFields },
-    { title: '导航字体', fields: industrial.value ? typography : [] },
-    {
-      title: '菜单组定位',
-      fields: group(sides.value.length === 1 ? (sides.value[0] ?? side.value) : side.value),
-    },
-  ]
-  const title = [
-    {
-      title: '系统标识',
-      fields: brand.flatMap((f) =>
-        f.key === 'brand.position' && ['mixed', 'sidebar'].includes(mode.value)
-          ? [
-              {
-                ...f,
-                choices: { start: '顶栏左侧', sidebar: '侧栏顶部' },
-                help: '通栏顶栏下可将系统标题移到侧栏顶部。',
-              },
-            ]
-          : f.key === 'brand.position' && typeof get(f.key) === 'number'
-            ? [f, positionField]
-            : [f],
-      ),
-    },
-  ]
-  return Object.fromEntries(
-    Object.entries({ 布局: layout, 导航: nav, 标题: title }).map(([name, items]) => [
-      name,
-      items.map((g) => ({ ...g, fields: g.fields.filter(visible) })).filter((g) => g.fields.length),
-    ]),
-  )
-})
 /** 仅保留具有可操作内容的页签。 */
 const tabs = computed(() =>
   ['布局', '外观', '导航', '标题', '背景', '高级'].filter(
@@ -582,7 +510,7 @@ if (editor)
               v-for="f in g.fields"
               :key="f.key + f.label"
               :field="f"
-              :value="fieldDisplay(f)"
+              :value="fields.display(f)"
               :linkable="linkable(f.key)"
               :linked="!unlinked.has(linkId(f.key))"
               @link="toggleLink(f)"

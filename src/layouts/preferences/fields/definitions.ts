@@ -234,6 +234,14 @@ export const group = (side: 'left' | 'right') => [
   length(`navigation.${side}.offsetX`, '水平偏移', '正值向右，负值向左。', 0),
   length(`navigation.${side}.offsetY`, '垂直偏移', '正值向下，负值向上。', 0),
 ]
+/** 指定插入序号时，抽屉用数字控件继续编辑同一个标题位置字段。 */
+export const positionField: Field = {
+  key: 'brand.position',
+  label: '菜单序号',
+  kind: 'number',
+  min: 0,
+  help: '标题放在第几个菜单后，0 表示放在最前面。',
+}
 /** 系统标题的内容、位置与文字样式。 */
 export const brand = [
   toggle('brand.enabled', '显示标题', '控制标题、标志和标题装饰的显示。'),

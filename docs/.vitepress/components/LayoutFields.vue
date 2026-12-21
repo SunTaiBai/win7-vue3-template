@@ -9,18 +9,10 @@ import { resolveLayout } from '../../../src/layouts/config/modes'
 import { appearanceGroups, names } from '../../../src/layouts/preferences/appearance/groups'
 import { readValue } from '../../../src/layouts/preferences/editor/values'
 import {
-  brand,
-  dimensions,
   type Field,
-  group as groupFields,
-  menu,
   modeNames,
-  navigation,
-  paddingFields,
   regions,
   select,
-  typography,
-  visibility,
 } from '../../../src/layouts/preferences/fields/definitions'
 import { controls, visibleStyle } from '../../../src/layouts/preferences/fields/sections'
 import { modeConfig, modeTheme } from '../../../src/layouts/project'
@@ -52,7 +44,7 @@ function fields(mode: LayoutMode) {
       ? { dark: theme.mode === 'dark', fontSize: theme.fontSize, radius: theme.radius }
       : undefined,
   )
-  const { visible, available } = controls(config, props.menus, style, () => true)
+  const { sections, available } = controls(config, props.menus, style, () => true)
   const industrial = mode === 'industrial'
   const rows: {
     field: Field
@@ -65,13 +57,11 @@ function fields(mode: LayoutMode) {
     const value = readValue(defaults, field.key) ?? field.fallback
     rows.push({ field, group, mode, value, available })
   }
-  for (const [label, items] of Object.entries({
-    布局: [...visibility, ...dimensions],
-    标题: brand,
-    导航: [...menu, ...paddingFields, ...(industrial ? typography : [])],
-    菜单分组: [...navigation, ...groupFields('left'), ...groupFields('right')],
-  })) {
-    for (const f of items) if (visible(f)) add(label, f)
+  for (const [tab, groups] of Object.entries(sections())) {
+    for (const section of groups) {
+      for (const field of section.fields)
+        add(field.key.startsWith('navigation.') ? '菜单分组' : tab, field)
+    }
   }
   if (industrial) {
     for (const [title, key] of Object.entries(regions)) {

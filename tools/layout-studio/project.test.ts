@@ -149,6 +149,28 @@ void test('隐藏区域同步隐藏其尺寸和样式选项，仍保留重新启
   assert.equal(dimensions.find((f) => f.key === 'content.maxCache')?.unit, undefined)
 })
 
+void test('抽屉按方向显示菜单组和标题序号，字段文档完整列出每个配置路径一次', () => {
+  const menus = ['设备', '运维', '报表'].map((title) => ({ key: title, title }))
+  const config = resolveLayout({ mode: 'horizontal', brand: { position: 1 } })
+  const fields = controls(config, menus, resolveStyle(config), () => true)
+  const collect = (groups: ReturnType<typeof fields.sections>) =>
+    Object.values(groups).flatMap((items) => items.flatMap((g) => g.fields))
+  const all = collect(fields.sections()).map((f) => f.key)
+  const left = collect(fields.sections({ side: 'left' }))
+  const right = collect(fields.sections({ side: 'right' }))
+  assert.deepEqual(left.filter((f) => f.key === 'brand.position').map(fields.display), ['index', 1])
+  assert.equal(new Set(all).size, all.length)
+  assert.deepEqual(new Set([...left, ...right].map((f) => f.key)), new Set(all))
+  assert.ok(left.some((f) => f.key === 'navigation.left.align'))
+  assert.ok(!left.some((f) => f.key === 'navigation.right.align'))
+  assert.ok(right.some((f) => f.key === 'navigation.right.align'))
+
+  const mixed = resolveLayout({ mode: 'mixed', header: { placement: 'full' } })
+  const mixedFields = controls(mixed, menus, resolveStyle(mixed), () => true)
+  const position = collect(mixedFields.sections()).find((f) => f.key === 'brand.position')
+  assert.deepEqual(position?.choices, { start: '顶栏左侧', sidebar: '侧栏顶部' })
+})
+
 void test('抽屉和字段文档共用模式、授权及图片轮廓条件', () => {
   const menus = [{ key: 'a', title: '运维' }]
   function keys(mode: 'industrial' | 'mixed' | 'horizontal' | 'screen') {
