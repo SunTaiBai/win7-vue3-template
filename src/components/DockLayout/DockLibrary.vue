@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/components/icons/AppIcon.vue'
 
 import { useDockLayout } from './controller'
-import { allTabs, locate } from './tree'
+import { allTabs, locate, windowRoot } from './tree'
 
 import type { DockPanel, DockTab } from './types'
 
@@ -99,7 +99,8 @@ const groups = computed(() => {
   return result
 })
 function choose(item: Row, mode: Mode) {
-  if (item.mode === mode) return
+  if (item.mode === mode && (!item.tab || mode !== 'dock' || windowRoot(state.value, props.id)))
+    return
   if (!item.tab) pending.value.set(item.panel.id, mode)
   else dock.setMode(item.tab.id, mode)
 }

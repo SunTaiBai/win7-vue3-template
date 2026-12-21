@@ -28,6 +28,7 @@ import {
   tabs,
   uid,
   windowOf,
+  windowRoot,
   workspace,
 } from './tree'
 import { parseLayout } from './validate'
@@ -265,8 +266,9 @@ export function createDock(props: DockProps) {
     if (!panel) return
     const host = destination?.host ?? ''
     if (host && (!popouts.targets.has(host) || panel.floatable === false)) return
-    // 从列表添加时，停靠只决定拖动行为，不预先拆分工作区。
-    const dockable = destination?.mode === 'dock' && panel.draggable !== false
+    // 空工作区只有一个落点，有分区后才需要用户手动选择停靠位置。
+    const dockable =
+      destination?.mode === 'dock' && panel.draggable !== false && !!windowRoot(state.value, host)
     const showWindow =
       panel.floatable !== false &&
       (dockable || (destination?.mode ?? panel.defaultMode) === 'float')
@@ -325,6 +327,10 @@ export function createDock(props: DockProps) {
     const host = owner(frame)
     if (frame && frame.id !== host && (!frame.parked || frame.wasFloating)) {
       const dockable = mode === 'dock'
+      if (dockable && !windowRoot(state.value, host)) {
+        place(id, { side: 'center', target: host || undefined })
+        return
+      }
       if (node === frame.tree && (!tab || tabs(node).length === 1)) {
         edit((s) => {
           const current = locate(s, id).frame

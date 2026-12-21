@@ -33,6 +33,10 @@ export function windowOf(frame: Frame | undefined, windows: Pick<Map<string, unk
   if (frame && windows.has(frame.id)) return frame.id
   return frame?.host && windows.has(frame.host) ? frame.host : ''
 }
+// 只看当前工作区的停靠树，悬浮、最小化和其他窗口的内容不占用停靠位置。
+export function windowRoot(state: DockState, host: string) {
+  return host ? state.windows.find((f) => f.id === host)?.tree : state.root
+}
 export function windowFrames(
   state: DockState,
   windows: Pick<Map<string, unknown>, 'has'>,

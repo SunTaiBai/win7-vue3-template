@@ -19,6 +19,7 @@ import {
   tabs,
   windowFrames,
   windowOf,
+  windowRoot,
   workspace,
 } from '@/components/DockLayout/tree'
 import { parseLayout } from '@/components/DockLayout/validate'
@@ -161,7 +162,19 @@ void test('在不同窗口间合并、拆分和整组移回，移出最后一个
   )
   assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
 })
-void test('待停靠和自由悬浮面板都在窗口中央打开，手动停靠前保留原布局', () => {
+void test('只有已有停靠分区的工作区才需要手动选择落点，主副屏独立判断', () => {
+  const s = workspace(leaf('a'))
+  move(s, 'a', { ...box, host: 'child' })
+  assert.equal(windowRoot(s, ''), undefined)
+  assert.equal(windowRoot(s, 'child'), undefined)
+  move(s, 'a', { side: 'center', target: 'child' }, box)
+  assert.equal(windowRoot(s, 'child'), locate(s, 'a').node)
+  assert.equal(windowRoot(s, ''), undefined)
+  move(s, 'a', { side: 'center' })
+  assert.equal(windowRoot(s, ''), s.root)
+  assert.equal(windowRoot(s, 'child'), undefined)
+})
+void test('有停靠分区时两种模式都在窗口中央打开，手动停靠前保留原布局', () => {
   const s = workspace(leaf('a'))
   const root = s.root
   const size = { w: 1000, h: 700 }

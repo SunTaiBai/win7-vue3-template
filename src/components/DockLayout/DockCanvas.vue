@@ -67,9 +67,12 @@ function activeTitle(g: Group) {
   const tab = g.tabs.find((t) => t.id === g.active)
   return tab ? title(tab) : '组件'
 }
+function canDock(frame?: Frame) {
+  return frame && (!surface.value.root || !frame.dockable)
+}
 function toggleMode(id: string, frame?: Frame) {
   if (frame?.parked) dock.restore(id)
-  else dock.setMode(id, frame && !frame.dockable ? 'dock' : 'float')
+  else dock.setMode(id, canDock(frame) ? 'dock' : 'float')
 }
 function equal(ids: string[]) {
   dock.edit((s) => {
@@ -309,18 +312,16 @@ function escape() {
                   :title="
                     layer.frame?.parked
                       ? '重新停靠'
-                      : layer.frame && !layer.frame.dockable
-                        ? '启用拖拽停靠'
+                      : canDock(layer.frame)
+                        ? surface.root
+                          ? '启用拖拽停靠'
+                          : '直接停靠'
                         : '切换为悬浮'
                   "
                   :disabled="!allowed(p.group.active, layer.frame ? 'move' : 'float')"
                   @click="toggleMode(p.group.active, layer.frame)"
                 >
-                  <AppIcon
-                    :name="
-                      layer.frame && !layer.frame.dockable ? 'ion:pin-outline' : 'ion:copy-outline'
-                    "
-                  />
+                  <AppIcon :name="canDock(layer.frame) ? 'ion:pin-outline' : 'ion:copy-outline'" />
                 </button>
                 <button
                   v-if="

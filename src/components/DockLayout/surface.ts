@@ -1,7 +1,7 @@
 import { computed, ref, shallowReactive, watch } from 'vue'
 
 import { arrange, fit, minimum } from './geometry'
-import { groups, locate, tabs, windowFrames } from './tree'
+import { groups, locate, tabs, windowFrames, windowRoot } from './tree'
 
 import type { DockController } from './controller'
 import type { DockNode, Frame, Rect } from './types'
@@ -35,8 +35,7 @@ export function useSurface(
   return computed(() => {
     const { w, h } = size.value
     const s = state.value
-    const frame = id ? s.windows.find((f) => f.id === id) : undefined
-    const root = id ? frame?.tree : s.root
+    const root = windowRoot(s, id)
     const local = windowFrames(s, dock.popouts.targets, id)
     const maximized = max.value ? locate(s, max.value) : undefined
     const expandedHere = dock.owner(maximized?.frame) === id
