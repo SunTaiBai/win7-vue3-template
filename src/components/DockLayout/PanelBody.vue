@@ -10,6 +10,8 @@ import type { DockTab } from './types'
 
 const props = defineProps<{ tab: DockTab; visible: boolean }>()
 const dock = useDockLayout()
+const remote = computed(() => dock.popouts.targets.get(props.tab.id))
+const shown = computed(() => props.visible || !!remote.value)
 const body = ref<HTMLElement>()
 const { width, height } = useElementSize(body)
 const panel = computed(() => dock.panels.value.get(props.tab.type))
@@ -17,7 +19,7 @@ const channel = computed(() => props.tab.channel ?? 'A')
 const error = ref(false),
   mounted = ref(false)
 watch(
-  () => props.visible,
+  shown,
   (v) => {
     if (v) mounted.value = true
   },
@@ -29,7 +31,7 @@ onErrorCaptured(() => {
 })
 provide(panelKey, {
   tab: computed(() => props.tab),
-  visible: computed(() => props.visible),
+  visible: shown,
   size: computed(() => ({ width: width.value, height: height.value })),
   selection: computed(() => dock.channels.value.get(channel.value)),
   publish: (data) => dock.channels.value.set(channel.value, data),
@@ -42,21 +44,37 @@ provide(panelKey, {
 </script>
 <template>
   <div
-    ref="body"
     class="dk-body"
     :data-panel="tab.id"
   >
     <div
-      v-if="error"
+      v-if="remote"
       class="dk-empty"
     >
-      组件加载失败
-      <button @click="dock.refresh(tab.id)">重试</button>
+      <button @click="remote.ownerDocument.defaultView?.focus()">转到独立窗口</button>
+      <button @click="dock.popouts.recall(tab.id)">收回到工作台</button>
     </div>
-    <component
-      :is="panel.component"
-      v-else-if="panel && (visible || (mounted && panel.keepAlive !== false))"
-      v-bind="{ ...panel.props, ...tab.params }"
-    />
+    <Teleport
+      :to="remote ?? 'body'"
+      :disabled="!remote"
+    >
+      <div
+        ref="body"
+        style="height: 100%; flex: none"
+      >
+        <div
+          v-if="error"
+          class="dk-empty"
+        >
+          组件加载失败
+          <button @click="dock.refresh(tab.id)">重试</button>
+        </div>
+        <component
+          :is="panel.component"
+          v-else-if="panel && (shown || (mounted && panel.keepAlive !== false))"
+          v-bind="{ ...panel.props, ...tab.params }"
+        />
+      </div>
+    </Teleport>
   </div>
 </template>

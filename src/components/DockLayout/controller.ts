@@ -2,6 +2,7 @@ import { computed, inject, onBeforeUnmount, provide, ref, shallowRef, watch } fr
 import { routerKey } from 'vue-router'
 
 import { usePersistence } from './persistence'
+import { usePopouts } from './popout'
 import { catalog } from './registry'
 import {
   allNodes,
@@ -50,6 +51,7 @@ export function createDock(props: DockProps) {
     timer = window.setTimeout(() => (message.value = ''), 2600)
   }
   onBeforeUnmount(() => window.clearTimeout(timer))
+  const popouts = usePopouts(state, notify)
   const past = shallowRef<DockState[]>([]),
     future = shallowRef<DockState[]>([])
   function initial() {
@@ -65,6 +67,7 @@ export function createDock(props: DockProps) {
     return base
   }
   function reset(value?: DockState) {
+    popouts.recallAll()
     state.value = value ?? initial()
     focused.value = props.centerId ?? ''
     past.value = []
@@ -309,6 +312,11 @@ export function createDock(props: DockProps) {
     })
   }
   const api = {
+    popouts,
+    popout: (id: string) => {
+      const tab = locate(state.value, id).tab
+      if (tab && allowed(id, 'float')) popouts.show(id, title(tab))
+    },
     focused,
     state,
     panels,

@@ -51,6 +51,19 @@ defineExpose({ show, hide: () => (target.value = '') })
     <template v-if="info.tab">
       <button @click="dock.refresh(target)">刷新组件</button>
       <button
+        v-if="dock.popouts.targets.has(target)"
+        @click="dock.popouts.recall(target)"
+      >
+        收回独立窗口
+      </button>
+      <button
+        v-else
+        :disabled="!allowed(target, 'float')"
+        @click="dock.popout(target)"
+      >
+        在独立窗口打开
+      </button>
+      <button
         :disabled="state.locked"
         @click="change('pinned')"
       >
