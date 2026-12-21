@@ -43,17 +43,21 @@ const fields = computed(() =>
 const groups = computed(() =>
   [...new Set(fields.value.map((f) => f.group))].map((g) => ({ label: g, value: g })),
 )
+/** 兼容模板标签写法，例如 n-input、n-date-picker 和 n-tree-select。 */
+const keywords = computed(() =>
+  query.value
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word) => (word.startsWith('n-') ? word.replaceAll('-', '') : word)),
+)
 /** 叠加修改状态、分组和多关键词筛选。 */
 const matches = computed(() =>
   fields.value.filter(
     (f) =>
       (!modified.value || changes.value[f.path] !== undefined) &&
       (!category.value || category.value === f.group) &&
-      query.value
-        .trim()
-        .toLowerCase()
-        .split(/\s+/)
-        .every((q) => `${f.group} N${f.path} ${f.help}`.toLowerCase().includes(q)),
+      keywords.value.every((q) => `${f.group} N${f.path} ${f.help}`.toLowerCase().includes(q)),
   ),
 )
 /** 当前最多渲染的字段数。 */
