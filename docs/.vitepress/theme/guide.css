@@ -1,7 +1,148 @@
 /**
- * @file 图文步骤、接口表和窄屏阅读样式，仅在文档站生效。
+ * @file 正文、图文步骤、接口表和窄屏阅读样式，仅在文档站生效。
  * @author SGJ
  */
+.Layout .VPDoc {
+  padding-top: 26px;
+}
+.Layout .VPDoc.has-aside .content-container {
+  max-width: 848px;
+}
+@media (min-width: 960px) {
+  .VPDoc > .container > .content {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 1280px) {
+  .VPDoc > .container > .aside {
+    max-width: 234px;
+    padding-left: 24px;
+  }
+  .VPDoc .aside .aside-container {
+    width: 210px;
+    padding-top: calc(var(--vp-nav-height) + 30px);
+  }
+}
+.VPDoc .vp-doc {
+  --vp-code-bg: var(--vp-c-brand-soft);
+  --vp-code-font-size: 0.93em;
+  --vp-code-block-bg: var(--vp-c-bg-soft);
+  --vp-code-line-number-color: var(--vp-c-text-3);
+}
+.vp-doc > div > h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.vp-doc > div > h1 + p {
+  color: var(--doc-ink);
+  font-size: 17px;
+  line-height: 1.85;
+}
+@media (min-width: 1280px) {
+  .vp-doc > div > h1 + p {
+    font-size: 18px;
+  }
+}
+.vp-doc > div > h2 {
+  margin: 36px 0 16px;
+  border: 0;
+  padding: 0 0 0 18px;
+  font-size: clamp(21px, 2vw, 26px);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.vp-doc > div > h2::before {
+  content: '';
+  position: absolute;
+  top: 0.18em;
+  left: 0;
+  height: 1em;
+  width: 5px;
+  border-radius: 2px;
+  background-color: var(--vp-c-brand-1);
+}
+.vp-doc > div > h2 .header-anchor {
+  top: 0;
+}
+.vp-doc > div > :is(p, ol, ul) {
+  color: var(--doc-ink);
+  line-height: 1.85;
+}
+.vp-doc > div > :is(p, ol, ul, table) a:not(:hover) {
+  text-decoration-color: var(--vp-c-divider);
+  text-underline-offset: 4px;
+}
+
+/* 仅为独立代码块增加工具栏，保留多文件示例的原生页签。 */
+.vp-doc > div > div[class*='language-'] {
+  --bar-height: 36px;
+  margin-inline: 0;
+  padding-top: var(--bar-height);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 9px;
+}
+.vp-doc > div > div[class*='language-'] > button.copy + span.lang {
+  inset: 0 0 auto;
+  height: var(--bar-height);
+  padding-left: 16px;
+  line-height: var(--bar-height);
+  font-size: 13px;
+  color: var(--doc-ink);
+  background: var(--doc-heading-bg);
+  opacity: 1;
+}
+.vp-doc > div > div[class*='language-'] > button.copy {
+  z-index: 4;
+  top: 1px;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  background-size: 17px;
+  opacity: 1;
+}
+.vp-doc > div > div[class*='language-'] > button.copy:not(:hover, .copied) {
+  background-color: transparent;
+  border-color: transparent;
+}
+.vp-doc > div > div[class*='language-'] > button.copy.copied::before {
+  height: 34px;
+}
+.vp-doc > div > div[class*='language-'] > pre {
+  padding-block: 14px;
+}
+.vp-doc > div > div[class*='language-'] > .line-numbers-wrapper {
+  top: var(--bar-height);
+  border-right: 0;
+  padding-top: 14px;
+}
+.vp-doc .custom-block.tip {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 16px;
+  color: var(--doc-ink);
+}
+.vp-doc .custom-block.tip p {
+  margin: 0;
+}
+.vp-doc .custom-block.tip .custom-block-title {
+  flex: none;
+  border-right: 1px solid var(--vp-c-brand-1);
+  padding-right: 12px;
+  color: var(--vp-c-brand-1);
+}
+@media (max-width: 767px) {
+  .vp-doc .custom-block.tip {
+    display: block;
+  }
+  .vp-doc .custom-block.tip .custom-block-title {
+    border: none;
+    margin-bottom: 4px;
+  }
+}
+
 .vp-doc .layout-steps {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -44,17 +185,47 @@
   vertical-align: top;
   line-height: 1.65;
 }
-.vp-doc :is(td, th):first-child {
-  min-width: 7em;
-}
-.vp-doc td:last-child {
-  min-width: 12em;
-}
 /* 接口表的末列可能只是一个默认值，留出正文列，允许长类型签名换行。 */
 @media (min-width: 601px) {
-  .dock-reference .vp-doc table {
+  .vp-doc table {
     display: table;
     width: 100%;
+    border: 1px solid var(--vp-c-divider);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 9px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .vp-doc table :is(th, td) {
+    border-width: 0;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+  .vp-doc table :is(th, td) + :is(th, td) {
+    border-left-width: 1px;
+  }
+  .vp-doc table td {
+    border-top-width: 1px;
+    color: var(--doc-ink);
+  }
+  .vp-doc table th {
+    background: var(--doc-heading-bg);
+    color: var(--vp-c-text-1);
+  }
+  .vp-doc table tr:nth-child(even) {
+    background: var(--vp-c-bg);
+  }
+  .vp-doc table tbody tr:hover {
+    background: var(--vp-c-bg-soft);
+  }
+  .vp-doc :is(td, th):first-child {
+    min-width: 7em;
+  }
+  .vp-doc td:last-child {
+    min-width: 12em;
+  }
+  .dock-reference .vp-doc table {
     table-layout: fixed;
   }
   .dock-reference .vp-doc :is(td, th) {

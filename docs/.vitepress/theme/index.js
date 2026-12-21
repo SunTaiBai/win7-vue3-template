@@ -1,9 +1,9 @@
 /**
- * @file 保留默认主题、搜索与导航，单独加载文档排版。
+ * @file 在默认主题之上扩展文档导航与阅读样式。
  * @author SGJ
  */
-import './guide.css'
-
 import DefaultTheme from 'vitepress/theme'
 
-export default DefaultTheme
+import DocsLayout from './DocsLayout.vue'
+
+export default { extends: DefaultTheme, Layout: DocsLayout }

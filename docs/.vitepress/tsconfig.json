@@ -4,6 +4,8 @@
   "include": [
     "components/**/*.vue",
     "components/**/*.ts",
+    "theme/**/*.vue",
+    "theme/**/*.ts",
     "theme-preview/**/*.ts",
     "dock-preview/**/*.ts",
     "dock-preview/**/*.vue",

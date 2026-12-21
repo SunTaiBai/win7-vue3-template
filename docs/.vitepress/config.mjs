@@ -21,6 +21,7 @@ const guides = [
   {
     id: 'layout',
     text: '页面布局',
+    summary: '选择导航结构，配置菜单和标签页。',
     collapsed: false,
     items: [
       { text: '布局对比与试用', link: '/layout' },
@@ -35,6 +36,7 @@ const guides = [
   {
     id: 'dock',
     text: '拖拽工作台',
+    summary: '组合业务面板，跨窗口拖放与联动。',
     collapsed: false,
     items: [
       { text: '工作台接入', link: '/dock-layout' },
@@ -45,6 +47,7 @@ const guides = [
   {
     id: 'theme',
     text: '主题样式',
+    summary: '调试组件配色，导出项目默认主题。',
     collapsed: true,
     items: [
       { text: '调试与发布', link: '/theme-guide' },
@@ -58,10 +61,10 @@ const api = {
   text: 'API 参考',
   collapsed: true,
   items: [
-    { text: 'Layout 组件 API', link: '/layout/api' },
-    { text: '布局配置 API', link: '/layout/config' },
-    { text: 'DockLayout 组件 API', link: '/dock-layout/api' },
-    { text: '主题 API', link: '/theme/api' },
+    { text: 'Layout 组件 API', short: 'Layout 组件', link: '/layout/api' },
+    { text: '布局配置 API', short: '布局配置', link: '/layout/config' },
+    { text: 'DockLayout 组件 API', short: 'DockLayout', link: '/dock-layout/api' },
+    { text: '主题 API', short: '主题', link: '/theme/api' },
   ],
 }
 const delivery = {
@@ -69,10 +72,10 @@ const delivery = {
   text: '工程交付',
   collapsed: true,
   items: [
-    { text: '基础架构维护', link: '/architecture' },
-    { text: '生产打包与排错', link: '/layout/release' },
-    { text: '离线安装与排错', link: '/offline' },
-    { text: '验收记录', link: '/acceptance' },
+    { text: '基础架构维护', short: '基础架构', link: '/architecture' },
+    { text: '生产打包与排错', short: '生产打包', link: '/layout/release' },
+    { text: '离线安装与排错', short: '离线安装', link: '/offline' },
+    { text: '验收记录', short: '验收记录', link: '/acceptance' },
   ],
 }
 
@@ -101,6 +104,7 @@ export default defineConfig({
     ],
   },
   markdown: {
+    lineNumbers: true,
     config(md) {
       // 为表格保留表头，窄屏时每条记录按字段纵向排列。
       md.core.ruler.after('inline', 'field-labels', ({ tokens }) => {
@@ -150,12 +154,19 @@ export default defineConfig({
       },
       { text: delivery.text, items: delivery.items },
     ],
-    sidebar: [...guides, api, delivery],
+    // 默认侧栏允许标题内嵌 HTML，保留纯文本供首页和面包屑复用。
+    sidebar: [...guides, api, delivery].map((group) => ({
+      ...group,
+      title: group.text,
+      text: `<svg class="topic-icon ${group.id}" aria-hidden="true"><use href="#topic-${group.id}"/></svg>${group.text}`,
+    })),
     outline: { label: '本页目录', level: [2, 3] },
     docFooter: { prev: '上一页', next: '下一页' },
     sidebarMenuLabel: '菜单',
     returnToTopLabel: '回到顶部',
     darkModeSwitchLabel: '外观',
+    darkModeSwitchTitle: '切换到深色模式',
+    lightModeSwitchTitle: '切换到浅色模式',
     search: {
       provider: 'local',
       options: {

@@ -1,0 +1,254 @@
+/* 全站色板和导航。工具页共用顶栏，示例内部由各自的主题控制。 */
+:root {
+  --vp-font-family-base: Inter, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --vp-c-text-1: #101c33;
+  --vp-c-text-2: #495974;
+  --vp-c-text-3: #697992;
+  --vp-c-bg-alt: #f6f8fc;
+  --vp-c-bg-soft: #f3f6fa;
+  --vp-c-divider: #dce3ed;
+  --vp-c-gutter: var(--vp-c-divider);
+  --vp-c-brand-1: #075be5;
+  --vp-c-brand-2: #0349be;
+  --vp-c-brand-3: #0862ed;
+  --vp-c-brand-soft: #e5efff;
+  --vp-nav-logo-height: 30px;
+  --doc-ink: #2d3b52;
+  --doc-heading-bg: #eaf0f7;
+  --doc-teal: #008e89;
+  --doc-teal-bg: #dff9f5;
+  --doc-purple: #7041dc;
+  --doc-purple-bg: #f0eaff;
+}
+
+.dark {
+  --vp-c-bg: #111722;
+  --vp-c-bg-alt: #151d2b;
+  --vp-c-bg-soft: #1b2536;
+  --vp-c-bg-elv: #1b2536;
+  --vp-c-text-1: #eef3ff;
+  --vp-c-text-2: #b2bfd5;
+  --vp-c-text-3: #93a4bf;
+  --vp-c-divider: #303e53;
+  --vp-c-brand-1: #89b7ff;
+  --vp-c-brand-2: #adceff;
+  --vp-c-brand-soft: #20375a;
+  --doc-ink: #d3def1;
+  --doc-heading-bg: #222f44;
+  --doc-teal: #55d6c9;
+  --doc-teal-bg: #153c42;
+  --doc-purple: #bb9aff;
+  --doc-purple-bg: #34275a;
+}
+
+.topic-icon {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.topic-icon.dock {
+  color: var(--doc-teal);
+}
+.topic-icon.theme {
+  color: var(--doc-purple);
+}
+
+.Layout .VPNavBar:not(.home) {
+  background-color: var(--vp-c-bg);
+}
+.Layout .VPNavBar.has-sidebar .divider {
+  padding-left: 0;
+}
+.Layout .VPNavBarTitle .title {
+  border-bottom: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.VPNavBarMenu .active:is(.VPNavBarMenuLink, .VPNavBarMenuGroup) {
+  box-shadow: inset 0 -2px var(--vp-c-brand-1);
+}
+.VPNavBarMenu .VPMenuGroup .title {
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+}
+.VPNavBarMenu .VPMenuGroup .link:not(.active, :hover) {
+  color: var(--vp-c-text-2);
+}
+
+@media (min-width: 768px) {
+  .VPNavBarSearch .DocSearch-Button {
+    justify-content: space-between;
+    border-color: var(--vp-c-divider);
+    width: clamp(170px, 21vw, 300px);
+  }
+  .VPNavBarSearch .DocSearch-Button:hover {
+    border-color: var(--vp-c-brand-1);
+  }
+  .VPNavBarSearch .DocSearch-Button-Placeholder {
+    font-size: 14px;
+  }
+  /* 开发指南下的四个专题分两列，避免小屏笔记本需要滚动很长的菜单。 */
+  .VPNavBarMenu .VPNavBarMenuGroup:first-of-type .VPMenu .items {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    padding: 4px;
+  }
+  .VPNavBarMenu .VPMenu .VPMenuGroup {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+@media (min-width: 1160px) {
+  .VPNavBarMenu .VPNavBarMenuLink,
+  .VPNavBarMenu .VPFlyout .text {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .VPNavBarMenu .VPNavBarMenuLink,
+  .VPNavBarMenu .VPFlyout .button {
+    padding-inline: 16px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1159px) {
+  .VPNavBarMenu .VPNavBarMenuLink,
+  .VPNavBarMenu .VPFlyout .button {
+    padding-inline: 8px;
+  }
+  .VPNavBar .VPNavBarSearch {
+    padding-left: 12px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1039px) {
+  .VPNavBarSearch .DocSearch-Button {
+    width: auto;
+  }
+  .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Keys {
+    display: none;
+  }
+  .VPNavBarSearch .DocSearch-Button-Placeholder {
+    padding-right: 0;
+  }
+}
+
+/* 折叠和激活状态由 VitePress 管理。 */
+.Layout .VPSidebar {
+  border-right: 1px solid var(--vp-c-divider);
+  padding-right: 20px;
+  scrollbar-width: thin;
+}
+.VPSidebar .nav > .group {
+  width: auto;
+  padding-top: 12px;
+}
+.VPSidebar .group:first-of-type {
+  padding-top: 22px;
+}
+.VPSidebar .VPSidebarItem.level-0 {
+  padding-bottom: 12px;
+}
+.VPSidebarItem.level-0 > .item > .text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+:where(.VPSidebarItem) .topic-icon {
+  color: var(--vp-c-brand-1);
+}
+.VPSidebarItem.level-0 > .items {
+  margin: 7px 0 0 10px;
+  padding-left: 6px;
+  border-left: 1px solid var(--vp-c-divider);
+}
+.VPSidebarItem.level-1 .link {
+  padding: 1px 12px;
+  border-radius: 6px;
+}
+.VPSidebarItem.level-1 .link .text {
+  font-size: 15px;
+}
+.VPSidebarItem.level-1.is-active {
+  scroll-margin-block: calc(var(--vp-nav-height) + 16px) 24px;
+}
+.VPSidebarItem.level-1 .link:hover,
+.VPSidebarItem.level-1.is-active .link {
+  background-color: var(--vp-c-brand-soft);
+}
+.VPSidebarItem.level-1.is-active .link .text {
+  font-weight: 600;
+}
+.VPSidebarItem.level-1.is-active .indicator {
+  inset: 3px auto 3px 0;
+  width: 3px;
+  background-color: var(--vp-c-brand-1);
+}
+
+.doc-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 22px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+.doc-trail a:hover {
+  color: var(--vp-c-brand-1);
+}
+.doc-trail .vpi-chevron-right {
+  font-size: 12px;
+}
+
+.VPDocAsideOutline .outline-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.VPDocAsideOutline .root {
+  margin-top: 8px;
+}
+.VPDocAsideOutline .outline-link {
+  font-size: 15px;
+  line-height: 35px;
+}
+.VPDocAsideOutline .outline-title::before {
+  content: '';
+  width: 17px;
+  height: 14px;
+  background: linear-gradient(to right, currentColor 2px, transparent 2px 5px, currentColor 5px)
+    left top / 100% 100%;
+  -webkit-mask: repeating-linear-gradient(#000 0 2px, transparent 2px 6px);
+  mask: repeating-linear-gradient(#000 0 2px, transparent 2px 6px);
+}
+.VPDocAsideOutline .outline-link:is(:hover, .active) {
+  color: var(--vp-c-brand-1);
+}
+.VPDocAsideOutline .outline-link.active {
+  font-weight: 600;
+}
+.VPDocAsideOutline .nested .outline-link {
+  font-size: 13px;
+}
+.VPDocAsideOutline .outline-marker {
+  margin-top: 9px;
+  width: 3px;
+}
+@media (max-width: 599px) {
+  .Layout .VPNavBarTitle .title {
+    font-size: 16px;
+  }
+  .doc-trail {
+    gap: 6px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+}
