@@ -1,3 +1,7 @@
+/**
+ * @file 蓝色皮肤及局部样式覆盖示例。
+ * @author SGJ
+ */
 import { defineTheme } from '../../core/theme/define'
 
 /**

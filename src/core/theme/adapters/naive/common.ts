@@ -1,3 +1,7 @@
+/**
+ * @file 生成 Naive UI 公共主题变量。
+ * @author SGJ
+ */
 import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
 

@@ -1,3 +1,7 @@
+<!--
+  按明暗模式管理主题变量的搜索、修改与导入导出。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
@@ -11,21 +15,35 @@ import VariableField from './VariableField.vue'
 import { nativeFields, projectFields } from './variables'
 
 import type { ThemeEdits } from '@/core/theme/types'
-const props = defineProps<{ native: boolean; inLab: boolean }>()
+/** 变量来源及当前使用场景。 */
+const props = defineProps<{
+  /** 切换 Naive UI 原生变量与项目变量。 */
+  native: boolean
+  /** 标识编辑器是否位于主题实验室。 */
+  inLab: boolean
+}>()
+/** 读取当前主题并提交分模式变量。 */
 const { preferences, tokens, dark, setEdits } = useTheme()
+/** 提示变量导入导出结果。 */
 const message = useMessage()
+/** 关键词、分组、仅看修改项和文件选择器。 */
 const query = ref(''),
   category = ref(''),
   modified = ref(false),
   file = ref<HTMLInputElement>()
+/** 按解析后的明暗状态选择变量集。 */
 const mode = computed(() => (dark.value ? 'dark' : 'light'))
+/** 当前明暗模式下用户明确修改的字段。 */
 const changes = computed(() => preferences.value.edits?.[mode.value] ?? {})
+/** 按变量来源生成编辑项。 */
 const fields = computed(() =>
   props.native ? nativeFields(tokens.value) : projectFields(tokens.value),
 )
+/** 从字段提取去重后的分组选项。 */
 const groups = computed(() =>
   [...new Set(fields.value.map((f) => f.group))].map((g) => ({ label: g, value: g })),
 )
+/** 叠加修改状态、分组和多关键词筛选。 */
 const matches = computed(() =>
   fields.value.filter(
     (f) =>
@@ -38,22 +56,27 @@ const matches = computed(() =>
         .every((q) => `${f.group} N${f.path} ${f.help}`.toLowerCase().includes(q)),
   ),
 )
+/** 当前最多渲染的字段数。 */
 const limit = ref(30)
+/** 用于管理滚动位置的字段列表。 */
 const list = ref<HTMLElement>()
 watch([query, category, modified], () => {
   limit.value = 30
   list.value?.scrollTo(0, 0)
 })
+/** 按路径更新当前模式的变量，保留另一模式的修改。 */
 function set(path: string, value?: string) {
   const current = { ...changes.value }
   if (value === undefined) delete current[path]
   else current[path] = value
   setEdits({ ...preferences.value.edits, [mode.value]: current })
 }
+/** 确认后撤销当前明暗模式的全部个人变量覆盖。 */
 function clear() {
   if (window.confirm('还原当前模式下的全部项目样式和 Naive UI 变量？'))
     setEdits({ ...preferences.value.edits, [mode.value]: {} })
 }
+/** 导出主题变量配置文件。 */
 function download() {
   const edits = preferences.value.edits
   const exported = { light: effectiveEdits('light', edits), dark: effectiveEdits('dark', edits) }
@@ -68,6 +91,7 @@ function download() {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+/** 读取并校验上传的变量配置。 */
 async function upload() {
   const input = file.value,
     source = input?.files?.[0]

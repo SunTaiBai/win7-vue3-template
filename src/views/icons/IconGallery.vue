@@ -1,3 +1,7 @@
+<!--
+  浏览离线图标并复制选中的图标名称。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core'
 import { ref } from 'vue'
@@ -8,8 +12,11 @@ import { NButton, NCard } from 'naive-ui'
 import AppIcon from '@/components/icons/AppIcon.vue'
 import IconBrowser from '@/components/icons/IconBrowser.vue'
 import IconPicker from '@/components/icons/IconPicker.vue'
+/** 当前选中的完整图标名。 */
 const selected = ref('ion:layers-outline')
+/** 用于从图标库返回工作台。 */
 const router = useRouter()
+/** 复制图标名称并反馈复制状态。 */
 const { copy, copied } = useClipboard({ source: selected, legacy: true })
 </script>
 <template>

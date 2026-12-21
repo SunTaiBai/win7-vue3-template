@@ -1,3 +1,7 @@
+/**
+ * @file 按钮交互状态与主题颜色适配。
+ * @author SGJ
+ */
 /* Naive UI 2.42 的 type="tertiary" 和 default 共用主题字段，按实际类型绑定背景和文字。 */
 .n-button--default-type[style*='var(--button-solid-color)'] {
   --solid-normal: var(--button-default-normal);

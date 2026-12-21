@@ -1,3 +1,7 @@
+<!--
+  反馈与浮层组件主题示例。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { ref } from 'vue'
 
@@ -31,11 +35,14 @@ import {
 import PreviewCard from './PreviewCard.vue'
 import ProviderActions from './ProviderActions.vue'
 import { options } from './samples'
+/** 当前选项与弹窗、抽屉和编辑器的显示状态。 */
 const area = ref('a'),
   modal = ref(false),
   drawer = ref(false),
   showEditor = ref(false)
+/** 待展示的反馈类型。 */
 const kinds = ['success', 'info', 'warning', 'error'] as const
+/** 与反馈类型对应的示例标题。 */
 const titles = { success: '成功', info: '提示', warning: '警告', error: '错误' }
 </script>
 <template>

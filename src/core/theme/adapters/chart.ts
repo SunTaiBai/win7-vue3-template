@@ -1,3 +1,7 @@
+/**
+ * @file 将主题令牌转换为图表配色。
+ * @author SGJ
+ */
 import type { ThemeTokens } from '../types'
 
 /** 提取图表常用的主色与状态色序列。 */

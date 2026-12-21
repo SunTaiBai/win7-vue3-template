@@ -1,3 +1,7 @@
+/**
+ * @file 将主题令牌转换为页面 CSS 变量。
+ * @author SGJ
+ */
 import { channels } from '../algorithms/color'
 import { buttonTypes } from '../types'
 

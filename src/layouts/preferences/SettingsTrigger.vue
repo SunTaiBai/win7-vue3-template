@@ -1,5 +1,14 @@
+<!--
+  布局偏好面板的固定或悬浮入口。
+  @author SGJ
+-->
 <script setup lang="ts">
-defineProps<{ floating?: boolean; opened: boolean }>()
+defineProps<{
+  /** 是否脱离顶栏以悬浮方式展示。 */
+  floating?: boolean
+  /** 抽屉展开状态，用于同步辅助功能标记。 */
+  opened: boolean
+}>()
 </script>
 <template>
   <button

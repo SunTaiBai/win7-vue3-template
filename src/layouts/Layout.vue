@@ -1,3 +1,7 @@
+<!--
+  渲染布局区域并协调导航、侧栏与可选主题作用域。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
 import { computed, inject, onActivated, onDeactivated, provide, ref, watch } from 'vue'
@@ -16,16 +20,28 @@ import { trail } from './navigation'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
 defineOptions({ name: 'JsjLayout' })
+/** 布局外观和外部导航状态。 */
 const props = defineProps<{
+  /** 当前布局模式及区域覆盖项。 */
   config?: LayoutConfig
+  /** 按显示顺序组织的菜单树。 */
   menus?: LayoutMenuItem[]
+  /** 用于定位选中菜单及其祖先的键。 */
   activeKey?: string
+  /** 临时隐藏导航等区域以扩大内容区。 */
   maximized?: boolean
 }>()
-const emit = defineEmits<{ select: [key: string] }>()
+/** 向上层报告菜单选择。 */
+const emit = defineEmits<{
+  /** 携带选中的菜单键，由接入方负责跳转。 */
+  select: [key: string]
+}>()
+/** 叠加模式默认值后的布局配置。 */
 const c = computed(() => resolveLayout(props.config))
+/** 应用可选的主题作用域入口，独立使用时允许缺省。 */
 const enterScope = inject(themeScopeKey, undefined)
 if (enterScope) {
+  /** 被 KeepAlive 暂存时释放独立主题，重新激活后恢复。 */
   const visible = ref(true)
   onActivated(() => (visible.value = true))
   onDeactivated(() => (visible.value = false))
@@ -42,24 +58,33 @@ provide(
   'jsj-layout-images',
   computed(() => c.value.mode === 'industrial'),
 )
+/** 未提供菜单时按空树渲染。 */
 const menus = computed(() => props.menus ?? [])
+/** 从顶层到当前菜单的完整路径。 */
 const path = computed(() => trail(menus.value, props.activeKey))
+/** 混合导航将顶层与子级分开显示。 */
 const mixed = computed(() => c.value.mode === 'mixed')
+/** 混合模式仅保留一级入口，其余模式保留完整树。 */
 const top = computed(() =>
   mixed.value
     ? menus.value.map(({ key, title, icon, disabled }) => ({ key, title, icon, disabled }))
     : menus.value,
 )
+/** 混合模式展示当前分支，其他模式使用完整菜单。 */
 const side = computed(() => {
   if (!mixed.value) return menus.value
   const root = path.value[0]
   return root?.children?.length ? root.children : root ? [root] : []
 })
+/** 仅在侧边或混合模式且未禁用时渲染侧栏。 */
 const hasSide = computed(
   () => c.value.sidebar?.enabled !== false && (mixed.value || c.value.mode === 'sidebar'),
 )
+/** 窄屏时侧栏改为抽屉。 */
 const isSmall = useMediaQuery('(max-width: 760px)')
+/** 遵循系统减少动态效果的偏好。 */
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+/** 页面切换动画的目标容器。 */
 const content = ref<HTMLElement>()
 watch(
   () => props.activeKey,
@@ -76,9 +101,12 @@ watch(
   },
   { flush: 'post' },
 )
+/** 分别记录移动端抽屉和桌面端折叠状态。 */
 const drawer = ref(false),
   folded = ref(false)
+/** 侧栏是否固定展开行为。 */
 const pinned = ref(true)
+/** 窄屏切换抽屉，桌面端固定侧栏并切换折叠。 */
 function toggleSide() {
   if (isSmall.value) {
     drawer.value = !drawer.value
@@ -94,21 +122,27 @@ watch(
   },
   { immediate: true },
 )
+/** 仅桌面端允许折叠为图标栏。 */
 const collapsed = computed(() => !isSmall.value && folded.value)
+/** 决定标题是否随侧栏一起显示。 */
 const sideBrand = computed(
   () =>
     hasSide.value &&
     (c.value.brand?.position === 'sidebar' ||
       (c.value.mode === 'sidebar' && c.value.brand?.position === undefined)),
 )
+/** 按折叠状态选择侧栏宽度。 */
 const sideWidth = computed(() =>
   lengthCss(collapsed.value ? c.value.sidebar?.collapsedWidth : c.value.sidebar?.width),
 )
+/** 顶栏和侧栏标题区共用的高度。 */
 const headerHeight = computed(() => lengthCss(c.value.header?.height))
+/** 关闭窄屏抽屉并上报菜单选择。 */
 function choose(key: string) {
   drawer.value = false
   emit('select', key)
 }
+/** 混合模式沿当前分支查找首个可用叶子菜单。 */
 function chooseTop(key: string) {
   if (!mixed.value) return choose(key)
   let target = menus.value.find((m) => m.key === key)

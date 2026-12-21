@@ -1,3 +1,7 @@
+<!--
+  数据展示组件主题示例。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { ref } from 'vue'
 
@@ -45,18 +49,23 @@ import {
 
 import PreviewCard from './PreviewCard.vue'
 import { options, picture, tree } from './samples'
+/** 示例时间基准、折叠开关与滚动加载数量。 */
 const now = Date.now(),
   open = ref(true),
   count = ref(12)
+/** 用于演示设备数量排序的列配置。 */
 const columns = [
   { title: '区域', key: 'label' },
   { title: '设备数', key: 'count', sorter: 'default' as const },
 ]
+/** 从样本记录中提取稳定的表格行键。 */
 const rowKey = (row: (typeof options)[number]) => row.key
+/** 日志组件的示例文本行。 */
 const lines = Array.from(
   { length: 12 },
   (_, i) => `09:${String(i).padStart(2, '0')}  设备记录同步完成`,
 )
+/** 虚拟滚动组件的记录集合。 */
 const items = Array.from({ length: 200 }, (_, key) => ({
   key,
   label: `虚拟列表 · 设备 ${key + 1}`,

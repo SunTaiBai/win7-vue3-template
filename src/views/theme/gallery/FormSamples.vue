@@ -1,3 +1,7 @@
+<!--
+  表单控件主题示例。
+  @author SGJ
+-->
 <script setup lang="ts">
 import {
   NAutoComplete,

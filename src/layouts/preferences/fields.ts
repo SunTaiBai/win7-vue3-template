@@ -1,16 +1,32 @@
+/**
+ * @file 布局偏好字段的控件、范围、默认值及帮助文案。
+ * @author SGJ
+ */
 import type { LayoutMode } from '../types'
+/** 偏好面板用于生成单个控件的字段定义。 */
 export interface Field {
+  /** 读写布局配置使用的点分路径。 */
   key: string
+  /** 控件旁显示的名称。 */
   label: string
+  /** 问号提示中展示的用途与限制。 */
   help: string
+  /** 决定控件类型及输入值转换方式。 */
   kind: 'switch' | 'number' | 'length' | 'text' | 'color' | 'select'
+  /** 允许的最小数值。 */
   min?: number
+  /** 允许的最大数值。 */
   max?: number
+  /** 每次加减操作的变化量。 */
   step?: number
+  /** 配置缺失时用于展示的值。 */
   fallback?: string | number | boolean
+  /** 数值控件旁显示的单位。 */
   unit?: string
+  /** 下拉选项的配置值与显示名称映射。 */
   choices?: Record<string, string>
 }
+/** 构造带默认状态的开关字段。 */
 const toggle = (key: string, label: string, help: string, fallback = true): Field => ({
   key,
   label,
@@ -18,6 +34,7 @@ const toggle = (key: string, label: string, help: string, fallback = true): Fiel
   kind: 'switch',
   fallback,
 })
+/** 构造带范围、步长和回退值的数字字段。 */
 const number = (
   key: string,
   label: string,
@@ -41,6 +58,7 @@ const number = (
       ? 'px'
       : undefined,
 })
+/** 构造支持像素或百分比的长度字段。 */
 const length = (key: string, label: string, help: string, fallback?: string | number): Field => ({
   key,
   label,
@@ -48,18 +66,21 @@ const length = (key: string, label: string, help: string, fallback?: string | nu
   kind: 'length',
   fallback,
 })
+/** 构造自由文本字段。 */
 const text = (key: string, label: string, help: string): Field => ({
   key,
   label,
   help,
   kind: 'text',
 })
+/** 构造颜色编辑字段。 */
 const color = (key: string, label: string, help: string): Field => ({
   key,
   label,
   help,
   kind: 'color',
 })
+/** 构造固定选项的选择字段。 */
 const select = (
   key: string,
   label: string,
@@ -67,6 +88,7 @@ const select = (
   choices: Record<string, string>,
   fallback?: string,
 ): Field => ({ key, label, help, kind: 'select', choices, fallback })
+/** 布局模式对应的中文名称。 */
 export const modeNames: Record<LayoutMode, string> = {
   sidebar: '侧边导航',
   horizontal: '顶部导航',
@@ -74,6 +96,7 @@ export const modeNames: Record<LayoutMode, string> = {
   industrial: '工业布局',
   screen: '全屏内容',
 }
+/** 模式缩略图的使用场景说明。 */
 export const modeHints: Record<LayoutMode, string> = {
   sidebar: '在左侧展开多级菜单，顶部显示当前路径。',
   horizontal: '将全部导航放在顶部，留出更宽的内容区。',
@@ -81,6 +104,7 @@ export const modeHints: Record<LayoutMode, string> = {
   industrial: '以标题为中心排列两组菜单，支持装饰图层和状态联动。',
   screen: '隐藏导航和标签栏，仅展示内容。通过右侧齿轮返回其他模式。',
 }
+/** 各布局区域的显示开关。 */
 export const visibility = [
   toggle('header.enabled', '顶部栏', '显示页面上方的导航区域。隐藏后设置按钮移至右侧。'),
   toggle('sidebar.enabled', '侧边栏', '显示左侧菜单，窄屏下使用抽屉。'),
@@ -95,6 +119,7 @@ export const visibility = [
     false,
   ),
 ]
+/** 区域尺寸、留白和内容缓存设置。 */
 export const dimensions = [
   number('header.height', '顶部高度', '顶部导航区域的像素高度。', 40, 180, 50),
   number('sidebar.width', '侧栏宽度', '侧栏展开时的像素宽度。', 144, 480, 224),
@@ -103,6 +128,7 @@ export const dimensions = [
   number('content.padding', '内容边距', '页面与布局边界之间的留白，单位为像素。', 0, 96, 16),
   number('content.maxCache', '缓存上限', '超出数量后释放最早访问的页面缓存。', 1, 100, 10),
 ]
+/** 菜单分组、间距与排列规则。 */
 export const navigation = [
   number('navigation.gap', '菜单间距', '相邻顶部菜单之间的像素间距。', 0, 100, 6),
   toggle(
@@ -123,6 +149,7 @@ export const navigation = [
     fallback: undefined,
   },
 ]
+/** 菜单项的尺寸、轮廓和内容对齐。 */
 export const menu = [
   select(
     'menu.item.shape',
@@ -156,12 +183,14 @@ export const menu = [
   toggle('menu.item.showIcon', '显示图标', '隐藏菜单图标，折叠侧栏仍保留图标。'),
   number('menu.item.iconSize', '图标大小', '菜单图标的宽高。', 8, 72, 16),
 ]
+/** 菜单内容四个方向的内边距。 */
 export const paddingFields = [
   number('menu.item.paddingTop', '上内边距', '增加上方留白，将内容向下移动。', 0, 120),
   number('menu.item.paddingRight', '右内边距', '调整内容距离右边缘的距离。', 0, 320),
   number('menu.item.paddingBottom', '下内边距', '增加下方留白，将内容向上移动。', 0, 120),
   number('menu.item.paddingLeft', '左内边距', '调整内容距离左边缘的距离。', 0, 320),
 ]
+/** 菜单文字和图标的排版设置。 */
 export const typography = [
   text('menu.item.fontFamily', '字体', '填写本机字体名，例如 Microsoft YaHei，清空后跟随主题。'),
   number('menu.item.fontSize', '菜单字号', '菜单文字的像素大小。', 10, 72, 14),
@@ -170,6 +199,7 @@ export const typography = [
   toggle('menu.item.italic', '斜体', '对菜单文字使用倾斜字形。', false),
   color('menu.item.color', '文字颜色', '菜单默认文字颜色。'),
 ]
+/** 生成指定侧菜单组的对齐和偏移字段。 */
 export const group = (side: 'left' | 'right') => [
   select(
     `navigation.${side}.align`,
@@ -181,6 +211,7 @@ export const group = (side: 'left' | 'right') => [
   length(`navigation.${side}.offsetX`, '水平偏移', '正值向右，负值向左。', 0),
   length(`navigation.${side}.offsetY`, '垂直偏移', '正值向下，负值向上。', 0),
 ]
+/** 系统标题的内容、位置与文字样式。 */
 export const brand = [
   toggle('brand.enabled', '显示标题', '控制标题、标志和标题装饰的显示。'),
   text('brand.title', '系统名称', '显示在系统标志旁的文字。'),
@@ -201,6 +232,7 @@ export const brand = [
   length('brand.text.offsetY', '文字纵移', '仅垂直移动文字，不移动标题背景。', 0),
   text('brand.logo', '标志地址', '输入图片 URL 或使用下方按钮上传标志。'),
 ]
+/** 将页面区域名称映射到配置路径。 */
 export const regions: Record<string, string> = {
   布局: '',
   顶部导航: 'header',
@@ -212,6 +244,7 @@ export const regions: Record<string, string> = {
   内容区域: 'content',
   页脚: 'footer',
 }
+/** 背景图层的素材、填充与变换字段。 */
 export const layerFields = [
   text('image', '图片地址', '使用当前项目可以访问的图片地址。'),
   color('color', '背景颜色', '设置图片下方的底色，清空后透明。'),
@@ -246,6 +279,7 @@ export const layerFields = [
   toggle('flipX', '水平翻转', '沿竖直中线镜像此图层。', false),
   toggle('flipY', '垂直翻转', '沿水平中线镜像此图层。', false),
 ]
+/** 菜单交互状态的外观覆盖字段。 */
 export const statusFields = [
   color('color', '状态文字', '单独设置当前状态下的菜单文字颜色。'),
   number('opacity', '整体透明度', '同时调整菜单文字和底图的不透明度。', 0, 1, 1, 0.05),

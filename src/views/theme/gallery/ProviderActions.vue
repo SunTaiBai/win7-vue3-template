@@ -1,3 +1,7 @@
+<!--
+  触发消息、通知、对话框和加载条预览。
+  @author SGJ
+-->
 <script setup lang="ts">
 import {
   NButton,
@@ -8,11 +12,13 @@ import {
   useModal,
   useNotification,
 } from 'naive-ui'
+/** 预览各类全局反馈所需的组件服务。 */
 const message = useMessage(),
   notification = useNotification(),
   dialog = useDialog(),
   modal = useModal(),
   bar = useLoadingBar()
+/** 启动加载条反馈示例。 */
 function start() {
   bar.start()
   setTimeout(() => bar.finish(), 1000)

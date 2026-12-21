@@ -1,3 +1,7 @@
+/**
+ * @file 组件示例卡片标识与检索目录。
+ * @author SGJ
+ */
 // 组合型组件与子组件放在同一张预览卡中。测试会对照当前安装的 Naive UI 导出检查遗漏。
 export const categories = {
   BasicSamples: '基础与排版',
@@ -6,6 +10,7 @@ export const categories = {
   LayoutSamples: '布局导航',
   FeedbackSamples: '反馈与弹层',
 } as const
+/** 按卡片标识记录所属分类、标题与组件名。 */
 export const cards = {
   buttons: { category: 'BasicSamples', title: '按钮组', names: 'NSpace NButtonGroup NButton' },
   icons: {
@@ -160,7 +165,9 @@ export const cards = {
     names: 'NSwitch NThemeEditor NButton',
   },
 } as const
+/** 由目录派生的合法卡片标识。 */
 export type CardId = keyof typeof cards
+/** 目录中收录的组件名称集合。 */
 export const componentNames = [
   ...new Set(Object.values(cards).flatMap((card) => card.names.split(' '))),
 ]

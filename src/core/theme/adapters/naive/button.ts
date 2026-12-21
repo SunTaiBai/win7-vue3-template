@@ -1,3 +1,7 @@
+/**
+ * @file 生成 Naive UI 按钮状态样式。
+ * @author SGJ
+ */
 import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
 

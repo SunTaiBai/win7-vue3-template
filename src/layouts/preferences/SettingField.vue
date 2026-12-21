@@ -1,3 +1,7 @@
+<!--
+  根据字段定义渲染偏好控件并转换输入值。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { computed } from 'vue'
 
@@ -6,17 +10,38 @@ import { NColorPicker, NInput, NInputNumber, NSelect, NSwitch } from 'naive-ui'
 import HelpTip from '@/components/HelpTip.vue'
 
 import type { Field } from './fields'
-const props = defineProps<{ field: Field; value: unknown; linked?: boolean; linkable?: boolean }>()
-const emit = defineEmits<{ change: [value: unknown]; link: [] }>()
+/** 字段定义、实际值和联动状态。 */
+const props = defineProps<{
+  /** 决定使用的控件及输入范围。 */
+  field: Field
+  /** 当前配置值，缺省时展示字段回退值。 */
+  value: unknown
+  /** 是否与其他目标同步该属性。 */
+  linked?: boolean
+  /** 是否提供联动按钮。 */
+  linkable?: boolean
+}>()
+/** 分开发送字段修改和联动请求。 */
+const emit = defineEmits<{
+  /** 提交转换后的配置值。 */
+  change: [value: unknown]
+  /** 请求切换当前字段的关联状态。 */
+  link: []
+}>()
+/** 保留零值和关闭状态，仅空值使用回退值。 */
 const display = computed(() => props.value ?? props.field.fallback)
+/** 长度字符串带百分号时使用百分比，其余按像素处理。 */
 const unit = computed(() => (String(display.value).endsWith('%') ? '%' : 'px'))
+/** 提取长度中的数值部分，空输入返回 null。 */
 const numeric = computed(() => {
   const v = parseFloat(String(display.value))
   return Number.isFinite(v) ? v : null
 })
+/** 将值与名称映射转换为下拉选项。 */
 const options = computed(() =>
   Object.entries(props.field.choices ?? {}).map(([value, label]) => ({ label, value })),
 )
+/** 百分比保留后缀，像素保存为数字，清空时移除覆盖。 */
 function changeNumber(value: number | null, suffix = unit.value) {
   emit(
     'change',

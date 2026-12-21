@@ -1,3 +1,7 @@
+/**
+ * @file 可选主题作用域的注入约定。
+ * @author SGJ
+ */
 import type { PreferenceOverrides } from './preferences'
 import type { InjectionKey } from 'vue'
 

@@ -1,3 +1,7 @@
+/**
+ * @file 所有皮肤共享的组件和明暗模式样式。
+ * @author SGJ
+ */
 import { defineCommonTheme } from '../../core/theme/define'
 
 /**

@@ -1,6 +1,13 @@
+<!--
+  渲染项目内置图标。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { icons } from '@/assets/icons'
-defineProps<{ name: keyof typeof icons }>()
+defineProps<{
+  /** 内置图标索引中的名称。 */
+  name: keyof typeof icons
+}>()
 </script>
 <template>
   <svg

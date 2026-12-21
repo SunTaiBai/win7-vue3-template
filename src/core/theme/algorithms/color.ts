@@ -1,3 +1,7 @@
+/**
+ * @file 基础颜色校验、混合和透明度运算。
+ * @author SGJ
+ */
 import { TinyColor } from '@ctrl/tinycolor'
 
 /** 判断值是否为合法的六位 HEX 纯色字符串（`#RRGGBB`）。 */

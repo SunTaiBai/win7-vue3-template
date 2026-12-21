@@ -1,3 +1,7 @@
+/**
+ * @file 将主题选中色应用到 Naive UI 表格行。
+ * @author SGJ
+ */
 import { computed } from 'vue'
 
 import { useTheme } from './useTheme'
@@ -10,7 +14,11 @@ export function useTableTheme(checked: Readonly<Ref<readonly DataTableRowKey[]>>
   const { tokens } = useTheme()
   const selected = computed(() => new Set(checked.value))
 
-  return function rowProps(row: { key: DataTableRowKey }): HTMLAttributes {
+  /** 仅对已选行写入表格行背景变量，其他行沿用组件主题。 */
+  return function rowProps(row: {
+    /** 与选中集合匹配的行标识。 */
+    key: DataTableRowKey
+  }): HTMLAttributes {
     if (!selected.value.has(row.key)) {
       return {}
     }

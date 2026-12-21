@@ -1,3 +1,7 @@
+/**
+ * @file 筛选有效偏好并补齐项目默认值。
+ * @author SGJ
+ */
 import { defaults } from '../../config/theme'
 import { presets } from '../../config/themes'
 import { solid } from './algorithms/color'
@@ -20,7 +24,15 @@ export function record(value: unknown): value is Record<string, unknown> {
 }
 
 /** 判断未知值是否为指定闭区间内的整数。 */
-function inRange(value: unknown, range: { min: number; max: number }): value is number {
+function inRange(
+  value: unknown,
+  range: {
+    /** 有效区间下限，含边界。 */
+    min: number
+    /** 有效区间上限，含边界。 */
+    max: number
+  },
+): value is number {
   return (
     typeof value === 'number' && Number.isInteger(value) && value >= range.min && value <= range.max
   )

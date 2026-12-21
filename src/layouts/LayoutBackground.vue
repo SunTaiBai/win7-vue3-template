@@ -1,3 +1,7 @@
+<!--
+  按图层顺序绘制区域背景并处理缩放、旋转与镜像。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { inject, type Ref } from 'vue'
 
@@ -5,12 +9,18 @@ import { imageUrl } from './art'
 import { lengthCss } from './config'
 
 import type { Background, Layer } from './types'
+/** 背景绘制所需的图层与镜像选项。 */
 const props = defineProps<{
+  /** 支持单层或按顺序叠加的多层背景。 */
   background?: Background
+  /** 反转水平翻转方向，用于右侧菜单。 */
   mirror?: boolean
+  /** 图片层忽略自身底色以保留透明轮廓。 */
   transparentImage?: boolean
 }>()
+/** 从布局获取是否允许加载背景图片。 */
 const images = inject<Ref<boolean> | undefined>('jsj-layout-images', undefined)
+/** 把图层尺寸、位置和变换转换为居中定位的 CSS 样式。 */
 function style(layer: Layer) {
   const scale = layer.scale ?? 1
   return {

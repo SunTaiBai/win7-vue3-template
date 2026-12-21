@@ -1,3 +1,7 @@
+/**
+ * @file 汇总 Naive UI 组件样式并应用用户变量。
+ * @author SGJ
+ */
 import { applyEdits } from '../../edits'
 import { makeButton } from './button'
 import { makeCommon } from './common'

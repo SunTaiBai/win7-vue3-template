@@ -1,3 +1,7 @@
+/**
+ * @file 合并公共、皮肤和用户层的颜色与组件样式。
+ * @author SGJ
+ */
 import { buttonTypes } from '../types'
 import night from './dark'
 import light from './light'

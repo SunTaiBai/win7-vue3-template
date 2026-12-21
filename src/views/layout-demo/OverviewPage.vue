@@ -1,11 +1,18 @@
+<!--
+  园区运行概览，展示设备统计与检修任务。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 
 import { NButton, NCard, NList, NListItem, NStatistic } from 'naive-ui'
 
 import { devices } from './devices'
+/** 用于在概览与业务示例间跳转。 */
 const router = useRouter()
+/** 具有检修任务的设备子集。 */
 const maintenance = devices.filter((d) => d.task)
+/** 统计卡片显示的设备总数。 */
 const count = devices.length
 </script>
 <template>

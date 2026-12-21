@@ -1,12 +1,20 @@
+<!--
+  图标名称输入与弹窗选择。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { defineAsyncComponent, ref } from 'vue'
 
 import { NButton, NInput, NInputGroup, NModal } from 'naive-ui'
 
 import AppIcon from './AppIcon.vue'
+/** 与外部表单同步的图标名称。 */
 const value = defineModel<string>('value', { default: '' })
+/** 打开选择器时才加载浏览器组件。 */
 const IconBrowser = defineAsyncComponent(() => import('./IconBrowser.vue'))
+/** 图标选择弹窗是否打开。 */
 const visible = ref(false)
+/** 回填选中名称并关闭弹窗。 */
 function pick(name: string) {
   value.value = name
   visible.value = false

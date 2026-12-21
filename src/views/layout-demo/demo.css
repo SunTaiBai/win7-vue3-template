@@ -1,3 +1,7 @@
+/**
+ * @file 园区运维演示页面的公共样式。
+ * @author SGJ
+ */
 .demo-layout .jsj-layout {
   background: rgb(var(--color-foreground) / 0.04);
 }

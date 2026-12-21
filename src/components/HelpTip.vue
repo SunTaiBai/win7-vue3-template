@@ -1,8 +1,18 @@
+<!--
+  配置项帮助提示，展示字段用途。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { ref } from 'vue'
 
 import { NTooltip } from 'naive-ui'
-defineProps<{ label: string; help: string }>()
+defineProps<{
+  /** 帮助按钮对应的字段名称。 */
+  label: string
+  /** 悬停时显示的操作说明。 */
+  help: string
+}>()
+/** 提示浮层的显示状态。 */
 const visible = ref(false)
 </script>
 <template>

@@ -1,3 +1,7 @@
+/**
+ * @file 业务路由与开发环境演示路由注册。
+ * @author SGJ
+ */
 import { title } from '@/config/app'
 
 import type { RouteRecordRaw } from 'vue-router'
@@ -10,6 +14,7 @@ export const routes: RouteRecordRaw[] = [
 
 // 仅开发环境注册演示。业务接入时，在 routes 中添加同样的父子结构即可。
 if (import.meta.env.DEV) {
+  /** 将旧版演示地址转换为当前布局路径，其他输入回退到布局入口。 */
   const legacyPath = (value: unknown) =>
     typeof value === 'string' && /^\/layout-demo(?:\/|$)/.test(value)
       ? value.replace(/^\/layout-demo/, '/layout')

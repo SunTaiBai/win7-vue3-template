@@ -1,7 +1,12 @@
+<!--
+  按分类和关键词浏览 Naive UI 组件示例。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { computed, defineAsyncComponent, provide, ref } from 'vue'
 
 import { cards, categories, componentNames } from './catalog'
+/** 按分类延迟加载组件样例。 */
 const pages = {
   BasicSamples: defineAsyncComponent(() => import('./BasicSamples.vue')),
   FormSamples: defineAsyncComponent(() => import('./FormSamples.vue')),
@@ -9,12 +14,16 @@ const pages = {
   LayoutSamples: defineAsyncComponent(() => import('./LayoutSamples.vue')),
   FeedbackSamples: defineAsyncComponent(() => import('./FeedbackSamples.vue')),
 }
+/** 无搜索词时展示的分类。 */
 const category = ref<keyof typeof categories>('BasicSamples')
+/** 按卡片标题或组件名检索的关键词。 */
 const query = ref('')
+/** 切换分类时清空跨分类搜索。 */
 function selectCategory(id: keyof typeof categories) {
   category.value = id
   query.value = ''
 }
+/** 有关键词时跨分类匹配，否则仅展示所选分类。 */
 const visible = computed(() =>
   Object.entries(cards).filter(([, card]) =>
     query.value.trim()
@@ -26,6 +35,7 @@ provide(
   'visible-cards',
   computed(() => visible.value.map(([id]) => id)),
 )
+/** 当前结果涉及的分类，决定需要加载的示例组件。 */
 const sections = computed(() => [...new Set(visible.value.map(([, card]) => card.category))])
 </script>
 <template>

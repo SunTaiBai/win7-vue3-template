@@ -1,3 +1,8 @@
+/**
+ * @file 园区运维演示共用的设备样本。
+ * @author SGJ
+ */
+/** 概览与列表共用的数据，存在任务表示检修中。 */
 export const devices = [
   { code: 'P-101', name: '循环水泵', area: '东区泵站', time: '09:41', task: '' },
   { code: 'F-202', name: '排风机', area: '二号厂房', time: '09:38', task: '更换风机轴承' },

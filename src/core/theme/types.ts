@@ -1,3 +1,7 @@
+/**
+ * @file 定义主题偏好、皮肤、组件样式与解析结果的类型。
+ * @author SGJ
+ */
 import type { presets } from '../../config/themes'
 import type { tokensFor } from './tokens/semantic'
 import type { Nullable } from '#/common'
@@ -9,6 +13,7 @@ export type ThemeEdits = Partial<Record<'light' | 'dark', Record<string, string>
 export interface ThemePreferences {
   /** 偏好数据结构版本号。 */
   version: 1
+  /** 按浅色和深色分别记录的用户变量覆盖。 */
   edits?: ThemeEdits
   /** 外观模式：浅色、深色或跟随系统。 */
   mode: 'light' | 'dark' | 'system'

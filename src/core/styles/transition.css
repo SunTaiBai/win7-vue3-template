@@ -1,3 +1,7 @@
+/**
+ * @file 公共过渡动画。
+ * @author SGJ
+ */
 @media (prefers-reduced-motion: no-preference) {
   .control {
     transition: background-color var(--duration);

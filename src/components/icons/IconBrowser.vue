@@ -1,3 +1,7 @@
+<!--
+  离线图标浏览器，按分类和关键词筛选并虚拟滚动展示。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
 import { computed, onMounted, ref, shallowRef } from 'vue'
@@ -5,15 +9,27 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { NButton, NEmpty, NInput, NSelect, NSpin, NVirtualList } from 'naive-ui'
 
 import AppIcon from './AppIcon.vue'
-defineProps<{ value?: string }>()
-defineEmits<{ select: [name: string] }>()
+defineProps<{
+  /** 当前高亮的图标标识。 */
+  value?: string
+}>()
+defineEmits<{
+  /** 选中时返回带图标库前缀的名称。 */
+  select: [name: string]
+}>()
+/** 用于测量可用宽度的列表容器。 */
 const host = ref<HTMLElement>()
+/** 容器宽度变化时重新计算列数。 */
 const { width } = useElementSize(host)
+/** 搜索关键词和分类筛选条件。 */
 const query = ref(''),
   category = ref('all')
+/** 离线索引中的图标名，不预加载图标内容。 */
 const names = shallowRef<string[]>([])
+/** 索引加载中和加载失败的状态。 */
 const loading = ref(true),
   failed = ref(false)
+/** 筛选器提供的图标分类。 */
 const categories = [
   { value: 'all', label: '全部图标' },
   { value: 'outline', label: '线框' },
@@ -22,6 +38,7 @@ const categories = [
   { value: 'logo', label: '品牌' },
   { value: 'custom', label: '自定义' },
 ]
+/** 将常见中文搜索词映射为英文名称。 */
 const aliases: Record<string, string> = {
   首页: 'home',
   搜索: 'search',
@@ -54,6 +71,7 @@ const aliases: Record<string, string> = {
   保存: 'save',
   复制: 'copy',
 }
+/** 按名称前缀或后缀识别图标分类。 */
 function group(name: string) {
   if (name.startsWith('custom:')) return 'custom'
   if (name.startsWith('ion:logo-')) return 'logo'
@@ -61,6 +79,7 @@ function group(name: string) {
   if (name.endsWith('-outline')) return 'outline'
   return 'filled'
 }
+/** 同时匹配分类与关键词的图标名。 */
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
   const needle = aliases[q] ?? q
@@ -68,13 +87,16 @@ const results = computed(() => {
     (name) => (category.value === 'all' || group(name) === category.value) && name.includes(needle),
   )
 })
+/** 当前容器每行可显示的图标数。 */
 const columns = computed(() => Math.max(2, Math.floor(width.value / 119)))
+/** 按列数切分的虚拟列表行。 */
 const rows = computed(() => {
   const list = []
   for (let i = 0; i < results.value.length; i += columns.value)
     list.push({ key: i, names: results.value.slice(i, i + columns.value) })
   return list
 })
+/** 读取图标索引并维护加载和重试状态。 */
 async function load() {
   loading.value = true
   failed.value = false

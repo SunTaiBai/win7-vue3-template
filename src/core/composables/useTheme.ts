@@ -1,6 +1,11 @@
+/**
+ * @file 向组件提供只读主题状态与修改入口。
+ * @author SGJ
+ */
 import { computed, readonly } from 'vue'
 
 import { useThemeStore } from '@/core/stores/theme'
+/** 提供当前作用域的只读主题、派生令牌和修改操作。 */
 export function useTheme() {
   const s = useThemeStore()
   const {

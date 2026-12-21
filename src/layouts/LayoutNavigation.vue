@@ -1,3 +1,7 @@
+<!--
+  根据标题位置与分组规则编排顶部导航。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { computed } from 'vue'
 
@@ -8,18 +12,33 @@ import LayoutMenu from './LayoutMenu.vue'
 import { elements, menuGroups } from './navigation'
 
 import type { Brand, LayoutConfig, LayoutMenuItem, Navigation } from './types'
+/** 导航内容、标题和菜单样式。 */
 const props = defineProps<{
+  /** 待分组的顶层菜单。 */
   menus: LayoutMenuItem[]
+  /** 当前生效的菜单键。 */
   activeKey?: string
+  /** 左右分组及自定义元素编排。 */
   navigation?: Navigation
+  /** 用于确定分组位置的标题配置。 */
   brand?: Brand
+  /** 两组共用的菜单样式。 */
   menu?: LayoutConfig['menu']
 }>()
-const emit = defineEmits<{ select: [key: string] }>()
+/** 向布局转发选中结果。 */
+const emit = defineEmits<{
+  /** 用户选中的菜单键。 */
+  select: [key: string]
+}>()
+/** 缺省时采用自动排列规则。 */
 const nav = computed(() => props.navigation ?? {})
+/** 标题位置和左右菜单的计算结果。 */
 const layout = computed(() => menuGroups(props.menus, nav.value, props.brand))
+/** 解析后的标题插入位置。 */
 const position = computed(() => layout.value.position)
+/** 是否为居中标题单独预留空间。 */
 const centered = computed(() => layout.value.centered)
+/** 分别计算左右组的对齐、偏移和背景镜像。 */
 const groups = computed(() => {
   const n = nav.value
   const { divided } = layout.value

@@ -1,3 +1,7 @@
+<!--
+  管理标签栏滚动、右键菜单与页面操作。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { onClickOutside, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -5,19 +9,37 @@ import { computed, nextTick, ref, watch } from 'vue'
 import MenuIcon from './MenuIcon.vue'
 
 import type { Tab } from './useTabs'
-const props = defineProps<{ tabs: Tab[]; active: string }>()
+/** 已打开的标签与当前路由。 */
+const props = defineProps<{
+  /** 按显示顺序排列的标签。 */
+  tabs: Tab[]
+  /** 当前路由的完整路径。 */
+  active: string
+}>()
+/** 由外层布局执行标签与缓存操作。 */
 const emit = defineEmits<{
+  /** 切换到指定路径。 */
   select: [key: string]
+  /** 请求关闭指定标签。 */
   close: [tab: Tab]
+  /** 请求关闭其余未固定标签。 */
   others: [tab: Tab]
+  /** 请求重建指定页面实例。 */
   refresh: [tab: Tab]
+  /** 请求切换标签固定状态。 */
   pin: [tab: Tab]
 }>()
+/** 与外层同步内容区最大化状态。 */
 const maximized = defineModel<boolean>('maximized')
+/** 当前路径对应的标签，可能尚未创建。 */
 const current = computed(() => props.tabs.find((t) => t.key === props.active))
+/** 标签总宽度是否超过可用空间。 */
 const overflow = ref(false)
+/** 测量滚动按钮预留宽度。 */
 const scrollLeftButton = ref<HTMLButtonElement>()
+/** 所有标签组成的内容条。 */
 const strip = ref<HTMLElement>()
+/** 扣除滚动按钮的影响后判断是否需要滚动。 */
 function measure() {
   const viewport = list.value
   if (viewport && strip.value)
@@ -26,18 +48,21 @@ function measure() {
       viewport.clientWidth + 2 * (scrollLeftButton.value?.offsetWidth ?? 0)
 }
 
+/** 将普通纵向滚轮转换为横向滚动，保留组合键操作。 */
 function wheel(e: WheelEvent) {
   if (overflow.value && e.deltaY && !e.shiftKey && !e.ctrlKey) {
     e.preventDefault()
     list.value?.scrollBy({ left: e.deltaY })
   }
 }
+/** 按方向滚动一段距离并遵循系统动画偏好。 */
 function scroll(direction: number) {
   list.value?.scrollBy({
     left: direction * 180,
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
   })
 }
+/** 以当前激活标签为目标打开操作菜单。 */
 function actions(e: MouseEvent) {
   if (!current.value) return
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
@@ -45,13 +70,23 @@ function actions(e: MouseEvent) {
     ? undefined
     : { tab: current.value, left: `${Math.max(0, rect.right - 152)}px`, top: `${rect.bottom}px` }
 }
+/** 右键浮层与可滚动的标签视口。 */
 const menu = ref<HTMLElement>(),
   list = ref<HTMLElement>()
 useResizeObserver([list, strip], measure)
-const context = ref<{ tab: Tab; left: string; top: string }>()
+/** 操作目标和浮层坐标。 */
+const context = ref<{
+  /** 本次操作指向的标签。 */
+  tab: Tab
+  /** 浮层距视口左边的像素数。 */
+  left: string
+  /** 浮层距视口顶部的像素数。 */
+  top: string
+}>()
 onClickOutside(menu, () => {
   context.value = undefined
 })
+/** 记录目标标签并确定菜单显示位置。 */
 function show(event: MouseEvent, tab: Tab) {
   context.value = {
     tab,

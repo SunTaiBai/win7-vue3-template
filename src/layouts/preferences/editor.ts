@@ -1,9 +1,14 @@
+/**
+ * @file 布局字段路径读写、配置导入和左右菜单组定位。
+ * @author SGJ
+ */
 import { mergeLayoutConfig } from '@/layouts/config'
 
 import { modes, resolveLayout } from '../modes'
 
 import type { LayoutConfig } from '@/layouts/types'
 
+/** 沿点分路径读取配置，缺失时返回 undefined。 */
 export function readValue(source: object, key: string): unknown {
   return key.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown>)?.[k], source)
 }
@@ -24,6 +29,7 @@ export function updateValue(source: LayoutConfig, key: string, value: unknown): 
   }
   return config
 }
+/** 解析并校验导入配置，拒绝不支持的布局和分组。 */
 export function readImport(json: string): LayoutConfig {
   const source = JSON.parse(json)
   if (!source || typeof source !== 'object' || Array.isArray(source)) throw Error('无效配置')
@@ -47,12 +53,14 @@ export function readImport(json: string): LayoutConfig {
   return resolveLayout(mergeLayoutConfig(source))
 }
 
+/** 将菜单组路径映射到对侧，其他字段保持原路径。 */
 export function oppositeGroup(key: string) {
   return key.replace(/^navigation\.(left|right)\./, (_, side: string) =>
     side === 'left' ? 'navigation.right.' : 'navigation.left.',
   )
 }
 
+/** 联动两侧定位时水平偏移取反，垂直偏移同向。 */
 export function positionGroup(config: LayoutConfig, key: string, value: unknown) {
   const opposite = oppositeGroup(key)
   if (opposite === key) return updateValue(config, key, value)

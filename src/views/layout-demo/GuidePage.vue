@@ -1,5 +1,10 @@
+<!--
+  展示布局组件的路由接入示例。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { NCard, NCode } from 'naive-ui'
+/** 显示给接入方的嵌套路由示例。 */
 const example = `{
   path: '/admin',
   component: () => import('@/layouts/BasicLayout.vue'),

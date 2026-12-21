@@ -1,3 +1,7 @@
+/**
+ * @file 校验高级变量并合并项目与用户的明暗模式设置。
+ * @author SGJ
+ */
 import { TinyColor } from '@ctrl/tinycolor'
 
 import variables from '../../config/themes/variables.json'
@@ -7,6 +11,7 @@ import { buttonTypes } from './types'
 
 import type { ModeStyles, ThemeEdits } from './types'
 
+/** 可编辑的项目颜色字段。 */
 const projectColors = new Set([
   'background',
   'surface',
@@ -30,6 +35,7 @@ const projectColors = new Set([
   'components.dataTable.rowHover',
   'components.dataTable.rowSelected',
 ])
+/** 可使用背景值的样式字段。 */
 const backgrounds = new Set([
   'components.select.selectedBackground',
   'components.select.pendingBackground',
@@ -64,10 +70,12 @@ export function validEdit(path: string, value: string) {
   )
 }
 
+/** 判断路径是否对应公共颜色变量。 */
 function isCommonColor(path: string) {
   return /^common\..*color/i.test(path) && !/opacity/i.test(path)
 }
 
+/** 从外部数据筛选有效的明暗模式变量，空结果返回 undefined。 */
 export function readEdits(raw: unknown): ThemeEdits | undefined {
   if (!raw || typeof raw !== 'object') return
   const result: ThemeEdits = {}
@@ -107,6 +115,7 @@ export function applyEdits(target: object, edits: Record<string, string>, projec
   }
 }
 
+/** 将扁平路径还原为项目样式配置。 */
 export function projectEdits(edits: Record<string, string>) {
   const result: ModeStyles = {}
   applyEdits(result, edits, true)
@@ -115,6 +124,7 @@ export function projectEdits(edits: Record<string, string>) {
 
 // 仓库里的高级配置是打包默认值，浏览器只持久化用户明确改动的字段。
 const published = readEdits(variables)
+/** 按模式合并已发布配置与个人修改，个人修改优先。 */
 export function effectiveEdits(mode: 'light' | 'dark', local?: ThemeEdits) {
   return { ...published?.[mode], ...local?.[mode] }
 }

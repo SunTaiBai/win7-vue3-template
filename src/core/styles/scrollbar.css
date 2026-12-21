@@ -1,3 +1,7 @@
+/**
+ * @file 滚动条外观。
+ * @author SGJ
+ */
 html {
   scrollbar-color: rgb(var(--color-disabled)) transparent;
 }

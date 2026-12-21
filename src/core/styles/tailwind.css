@@ -1,3 +1,7 @@
+/**
+ * @file Tailwind 样式入口。
+ * @author SGJ
+ */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

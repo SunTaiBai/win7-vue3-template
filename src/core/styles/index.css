@@ -1,3 +1,7 @@
+/**
+ * @file 全局样式加载入口。
+ * @author SGJ
+ */
 @import './tailwind.css';
 @import './reset.css';
 @import './base.css';

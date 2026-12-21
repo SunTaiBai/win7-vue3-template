@@ -1,3 +1,7 @@
+<!--
+  单个主题变量的编辑、校验与渐变预览。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
@@ -8,10 +12,23 @@ import { validEdit } from '@/core/theme/edits'
 
 import type { Field } from './variables'
 
-const props = defineProps<{ field: Field; changed: boolean }>()
-const emit = defineEmits<{ change: [value?: string] }>()
+/** 变量定义和用户修改标记。 */
+const props = defineProps<{
+  /** 包含变量路径、类型与当前值的描述。 */
+  field: Field
+  /** 是否已有用户覆盖值。 */
+  changed: boolean
+}>()
+/** 向父级提交编辑结果。 */
+const emit = defineEmits<{
+  /** 传递新值或撤销该项覆盖。 */
+  change: [value?: string]
+}>()
+/** 尚未提交的输入内容。 */
 const draft = ref('')
+/** 当前输入的校验反馈。 */
 const error = ref('')
+/** 颜色选择器可识别的值。 */
 const pickerValue = computed(() => {
   const color = new TinyColor(props.field.value)
   if (!color.isValid) return null
@@ -25,11 +42,15 @@ watch(
   },
   { immediate: true },
 )
+/** 当前渐变的色标。 */
 const stops = computed(() => draft.value.match(/#[\da-f]{6}/gi) ?? [])
+/** 线性渐变方向，单位为度。 */
 const angle = computed(() => Number(/\(\s*(-?[\d.]+)deg/.exec(draft.value)?.[1] ?? 180))
+/** 渐变编辑器使用的颜色序列。 */
 const colors = computed(() =>
   stops.value.length > 1 ? stops.value : [stops.value[0] ?? '#2563EB', '#FFFFFF'],
 )
+/** 校验输入后提交，非法值留在编辑区。 */
 function commit(value: string) {
   const val = value.trim()
   const f = props.field
@@ -50,14 +71,17 @@ function commit(value: string) {
   error.value = ''
   emit('change', val)
 }
+/** 撤销当前变量的个人覆盖。 */
 function reset() {
   error.value = ''
   draft.value = props.field.value
   emit('change')
 }
+/** 按方向和色标生成渐变值。 */
 function gradient(deg = angle.value, values = colors.value) {
   commit(`linear-gradient(${deg}deg, ${values.join(', ')})`)
 }
+/** 替换指定色标并同步渐变内容。 */
 function changeStop(index: number, e: Event) {
   const next = [...colors.value]
   next[index] = (e.target as HTMLInputElement).value

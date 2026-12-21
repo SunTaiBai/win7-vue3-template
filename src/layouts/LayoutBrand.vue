@@ -1,9 +1,18 @@
+<!--
+  展示布局标识与标题，适配侧栏折叠状态。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
 
 import type { Brand } from './types'
-defineProps<{ brand: Brand; collapsed?: boolean }>()
+defineProps<{
+  /** 标题、标识及背景配置。 */
+  brand: Brand
+  /** 侧栏折叠时收起标题文字。 */
+  collapsed?: boolean
+}>()
 </script>
 <template>
   <div

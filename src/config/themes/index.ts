@@ -1,3 +1,7 @@
+/**
+ * @file 主题皮肤注册表，注册键用于偏好持久化。
+ * @author SGJ
+ */
 import blue from './blue'
 import green from './green'
 import industrial from './industrial'

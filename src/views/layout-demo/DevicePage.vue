@@ -1,11 +1,21 @@
+<!--
+  设备列表及检修记录的筛选与表格展示。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { computed, h, ref } from 'vue'
 
 import { type DataTableColumns, NCard, NDataTable, NInput, NTag } from 'naive-ui'
 
 import { devices } from './devices'
-const props = defineProps<{ maintenance?: boolean }>()
+/** 由路由传入的列表筛选模式。 */
+const props = defineProps<{
+  /** 开启后仅列出有检修任务的设备。 */
+  maintenance?: boolean
+}>()
+/** 跨编号、名称、区域和任务的搜索词。 */
 const keyword = ref('')
+/** 同时满足检修模式及关键词条件的设备。 */
 const rows = computed(() =>
   devices.filter(
     (d) =>
@@ -17,6 +27,7 @@ const rows = computed(() =>
   ),
 )
 
+/** 根据路由模式切换状态列和检修任务列。 */
 const columns = computed<DataTableColumns<(typeof devices)[number]>>(() => [
   { key: 'code', title: '编号' },
   { key: 'name', title: '设备名称' },
@@ -26,6 +37,7 @@ const columns = computed<DataTableColumns<(typeof devices)[number]>>(() => [
     : {
         key: 'status',
         title: '状态',
+        /** 用标签区分正在检修和正常运行的设备。 */
         render: (d) =>
           h(NTag, { type: d.task ? 'warning' : 'success', size: 'small', bordered: false }, () =>
             d.task ? '检修中' : '正常运行',

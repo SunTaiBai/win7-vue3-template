@@ -1,3 +1,7 @@
+/**
+ * @file 按背景对比度选择可读的文字与强调色。
+ * @author SGJ
+ */
 import { readability } from '@ctrl/tinycolor'
 
 import { mix } from './color'

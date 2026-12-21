@@ -1,5 +1,10 @@
+/**
+ * @file 从实际布局拾取背景编辑区域并清理高亮。
+ * @author SGJ
+ */
 import { useEventListener } from '@vueuse/core'
 import { onScopeDispose, ref } from 'vue'
+/** 按匹配优先级排列的布局选择器和区域名称。 */
 const targets: Record<string, string> = {
   '.jsj-brand': '系统标题',
   '.jsj-menu button': '菜单项',
@@ -10,19 +15,25 @@ const targets: Record<string, string> = {
   '.jsj-body > footer': '页脚',
   '.jsj-layout': '布局',
 }
+/** 在指定布局内捕获指针操作，支持按 Esc 取消。 */
 export function usePicker(root: () => HTMLElement | undefined, done: (area?: string) => void) {
+  /** 仅在拾取期间拦截布局内的点击事件。 */
   const picking = ref(false)
+  /** 当前高亮元素，切换或退出时移除标记。 */
   let marked: HTMLElement | undefined
+  /** 移除上一个目标的高亮，再标记当前目标。 */
   function mark(el?: HTMLElement) {
     marked?.classList.remove('lab-picked')
     marked = el
     el?.classList.add('lab-picked')
   }
+  /** 退出拾取并回传区域名，取消时不传名称。 */
   function finish(area?: string) {
     picking.value = false
     mark()
     done(area)
   }
+  /** 移动时高亮命中区域，点击时拦截原操作并确认。 */
   function handle(event: MouseEvent) {
     if (!picking.value || !(event.target instanceof Element) || !root()?.contains(event.target))
       return

@@ -1,3 +1,7 @@
+<!--
+  在项目常用交互场景中预览主题效果。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { ref } from 'vue'
 
@@ -20,24 +24,29 @@ import PreviewTable from './components/PreviewTable.vue'
 
 import type { ButtonType } from '@/core'
 
+/** 组件主题变量与消息、对话框、通知服务。 */
 const vars = useThemeVars(),
   message = useMessage(),
   dialog = useDialog(),
   notification = useNotification()
 
+/** 预览菜单，包含禁用项。 */
 const menu = [
   { label: '基本信息', key: 'basic' },
   { label: '主题变量', key: 'tokens' },
   { label: '操作日志', key: 'log', disabled: true },
 ]
+/** 按反馈类型组织的示例文案。 */
 const alerts = {
   success: '操作成功：数据已保存。',
   info: '提示：这是一条信息提示。',
   warning: '警告：请注意相关配置。',
   error: '错误：操作失败，请重试。',
 }
+/** 弹窗可见性及当前标签。 */
 const visible = ref(false),
   tab = ref('basic')
+/** 按钮类型和中文名称映射。 */
 const buttonLabels: Record<ButtonType, string> = {
   default: '默认按钮',
   primary: '主要按钮',
@@ -47,6 +56,7 @@ const buttonLabels: Record<ButtonType, string> = {
   error: '错误按钮',
   tertiary: '次要按钮',
 }
+/** 按按钮类型触发对应的反馈示例。 */
 function previewButton(type: ButtonType) {
   if (type === 'tertiary') {
     showDialog()
@@ -58,6 +68,7 @@ function previewButton(type: ButtonType) {
     message[type](buttonLabels[type])
   }
 }
+/** 打开用于检查对话框主题的示例。 */
 function showDialog() {
   dialog.create({
     title: '主题预览',

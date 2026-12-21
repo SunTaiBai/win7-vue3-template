@@ -1,3 +1,7 @@
+/**
+ * @file 将主题变量名称转换为中文提示。
+ * @author SGJ
+ */
 // Naive UI 使用驼峰变量名。复用词表翻译重复的尺寸、状态和部位，特殊含义在下方单独说明。
 export const groups: Record<string, string> = {
   common: '全局',
@@ -92,6 +96,7 @@ export const groups: Record<string, string> = {
   InternalSelectMenu: '下拉选项',
   InternalSelection: '选择框',
 }
+/** 变量名称分词对应的中文含义。 */
 const words: Record<string, string> = {
   a: '链接',
   action: '操作区',
@@ -302,6 +307,7 @@ const words: Record<string, string> = {
   year: '年',
   yearrange: '年份范围',
 }
+/** 需要整体解释的特殊变量名称。 */
 const special: Record<string, string> = {
   primaryColor: '主色，用于组件库的重点操作与强调状态',
   colorPrimary: '主要类型的常态背景色',
@@ -327,6 +333,7 @@ const special: Record<string, string> = {
   border: '常态边框，依次填写宽度、线型和颜色',
   boxShadow: '外框阴影的偏移、模糊半径和颜色',
 }
+/** 优先匹配特殊名称，再按词组合变量说明。 */
 export function describe(key: string) {
   if (special[key]) return special[key]
   const terms = key.match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+/g) ?? []

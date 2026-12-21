@@ -1,3 +1,7 @@
+/**
+ * @file 将当前主题偏好格式化为项目默认配置片段。
+ * @author SGJ
+ */
 import type { ThemePreferences } from './types'
 
 /**

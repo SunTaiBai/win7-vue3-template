@@ -1,3 +1,7 @@
+<!--
+  布局偏好抽屉，按权限和当前布局组织可编辑项。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { useWindowSize } from '@vueuse/core'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
@@ -27,30 +31,53 @@ import { usePicker } from './usePicker'
 import type { LayoutConfig, LayoutMenuItem } from '../types'
 import type { access, Draft } from './access'
 import type { Field } from './fields'
+/** 设置面板依赖的布局快照、权限和页面上下文。 */
 const props = defineProps<{
+  /** 限制从页面拾取区域时的查找范围。 */
   target?: HTMLElement
+  /** 用于判断左右菜单组是否可见。 */
   menus: LayoutMenuItem[]
+  /** 内容区最大化时隐藏不可见区域的配置。 */
   maximized: boolean
+  /** 控制可切换模式、字段和高级操作。 */
   policy: ReturnType<typeof access>
+  /** 合并默认值后的实际布局。 */
   config: LayoutConfig
+  /** 保留各模式修改记录的编辑快照。 */
   draft: Draft
+  /** 最近一次会话存储操作是否成功。 */
   saved: boolean
 }>()
-const emit = defineEmits<{ update: [value: Draft | null] }>()
+/** 把草稿变更交由外层管理。 */
+const emit = defineEmits<{
+  /** 传入新草稿，null 表示清除保存记录。 */
+  update: [value: Draft | null]
+}>()
+/** 与设置入口同步的抽屉开关。 */
 const show = defineModel<boolean>('show', { required: true })
+/** 按需加载主题设置面板。 */
 const ThemePanel = defineAsyncComponent(() => import('@/components/ThemePanel.vue'))
+/** 按需加载工业背景编辑器。 */
 const BackgroundPanel = defineAsyncComponent(() => import('./BackgroundPanel.vue'))
+/** 按需加载分辨率预览窗口。 */
 const SizePreview = defineAsyncComponent(() => import('./SizePreview.vue'))
+/** 用于限制抽屉宽度的视口宽度。 */
 const { width } = useWindowSize()
+/** 导入布局配置时触发的文件选择器。 */
 const fileInput = ref<HTMLInputElement>()
+/** 抽屉宽度及主题、预览窗口的开关。 */
 const drawerWidth = ref(384),
   theme = ref(false),
   preview = ref(false)
+/** 当前设置页签、背景目标和菜单组方向。 */
 const tab = ref('布局'),
   region = ref('顶部导航'),
   side = ref<'left' | 'right'>('left')
+/** 切换页签时回到顶部的滚动容器。 */
 const body = ref<HTMLElement>()
+/** 已收起的设置分组。 */
 const folded = ref(new Set<string>())
+/** 统一使用编辑器管理历史、导入导出与草稿变更。 */
 const {
   mode,
   can,
@@ -72,7 +99,9 @@ const {
   (d) => emit('update', d),
   () => (tab.value = '高级'),
 )
+/** 工业模式允许图层和负菜单间距。 */
 const industrial = computed(() => mode.value === 'industrial')
+/** 按实际显示状态筛选可编辑背景。 */
 const available = computed(() => visibleRegions(props.config, props.menus, props.maximized))
 watch(
   available,
@@ -82,11 +111,15 @@ watch(
   },
   { immediate: true },
 )
+/** 与实际导航共用标题位置和菜单分组算法。 */
 const parts = computed(() =>
   menuGroups(props.menus, props.config.navigation ?? {}, props.config.brand),
 )
+/** 图片已提供轮廓时隐藏形状控件。 */
 const imageShape = computed(() => industrial.value && hasMenuImage(props.config.menu?.item))
+/** 从当前布局快照读取字段值。 */
 const get = (key: string) => readValue(props.config, key)
+/** 同时根据权限、模式和依赖开关判断字段是否可见。 */
 function visible(field: Field) {
   const key = field.key
   if (!can(key)) return false
@@ -114,8 +147,11 @@ function visible(field: Field) {
     return industrial.value || mode.value === 'horizontal'
   return true
 }
+/** 是否允许展示模式选择区。 */
 const showModes = computed(() => can('mode') && props.policy.list.length > 0)
+/** 是否显示背景配置入口。 */
 const showBackground = computed(() => industrial.value && can('background'))
+/** 标题按菜单序号定位时使用的插入位置。 */
 const positionField: Field = {
   key: 'brand.position',
   label: '菜单序号',
@@ -123,23 +159,30 @@ const positionField: Field = {
   min: 0,
   help: '标题放在第几个菜单后，0 表示放在最前面。',
 }
+/** 至少具有一个可编辑字段的菜单组。 */
 const sides = computed(() => (['left', 'right'] as const).filter((s) => group(s).some(visible)))
+/** 记录主动取消联动的字段，其他字段默认同步。 */
 const unlinked = ref(new Set<string>())
+/** 以模式和属性名构造左右共用的联动标识。 */
 const linkId = (key: string) => `${mode.value}:${key.split('.').at(-1)}`
+/** 两组都可见且对侧字段可写时允许联动。 */
 function linkable(key: string) {
   const other = oppositeGroup(key)
   return other !== key && sides.value.length === 2 && can(other)
 }
+/** 按联动状态提交单侧或双侧变更。 */
 function editField(field: Field, value: unknown) {
   if (linkable(field.key) && !unlinked.value.has(linkId(field.key)))
     replace(positionGroup(props.config, field.key, value))
   else change(field, value)
 }
+/** 恢复联动时立即按当前侧的值同步。 */
 function toggleLink(field: Field) {
   const id = linkId(field.key)
   if (unlinked.value.delete(id)) editField(field, get(field.key) ?? field.fallback)
   else unlinked.value.add(id)
 }
+/** 将实际配置转换为控件值，并补充与布局一致的默认值。 */
 function fieldDisplay(field: Field) {
   const value = get(field.key)
   if (field.key === 'menu.item.align')
@@ -154,6 +197,7 @@ function fieldDisplay(field: Field) {
     return value ?? props.config.navigation?.align ?? (parts.value.divided ? 'inner' : 'outer')
   return value
 }
+/** 按页签组织字段并移除无可见项的分组。 */
 const groups = computed(() => {
   const layout = [
     { title: '显示区域', fields: visibility },
@@ -196,6 +240,7 @@ const groups = computed(() => {
     ]),
   )
 })
+/** 仅保留具有可操作内容的页签。 */
 const tabs = computed(() =>
   ['布局', '导航', '标题', '背景', '高级'].filter(
     (name) =>
@@ -213,10 +258,12 @@ watch(
   { immediate: true },
 )
 watch(tab, () => body.value?.scrollTo(0, 0))
+/** 切换到背景页签并选中指定区域。 */
 function background(name: string) {
   region.value = name
   tab.value = '背景'
 }
+/** 从页面选取区域，并在退出时恢复编辑状态。 */
 const { picking, finish } = usePicker(
   () => props.target,
   (area) => {
@@ -229,6 +276,7 @@ const { picking, finish } = usePicker(
     show.value = true
   },
 )
+/** 启动页面拾取流程。 */
 function pick() {
   show.value = false
   picking.value = true

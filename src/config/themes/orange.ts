@@ -1,3 +1,7 @@
+/**
+ * @file 橙色皮肤配置。
+ * @author SGJ
+ */
 import { defineTheme } from '../../core/theme/define'
 
 // 橙色皮肤。填写名称和六位 HEX 主色即可，其余颜色和交互状态自动生成。

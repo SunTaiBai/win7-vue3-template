@@ -1,3 +1,7 @@
+/**
+ * @file 根据字号、圆角与密度生成基础尺寸。
+ * @author SGJ
+ */
 import type { ThemeConfig, ThemePreferences } from '../types'
 
 /** 根据用户偏好与密度高度映射生成基础尺寸与动效通用令牌。 */

@@ -1,3 +1,7 @@
+/**
+ * @file 校验主题配置和皮肤定义并生成默认偏好。
+ * @author SGJ
+ */
 import { solid } from './algorithms/color'
 import { buttonTypes } from './types'
 
@@ -23,7 +27,19 @@ function invalid(path: string, expected: string): never {
 }
 
 /** 校验数值是否为指定闭区间内的整数（单位 px）。 */
-function checkSize(path: string, value: unknown, { min, max }: { min: number; max: number }) {
+function checkSize(
+  path: string,
+  value: unknown,
+  {
+    min,
+    max,
+  }: {
+    /** 允许的最小值，含边界。 */
+    min: number
+    /** 允许的最大值，含边界。 */
+    max: number
+  },
+) {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
     invalid(path, `${min}–${max} 之间的整数（单位 px）`)
   }
@@ -40,6 +56,7 @@ function checkBackground(key: string, value: unknown) {
   }
 }
 
+/** 按钮各交互状态允许配置的背景字段。 */
 const backgroundFields = ['background', 'hoverBackground', 'pressedBackground']
 
 /** 校验组件级样式覆盖对象的各个字段。 */

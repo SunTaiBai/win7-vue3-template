@@ -1,3 +1,7 @@
+/**
+ * @file 从项目主题与 Naive UI 主题提取可编辑字段。
+ * @author SGJ
+ */
 import { darkTheme, lightTheme } from 'naive-ui'
 
 import { createNaiveTheme } from '@/core/theme/adapters/naive'
@@ -7,24 +11,36 @@ import { describe, groups } from './labels'
 
 import type { ThemeTokens } from '@/core/theme/types'
 
+/** 变量编辑器的单个字段。 */
 export interface Field {
+  /** 保存与恢复覆盖值使用的完整路径。 */
   path: string
+  /** 用于筛选的组件或项目分组。 */
   group: string
+  /** 组内变量名。 */
   key: string
+  /** 字段的中文用途说明。 */
   help: string
+  /** 编辑器中展示的当前值。 */
   value: string
+  /** 决定采用颜色或文本等编辑控件。 */
   kind: 'color' | 'text' | 'radius' | 'background'
 }
+/** 读取组件主题时需要的最小结构。 */
 type Source = {
+  /** 根据公共变量生成组件自身样式。 */
   self?: (common: Record<string, unknown>) => Record<string, string | undefined>
+  /** 组件内部依赖的其他组件主题。 */
   peers?: Record<string, Source>
 }
+/** 展开 Naive UI 公共、组件与内部依赖变量。 */
 export function nativeFields(t: ThemeTokens) {
   // 与官方 NThemeEditor 一样，先合并 common，再执行每个组件的 self(common)。
   const theme = t.dark ? darkTheme : lightTheme
   const overrides = createNaiveTheme(t) as Record<string, Record<string, unknown>>
   const common = { ...theme.common, ...overrides.common }
   const result: Field[] = []
+  /** 合并组件默认值与覆盖值并追加可编辑字段。 */
   function add(prefix: string, values: Record<string, unknown>, patch?: Record<string, unknown>) {
     const group = prefix
       .split('.peers.')
@@ -60,10 +76,12 @@ export function nativeFields(t: ThemeTokens) {
   return result
 }
 
+/** 将项目语义颜色与组件样式映射为编辑项。 */
 export function projectFields(t: ThemeTokens) {
   const fields: Field[] = []
   const c = t.colors,
     b = t.components
+  /** 将项目变量及说明追加到字段列表。 */
   function add(
     group: string,
     path: string,

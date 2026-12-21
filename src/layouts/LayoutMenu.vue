@@ -1,3 +1,7 @@
+<!--
+  递归渲染菜单树，处理浮动子菜单和交互状态。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { onClickOutside, useEventListener } from '@vueuse/core'
 import { computed, inject, nextTick, type Ref, ref, watch } from 'vue'
@@ -8,30 +12,56 @@ import MenuIcon from './MenuIcon.vue'
 import { trail } from './navigation'
 
 import type { ItemStyle, LayoutConfig, LayoutMenuItem } from './types'
+/** 当前层级的菜单数据与渲染选项。 */
 const props = defineProps<{
+  /** 本级待渲染的菜单项。 */
   menus: LayoutMenuItem[]
+  /** 当前叶子菜单键，用于高亮完整路径。 */
   activeKey?: string
+  /** 横向排列并使用浮动子菜单。 */
   horizontal?: boolean
+  /** 侧栏是否收起到图标宽度。 */
   collapsed?: boolean
+  /** 是否水平镜像菜单背景。 */
   mirror?: boolean
+  /** 递归深度，用于计算嵌套缩进。 */
   level?: number
+  /** 通用菜单外观与逐项覆盖。 */
   menu?: LayoutConfig['menu']
 }>()
-const emit = defineEmits<{ select: [key: string] }>()
-defineSlots<{ icon?: (props: { item: LayoutMenuItem }) => unknown }>()
+/** 向上一层转发叶子菜单选择。 */
+const emit = defineEmits<{
+  /** 选中叶子的唯一键。 */
+  select: [key: string]
+}>()
+defineSlots<{
+  /** 替换默认菜单图标的插槽。 */
+  icon?: (props: {
+    /** 图标所属的菜单数据。 */
+    item: LayoutMenuItem
+  }) => unknown
+}>()
+/** 是否启用工业背景图绘制。 */
 const industrial = inject<Ref<boolean> | undefined>('jsj-layout-images', undefined)
+/** 菜单根节点、浮层和触发按钮，用于定位与焦点恢复。 */
 const root = ref<HTMLElement>(),
   popup = ref<HTMLElement>(),
   trigger = ref<HTMLElement>()
+/** 展开项集合以及悬停和键盘聚焦的菜单键。 */
 const opened = ref<string[]>([]),
   hover = ref(''),
   focus = ref('')
+/** 横向或折叠菜单使用浮层展示子项。 */
 const floating = computed(() => props.horizontal || props.collapsed)
+/** 当前路径在本层对应的菜单键。 */
 const current = computed(() => trail(props.menus, props.activeKey)[0]?.key)
+/** 子菜单相对视口的定位坐标。 */
 const coords = ref({ left: '0px', top: '0px' })
+/** 只收起浮动菜单，保留内嵌分支的展开状态。 */
 function close() {
   if (floating.value) opened.value = []
 }
+/** 依据触发按钮位置计算浮层坐标并限制在视口内。 */
 function place() {
   if (!floating.value || !opened.value.length) return
   const r = trigger.value?.getBoundingClientRect(),
@@ -52,6 +82,7 @@ watch(
   },
   { immediate: true },
 )
+/** 选择叶子或切换分支的展开状态。 */
 function select(m: LayoutMenuItem, event: Event) {
   if (!m.children?.length) {
     choose(m.key)
@@ -63,20 +94,24 @@ function select(m: LayoutMenuItem, event: Event) {
     : [...(floating.value ? [] : opened.value), m.key]
   void nextTick(place)
 }
+/** 收起浮层并转发所选菜单键。 */
 function choose(key: string) {
   close()
   emit('select', key)
 }
+/** 关闭展开项并把焦点送回触发按钮。 */
 function escape() {
   opened.value = []
   trigger.value?.focus()
 }
+/** 内置菜单轮廓对应的 CSS 裁剪路径。 */
 const shapes = {
   rectangle: 'none',
   rounded: 'none',
   parallelogram: 'polygon(10% 0,100% 0,90% 100%,0 100%)',
   trapezoid: 'polygon(10% 0,90% 0,100% 100%,0 100%)',
 }
+/** 合并通用与逐项样式，按禁用、选中、悬停顺序决定外观。 */
 function appearance(m: LayoutMenuItem) {
   const item: ItemStyle =
     mergeLayoutConfig(
@@ -134,6 +169,7 @@ function appearance(m: LayoutMenuItem) {
     },
   }
 }
+/** 为本层各项生成渲染数据。 */
 const rows = computed(() => props.menus.map(appearance))
 </script>
 <template>

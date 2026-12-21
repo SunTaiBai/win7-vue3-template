@@ -1,3 +1,7 @@
+/**
+ * @file 下拉选择组件样式适配。
+ * @author SGJ
+ */
 /* Naive UI 2.42.0 默认只过渡底色。常驻背景图和底色，避免移出时渐变先消失、露出底色。 */
 .n-select-menu.n-base-select-menu .n-base-select-option::before {
   background-color: var(--n-option-color-pending);

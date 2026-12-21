@@ -1,3 +1,7 @@
+<!--
+  按区域、菜单状态和图层编辑工业布局背景。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
@@ -12,21 +16,34 @@ import { layerFields, regions, statusFields } from './fields'
 import SettingField from './SettingField.vue'
 
 import type { LayoutConfig } from '../types'
+/** 背景编辑所需的布局快照与可操作范围。 */
 const props = defineProps<{
+  /** 读取当前背景和菜单状态的配置。 */
   config: LayoutConfig
+  /** 当前页面可选的区域名称。 */
   available: string[]
+  /** 判断指定配置路径是否允许编辑。 */
   can: (key: string) => boolean
 }>()
-const emit = defineEmits<{ change: [config: LayoutConfig] }>()
+/** 将新配置提交给布局编辑器。 */
+const emit = defineEmits<{
+  /** 含本次修改的完整布局快照。 */
+  change: [config: LayoutConfig]
+}>()
+/** 与抽屉和页面拾取工具同步的目标区域。 */
 const region = defineModel<string>('region', { required: true })
+/** 当前菜单状态和图层的索引。 */
 const state = ref(0),
   index = ref(0)
+/** 参与联动的属性，区分菜单状态与图层。 */
 const links = ref(new Set<string>())
+/** 将区域和交互状态映射为配置路径。 */
 const path = computed(() =>
   region.value === '菜单项'
     ? (statePaths[state.value] ?? 'menu.item')
     : (regions[region.value] ?? ''),
 )
+/** 允许同步修改的菜单状态或左右菜单组。 */
 const peers = computed(() =>
   statePaths.includes(path.value)
     ? statePaths
@@ -36,15 +53,20 @@ const peers = computed(() =>
       ? sidePaths
       : [],
 )
+/** 当前区域下的背景配置路径。 */
 const base = computed(() => (path.value ? `${path.value}.background` : 'background'))
+/** 当前区域按绘制顺序排列的图层。 */
 const layers = computed(() => layersAt(props.config, path.value))
+/** 可见区域对应的下拉选项。 */
 const choices = computed(() => props.available.map((label) => ({ label, value: label })))
+/** 图层选择项，空背景也提供首层编辑入口。 */
 const options = computed(() =>
   Array.from({ length: Math.max(1, layers.value.length) }, (_, i) => ({
     label: `图层 ${i + 1}`,
     value: i,
   })),
 )
+/** 当前编辑层，未创建时使用空对象。 */
 const current = computed(() => layers.value[index.value] ?? {})
 watch(region, () => {
   index.value = 0
@@ -53,6 +75,7 @@ watch(region, () => {
 watch(layers, (list) => {
   if (index.value >= list.length) index.value = 0
 })
+/** 只将指定属性写入当前目标或已联动的目标。 */
 function edit(key: string, value: unknown, appearance = false) {
   const paths = links.value.has((appearance ? 'state:' : 'layer:') + key)
     ? peers.value
@@ -62,12 +85,14 @@ function edit(key: string, value: unknown, appearance = false) {
     : updateLayer(props.config, paths, index.value, key, value)
   emit('change', next)
 }
+/** 切换单个属性的联动，开启时同步已有值。 */
 function link(key: string, value: unknown, appearance = false) {
   const id = (appearance ? 'state:' : 'layer:') + key
   if (links.value.delete(id)) return
   links.value.add(id)
   if (value !== undefined) edit(key, value, appearance)
 }
+/** 调整图层列表并同步当前索引。 */
 function layer(add: boolean) {
   const list = layers.value.slice()
   if (add) list.push({})
@@ -75,6 +100,7 @@ function layer(add: boolean) {
   emit('change', updateValue(props.config, base.value, list))
   index.value = Math.max(0, list.length - 1)
 }
+/** 读取本地图片并写入当前图层。 */
 function file(event: Event) {
   const input = event.target as HTMLInputElement
   const image = input.files?.[0]
@@ -83,6 +109,7 @@ function file(event: Event) {
   const reader = new FileReader()
   const selected = path.value,
     slot = index.value
+  /** 读取期间若切换了区域或图层，丢弃本次结果以免误写。 */
   reader.onload = () => {
     if (selected === path.value && slot === index.value) edit('image', reader.result)
   }

@@ -1,16 +1,26 @@
+<!--
+  按目标分辨率缩放预览当前页面。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { useWindowSize } from '@vueuse/core'
 import { computed, ref } from 'vue'
 
 import { NModal } from 'naive-ui'
+/** 预览窗口开关。 */
 const show = defineModel<boolean>('show')
+/** 目标视口分辨率，格式为宽×高。 */
 const size = ref('1366×768')
+/** 当前浏览器可用宽高。 */
 const { width, height } = useWindowSize()
+/** 解析出的目标宽高，单位为像素。 */
 const w = computed(() => Number(size.value.split('×')[0])),
   h = computed(() => Number(size.value.split('×')[1]))
+/** 扣除弹窗边距后等比缩小，最大为原尺寸。 */
 const ratio = computed(() =>
   Math.min(1, (width.value - 44) / w.value, (height.value - 108) / h.value),
 )
+/** 在预览框中加载当前路由及参数。 */
 const url = location.href
 </script>
 <template>

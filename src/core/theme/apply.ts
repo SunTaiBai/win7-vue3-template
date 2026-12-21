@@ -1,3 +1,8 @@
+/**
+ * @file 同步目标元素的主题变量并清理过期值。
+ * @author SGJ
+ */
+/** 按元素记录上次写入的属性，便于下次删除已失效的变量。 */
 const applied = new WeakMap<HTMLElement, string[]>()
 
 /** 将计算后的 CSS 变量与明暗类名应用到目标 DOM 元素，并清理上次残留的旧变量。 */

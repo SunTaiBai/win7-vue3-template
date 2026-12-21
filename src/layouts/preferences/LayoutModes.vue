@@ -1,3 +1,7 @@
+<!--
+  布局模式缩略图与切换入口。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { NTooltip } from 'naive-ui'
 
@@ -6,8 +10,16 @@ import HelpTip from '@/components/HelpTip.vue'
 import { modeHints, modeNames } from './fields'
 
 import type { LayoutMode } from '../types'
-defineProps<{ modes: LayoutMode[]; active: LayoutMode }>()
-defineEmits<{ select: [mode: LayoutMode] }>()
+defineProps<{
+  /** 允许用户选择的模式列表。 */
+  modes: LayoutMode[]
+  /** 当前模式，用于标记选中缩略图。 */
+  active: LayoutMode
+}>()
+defineEmits<{
+  /** 通知父级切换到指定模式。 */
+  select: [mode: LayoutMode]
+}>()
 </script>
 <template>
   <h3>

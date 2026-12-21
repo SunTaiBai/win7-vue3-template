@@ -1,3 +1,7 @@
+/**
+ * @file 主题偏好的版本兼容、读取、写入和清除。
+ * @author SGJ
+ */
 import themeConfig from '../../config/theme'
 import { browserStorage } from '../utils/storage'
 import { normalize, pickPreferences, record } from './preferences'
@@ -31,7 +35,7 @@ function supported(version: unknown): boolean {
   return version === undefined || version === 0 || version === 1
 }
 
-/** 旧版 v1 的完整记录继续保留；新记录只含实际操作过的字段。 */
+/** 按存储键读取独立偏好，兼容旧版完整记录，缺省键读取全局主题。 */
 export function readOverrides(
   storage: StoragePort | undefined,
   storageKey = key,
@@ -74,7 +78,7 @@ export function restore(
   return normalize(readOverrides(themeStorage(persist, storage)))
 }
 
-/** 将用户调整后的主题偏好写入存储；无有效覆盖项时移除存储键。 */
+/** 仅写入指定作用域的用户偏好，无覆盖时清除对应记录，无法保存时返回 false。 */
 export function save(
   storage: StoragePort | undefined,
   preferences: Partial<ThemePreferences>,

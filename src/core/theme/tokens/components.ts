@@ -1,3 +1,7 @@
+/**
+ * @file 从语义颜色与组件配置生成组件令牌。
+ * @author SGJ
+ */
 import { mix, solid } from '../algorithms/color'
 import { foreground } from '../algorithms/contrast'
 import { buttonBackgrounds } from './button'

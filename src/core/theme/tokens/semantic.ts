@@ -1,3 +1,7 @@
+/**
+ * @file 由主题偏好和色板推导语义颜色及组件令牌。
+ * @author SGJ
+ */
 import { alpha, mix } from '../algorithms/color'
 import { accent, foreground } from '../algorithms/contrast'
 import { palette } from '../algorithms/palette'

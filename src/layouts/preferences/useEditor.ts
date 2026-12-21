@@ -1,3 +1,7 @@
+/**
+ * @file 管理布局草稿、撤销重做和配置导入导出。
+ * @author SGJ
+ */
 import { computed, ref, shallowRef } from 'vue'
 
 import { readImport, updateValue } from './editor'
@@ -5,30 +9,46 @@ import { readImport, updateValue } from './editor'
 import type { LayoutConfig, LayoutMode } from '../types'
 import type { access, Draft } from './access'
 import type { Field } from './fields'
+/** 集中处理布局草稿变更，历史记录最多保留三十步。 */
 export function useEditor(
-  props: { draft: Draft; policy: ReturnType<typeof access>; config: LayoutConfig },
+  props: {
+    /** 当前可撤销的编辑快照。 */
+    draft: Draft
+    /** 当前允许的字段与布局模式。 */
+    policy: ReturnType<typeof access>
+    /** 已合并默认值的配置。 */
+    config: LayoutConfig
+  },
   update: (draft: Draft | null) => void,
   showCode: () => void,
 ) {
+  /** 最近一次导入、复制或清除操作的反馈。 */
   const notice = ref('')
+  /** 当前编辑的模式，缺省时采用侧边导航。 */
   const mode = computed(() => props.config.mode ?? 'sidebar')
+  /** 复用外层权限策略，避免越权修改字段。 */
   const can = (key: string) => props.policy.can(key)
+  /** 撤销和重做分别保存完整草稿，支持跨模式回退。 */
   const past = shallowRef<Draft[]>([]),
     future = shallowRef<Draft[]>([])
+  /** 保存变更前的快照并清空重做记录。 */
   function commit(draft: Draft) {
     past.value = [...past.value.slice(-29), props.draft]
     future.value = []
     notice.value = ''
     update(draft)
   }
+  /** 替换目标模式的配置，保留其他模式草稿。 */
   function replace(config: LayoutConfig) {
     const key = config.mode ?? mode.value
     commit({ mode: key, configs: { ...props.draft.configs, [key]: config } })
   }
+  /** 仅切换至授权范围内的模式。 */
   function changeMode(key: LayoutMode) {
     if (key !== mode.value && can('mode') && props.policy.list.includes(key))
       commit({ ...props.draft, mode: key })
   }
+  /** 在撤销栈和重做栈之间移动快照。 */
   function history(undo: boolean) {
     const [from, to] = undo ? [past, future] : [future, past]
     const value = from.value.at(-1)
@@ -37,17 +57,20 @@ export function useEditor(
     from.value = from.value.slice(0, -1)
     update(value)
   }
+  /** 移除当前模式的个人配置，保留其他模式。 */
   function reset() {
     const configs = { ...props.draft.configs }
     delete configs[mode.value]
     commit({ mode: mode.value, configs })
   }
+  /** 清空全部草稿及撤销重做记录。 */
   function clear() {
     past.value = []
     future.value = []
     update(null)
     notice.value = '已清除保存的布局'
   }
+  /** 校验字段权限并转换标题序号选项后提交。 */
   function change(field: Field, value: unknown) {
     if (!can(field.key)) return
     replace(
@@ -59,6 +82,7 @@ export function useEditor(
     )
   }
 
+  /** 按授权读取本地标识图片或导入布局配置。 */
   async function upload(event: Event, logo = false) {
     const input = event.target as HTMLInputElement,
       file = input.files?.[0]
@@ -67,6 +91,7 @@ export function useEditor(
     try {
       if (logo && can('brand.logo')) {
         const reader = new FileReader()
+        /** 将标识图片保存为可随配置导出的数据地址。 */
         reader.onload = () => replace(updateValue(props.config, 'brand.logo', reader.result))
         reader.readAsDataURL(file)
       } else if (props.policy.full) {
@@ -79,11 +104,14 @@ export function useEditor(
       notice.value = '导入失败，请检查配置和允许的模式'
     }
   }
+  /** 导出用的格式化布局快照。 */
   const json = computed(() => JSON.stringify(props.config, null, 2))
+  /** 面向项目接入的代码片段。 */
   const code = computed(
     () =>
       `import type {LayoutConfig} from '@/layouts'\n\nexport const layoutConfig = ${json.value} satisfies LayoutConfig\n`,
   )
+  /** 将当前配置导出为本地文件。 */
   function download(ts: boolean) {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([ts ? code.value : json.value], { type: 'text/plain' }))
@@ -91,6 +119,7 @@ export function useEditor(
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
+  /** 复制接入代码，失败时显示可手动复制的内容。 */
   async function copy() {
     try {
       await navigator.clipboard.writeText(code.value)

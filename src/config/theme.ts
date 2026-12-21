@@ -1,3 +1,7 @@
+/**
+ * @file 项目初始主题、控件高度与持久化配置。
+ * @author SGJ
+ */
 import { defaultPreferences, defineThemeConfig } from '../core/theme/define'
 import { presets } from './themes'
 

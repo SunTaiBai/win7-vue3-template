@@ -1,9 +1,15 @@
+<!--
+  工作台首页，提供各功能入口与明暗切换。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 
 import BaseIcon from '@/core/components/BaseIcon.vue'
 import { useTheme } from '@/core/composables/useTheme'
+/** 首页当前明暗状态及切换入口。 */
 const { dark, setMode } = useTheme()
+/** 首页入口列表，开发环境额外展示演示工具。 */
 const links = [
   {
     path: '/theme',

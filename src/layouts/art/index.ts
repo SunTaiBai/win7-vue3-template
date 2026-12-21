@@ -1,3 +1,7 @@
+/**
+ * @file 将布局配置中稳定的图片标识映射到本地构建资源。
+ * @author SGJ
+ */
 import active from './active.png'
 import menu from './menu.png'
 import steel from './nav-steel.png'
@@ -11,6 +15,7 @@ const images = new Map([
   ['industrial/active.png', active],
 ])
 
+/** 解析内置图片标识，用户提供的图片地址原样返回。 */
 export function imageUrl(name: string) {
   return images.get(name) ?? name
 }

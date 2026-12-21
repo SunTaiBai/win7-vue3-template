@@ -1,3 +1,7 @@
+<!--
+  主题偏好面板，编辑基础外观和高级变量并复制项目默认值。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
 
@@ -6,10 +10,17 @@ import { NButton, NColorPicker, NInputNumber, NSlider, useMessage } from 'naive-
 import { formatThemeDefaults, limits, ModeSwitch, presets, useTheme } from '@/core'
 
 import HelpTip from './HelpTip.vue'
-defineProps<{ embedded?: boolean }>()
+defineProps<{
+  /** 嵌入布局弹窗时关闭实验室专用样式。 */
+  embedded?: boolean
+}>()
+/** 按需加载高级变量编辑器。 */
 const VariableEditor = defineAsyncComponent(() => import('./theme/VariableEditor.vue'))
+/** 按索引排列的主题设置分区。 */
 const sections = ['基础设置', '项目样式', 'Naive UI']
+/** 当前分区索引。 */
 const section = ref(0)
+/** 读取当前作用域的主题并通过统一入口更新。 */
 const {
   preferences: p,
   tokens,
@@ -19,11 +30,16 @@ const {
   setDensity,
   setPrimaryColor,
 } = useTheme()
+/** 反馈配置复制结果。 */
 const message = useMessage()
+/** 可粘贴到项目配置的主题默认值片段。 */
 const snippet = computed(() => formatThemeDefaults(p.value))
+/** 剪贴板不可用时显示手动复制框。 */
 const manualCopy = ref(false)
+/** 用于全选配置片段的文本框。 */
 const copyField = ref<HTMLTextAreaElement>()
 
+/** 优先写入剪贴板，失败时选中文本供手动复制。 */
 async function copyDefaults() {
   try {
     await navigator.clipboard.writeText(snippet.value)
@@ -36,11 +52,14 @@ async function copyDefaults() {
     copyField.value?.select()
   }
 }
+/** 密度档位与界面名称的对应关系。 */
 const densities = { compact: '紧凑', medium: '标准', loose: '宽松' }
+/** 圆角和字号的取值范围及更新入口。 */
 const sliders = [
   { key: 'radius', name: '圆角', ...limits.radius, update: setRadius },
   { key: 'fontSize', name: '字号', ...limits.fontSize, update: setFontSize },
 ] as const
+/** 提交主色并用校验后的实际颜色回填输入框。 */
 function changeHex(event: Event) {
   const field = event.target as HTMLInputElement
   setPrimaryColor(field.value)

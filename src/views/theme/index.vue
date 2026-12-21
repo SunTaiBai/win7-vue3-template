@@ -1,3 +1,7 @@
+<!--
+  主题实验室，联动偏好面板、项目预览和组件示例。
+  @author SGJ
+-->
 <script setup lang="ts">
 import { defineAsyncComponent, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -7,14 +11,22 @@ import { title } from '@/config/app'
 import { BaseIcon, useTheme } from '@/core'
 
 import ProjectPreview from './ProjectPreview.vue'
+/** 按需加载 Naive UI 组件示例库。 */
 const NaiveGallery = defineAsyncComponent(() => import('./gallery/NaiveGallery.vue'))
+/** 当前主题令牌与恢复默认操作。 */
 const { tokens, resetTheme } = useTheme()
+/** 构建时注入的应用版本。 */
 const version = __APP_VERSION__
+/** 是否切换到 Naive UI 原生组件示例。 */
 const native = ref(false)
+/** 实验室主工作区容器。 */
 const workspace = ref<HTMLElement>()
+/** 右侧可滚动的预览区域。 */
 const preview = ref<HTMLElement>()
+/** 切换预览时用于定位示例起点。 */
 const samples = ref<HTMLElement>()
 
+/** 切换示例来源，必要时把预览滚动回示例顶部。 */
 function showGallery(useNaive: boolean) {
   native.value = useNaive
   // 从列表中途切换时，让新分组的搜索框和第一行示例回到可视区。

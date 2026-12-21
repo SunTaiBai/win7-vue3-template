@@ -1,3 +1,7 @@
+<!--
+  布局组件主题示例。
+  @author SGJ
+-->
 <script setup lang="ts">
 import {
   NAffix,

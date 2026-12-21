@@ -1,3 +1,7 @@
+/**
+ * @file 按按钮类型推导各交互状态的颜色。
+ * @author SGJ
+ */
 import { readability } from '@ctrl/tinycolor'
 
 import { mix, solid } from '../algorithms/color'
@@ -11,6 +15,7 @@ import type { ButtonBackground } from '../types'
  */
 function background(value: string) {
   const stops = value.match(/#[\da-f]{6}/gi) ?? [value]
+  /** 采用所有色标中最低的文字对比度。 */
   const contrast = (text: string) => Math.min(...stops.map((stop) => readability(stop, text)))
   const white = contrast('#ffffff')
   return {
@@ -34,6 +39,7 @@ export function buttonBackgrounds(primary: string, button?: ButtonBackground, en
       : base.text === '#ffffff'
         ? '#000000'
         : '#ffffff'
+  /** 同步调整各色标以保留原渐变结构。 */
   const shift = (amount: number) =>
     normal.replace(/#[\da-f]{6}/gi, (stop) => mix(stop, shade, amount))
   return {

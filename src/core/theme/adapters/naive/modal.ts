@@ -1,3 +1,7 @@
+/**
+ * @file 生成 Naive UI 弹窗样式。
+ * @author SGJ
+ */
 import type { ThemeTokens } from '../../types'
 import type { GlobalThemeOverrides } from 'naive-ui'
 

@@ -1,3 +1,7 @@
+/**
+ * @file 布局组件和配置类型的公共入口。
+ * @author SGJ
+ */
 export { default as BasicLayout } from './BasicLayout.vue'
 export { mergeLayoutConfig } from './config'
 export { default as Layout } from './Layout.vue'
