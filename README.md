@@ -28,7 +28,9 @@ npm run dev
 | 只改单套皮肤             | [themes](src/config/themes/) 下的同名文件，例如 [blue.ts](src/config/themes/blue.ts) |
 | 使用框架组件或主题能力   | 从 [@/core](src/core/index.ts) 导入，如 `import { useTheme } from '@/core'`          |
 
-首页 `/` 是项目导航。开发时可进入[布局实验室](docs/layout.md)，点击齿轮或按 `Alt + ,` 打开偏好设置。布局实验室仅在开发模式下出现。
+首页 `/` 是项目导航。开发时可进入布局实验室 `/layout`，点击齿轮或按 `Alt + ,` 打开偏好设置。布局实验室仅在开发模式下出现。
+
+[Layout 中文使用指南](docs/layout.md)提供[完整路由接入示例](docs/layout.md#完整接入示例)、菜单与预设配置、[主题联动](docs/layout.md#主题联动)、[偏好设置权限](docs/layout.md#偏好设置权限)和[生产打包检查](docs/layout.md#按需加载与生产打包)。
 
 从首页进入[主题实验室](docs/theme-guide.md) `/theme`，左侧可编辑基础设置、项目样式和 Naive UI 变量，右侧可切换自定义组件和 Naive UI 组件预览。搜索支持组件名、变量名和中文说明。
 
