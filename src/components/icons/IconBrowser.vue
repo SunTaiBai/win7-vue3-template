@@ -74,7 +74,8 @@ const aliases: Record<string, string> = {
 /** 按名称前缀或后缀识别图标分类。 */
 function group(name: string) {
   if (name.startsWith('custom:')) return 'custom'
-  if (name.startsWith('ion:logo-')) return 'logo'
+  // 分类前缀不是完整的图标名，避免被生产构建当作静态资源引用。
+  if (/^ion:logo-/.test(name)) return 'logo'
   if (name.endsWith('-sharp')) return 'sharp'
   if (name.endsWith('-outline')) return 'outline'
   return 'filled'
