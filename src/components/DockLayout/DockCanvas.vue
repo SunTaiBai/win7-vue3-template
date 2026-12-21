@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import AppIcon from '@/components/icons/AppIcon.vue'
 
 import { useDockLayout } from './controller'
+import DockLibrary from './DockLibrary.vue'
 import DockMenu from './DockMenu.vue'
 import { useGesture } from './gesture'
 import { cssBox, useSurface } from './surface'
@@ -22,7 +23,11 @@ const stage = ref<HTMLElement>(),
   menu = ref<InstanceType<typeof DockMenu>>()
 const { width, height } = useElementSize(stage)
 const size = computed(() => ({ w: width.value, h: height.value }))
-if (!props.id) watch(size, (v) => (dock.area.value = v))
+watch(size, (v) => {
+  if (props.id) dock.sizes.set(props.id, v)
+  else dock.area.value = v
+})
+onBeforeUnmount(() => dock.sizes.delete(props.id))
 const moving = shallowRef<{ id: string; box: Rect }>()
 const surface = useSurface(
   dock,
@@ -34,7 +39,10 @@ const surface = useSurface(
 const max = computed(() => surface.value.expanded && !surface.value.compact)
 if (props.id) {
   watch(
-    () => tabs(surface.value.root).map(title).join(' · '),
+    () =>
+      [...tabs(surface.value.root).map(title), ...surface.value.frames.map((f) => f.title)].join(
+        ' · ',
+      ),
     (value) => {
       const doc = dock.popouts.targets.get(props.id)?.ownerDocument
       if (doc && value && doc.title !== value) doc.title = value
@@ -50,11 +58,6 @@ function begin(e: PointerEvent, id: string) {
   if (surface.value.compact) return
   focus(id)
   if (!native.value || e.pointerType !== 'mouse') drag(e, id)
-}
-function add(e: Event) {
-  const el = e.target as HTMLSelectElement
-  dock.openInWindow(el.value, props.id)
-  el.value = ''
 }
 function activeTitle(g: Group) {
   const tab = g.tabs.find((t) => t.id === g.active)
@@ -92,27 +95,6 @@ function escape() {
         <AppIcon name="ion:move-outline" />
         独立工作区
       </strong>
-      <select
-        aria-label="添加组件"
-        :disabled="locked"
-        @change="add"
-      >
-        <option
-          value=""
-          disabled
-          selected
-        >
-          添加组件
-        </option>
-        <option
-          v-for="panel in registry.values()"
-          :key="panel.id"
-          :value="panel.id"
-          :disabled="panel.floatable === false"
-        >
-          {{ panel.title }}
-        </option>
-      </select>
       <div class="dk-space" />
       <button
         :disabled="locked || !dock.past.value.length"
@@ -152,227 +134,231 @@ function escape() {
       {{ title(tab) }}
     </option>
   </select>
-  <div
-    class="dk-grid"
-    @keydown.esc="escape"
-  >
+  <div class="dk-workspace">
+    <DockLibrary :id="id" />
     <div
-      v-for="side in rails"
-      v-show="!max && !surface.compact"
-      :key="side"
-      class="dk-rail"
-      :class="'dk-' + side"
-    >
-      <button
-        v-for="item in surface.frames.filter((f) => f.frame.parked === side)"
-        :key="item.frame.id"
-        @mouseenter="side !== 'bottom-bar' && show(item.frame.id)"
-        @mouseleave="hideSoon"
-        @click="side === 'bottom-bar' ? dock.restore(item.frame.id) : show(item.frame.id)"
-        @contextmenu.prevent="menu?.show($event, item.frame.id)"
-      >
-        {{ item.title }}
-      </button>
-    </div>
-    <div
-      ref="stage"
-      class="dk-stage"
-      @dragover="dragOver"
-      @drop="receive"
-      @dragleave="leave"
+      class="dk-grid"
+      @keydown.esc="escape"
     >
       <div
-        ref="plane"
-        class="dk-plane"
-        :style="{ width: surface.rootBox.w + 'px', height: surface.rootBox.h + 'px' }"
+        v-for="side in rails"
+        v-show="!max && !surface.compact"
+        :key="side"
+        class="dk-rail"
+        :class="'dk-' + side"
+      >
+        <button
+          v-for="item in surface.frames.filter((f) => f.frame.parked === side)"
+          :key="item.frame.id"
+          @mouseenter="side !== 'bottom-bar' && show(item.frame.id)"
+          @mouseleave="hideSoon"
+          @click="side === 'bottom-bar' ? dock.restore(item.frame.id) : show(item.frame.id)"
+          @contextmenu.prevent="menu?.show($event, item.frame.id)"
+        >
+          {{ item.title }}
+        </button>
+      </div>
+      <div
+        ref="stage"
+        class="dk-stage"
+        @dragover="dragOver"
+        @drop="receive"
+        @dragleave="leave"
       >
         <div
-          v-if="!surface.root && !max"
-          class="dk-empty"
+          ref="plane"
+          class="dk-plane"
+          :class="{ 'dk-through': drop?.behindFloats }"
+          :style="{ width: surface.rootBox.w + 'px', height: surface.rootBox.h + 'px' }"
         >
-          <AppIcon
-            name="ion:albums-outline"
-            size="36"
-          />
-          使用「添加组件」打开面板
-        </div>
-        <template
-          v-for="layer in surface.layers"
-          :key="layer.frame?.id ?? 'main'"
-        >
-          <template v-if="layer.frame">
-            <div
-              class="dk-window"
-              :class="{
-                'dk-dragging': layer.panes.every((p) => dock.dragging.value.has(p.group.active)),
-              }"
-              :style="cssBox(layer.box, layer.z)"
+          <div
+            v-if="!surface.root && !max"
+            class="dk-empty"
+          >
+            <AppIcon
+              name="ion:albums-outline"
+              :size="36"
             />
-            <template v-if="!locked && !layer.frame.parked && allowed(layer.frame.id, 'resize')">
+            点击左侧图标添加组件
+          </div>
+          <template
+            v-for="layer in surface.layers"
+            :key="layer.frame?.id ?? 'main'"
+          >
+            <template v-if="layer.frame">
               <div
-                v-for="dir in ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw']"
-                :key="dir"
-                class="dk-handle"
-                :class="'dk-' + dir"
-                :style="{ ...cssBox(layer.box, layer.z + 5), cursor: dir + '-resize' }"
-                @pointerdown="stretch($event, layer, dir)"
+                class="dk-window"
+                :class="{
+                  'dk-dragging': layer.panes.every((p) => dock.dragging.value.has(p.group.active)),
+                }"
+                :style="cssBox(layer.box, layer.z)"
+              />
+              <template v-if="!locked && !layer.frame.parked && allowed(layer.frame.id, 'resize')">
+                <div
+                  v-for="dir in ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw']"
+                  :key="dir"
+                  class="dk-handle"
+                  :class="'dk-' + dir"
+                  :style="{ ...cssBox(layer.box, layer.z + 5), cursor: dir + '-resize' }"
+                  @pointerdown="stretch($event, layer, dir)"
+                />
+              </template>
+            </template>
+            <div
+              v-for="p in layer.panes"
+              :key="p.group.id"
+              class="dk-bar"
+              :data-window="layer.frame?.id"
+              :class="{
+                'dk-dragging': dock.dragging.value.has(p.group.active),
+                'dk-narrow': p.w < 280,
+              }"
+              :style="cssBox({ ...p, h: 0 }, layer.z + 2)"
+              :draggable="native && allowed(p.group.id, 'move')"
+              @mouseenter="layer.frame?.parked && show(layer.frame.id)"
+              @mouseleave="layer.frame?.parked && hideSoon()"
+              @pointerdown="begin($event, p.group.id)"
+              @dragstart.stop="startDrag($event, p.group.id)"
+              @dragend.stop="endDrag"
+              @dblclick="dock.maximize(p.group.active)"
+              @contextmenu.prevent="menu?.show($event, p.group.active)"
+            >
+              <button
+                v-if="
+                  layer.frame &&
+                  p === layer.panes[0] &&
+                  ('axis' in layer.frame.tree || p.group.tabs.length > 1)
+                "
+                class="dk-grip"
+                title="拖动整个悬浮组合，点击打开组合菜单"
+                :draggable="native && allowed(layer.frame.id, 'move')"
+                @pointerdown.stop="begin($event, layer.frame.id)"
+                @dragstart.stop="startDrag($event, layer.frame.id)"
+                @dragend.stop="endDrag"
+                @click.stop="menu?.show($event, layer.frame.id)"
+                @contextmenu.stop.prevent="menu?.show($event, layer.frame.id)"
+                @dblclick.stop="dock.maximize(layer.frame.id)"
+              >
+                <AppIcon name="ion:move-outline" />
+              </button>
+              <div
+                class="dk-tabs"
+                role="tablist"
+              >
+                <button
+                  v-for="t in p.group.tabs"
+                  :key="t.id"
+                  :title="title(t)"
+                  :data-tab-id="t.id"
+                  role="tab"
+                  :aria-selected="p.group.active === t.id"
+                  :class="{ chosen: p.group.active === t.id, multi: p.group.tabs.length > 1 }"
+                  :draggable="native && allowed(t.id, 'move')"
+                  @pointerdown.stop="begin($event, t.id)"
+                  @dragstart.stop="startDrag($event, t.id)"
+                  @dragend.stop="endDrag"
+                  @click="dock.activate(t.id)"
+                  @contextmenu.stop.prevent="menu?.show($event, t.id)"
+                >
+                  <AppIcon :name="registry.get(t.type)?.icon ?? 'ion:cube-outline'" />
+                  {{ title(t) }}
+                  <AppIcon
+                    v-if="t.pinned || (state.fixed && centerId === t.id)"
+                    name="ion:pin-outline"
+                  />
+                  <small v-if="t.channel && t.channel !== 'A'">{{ t.channel }}</small>
+                </button>
+              </div>
+              <div
+                class="dk-actions"
+                @pointerdown.stop
+                @dblclick.stop
+              >
+                <button
+                  :title="activeTitle(p.group) + '菜单'"
+                  @click="menu?.show($event, p.group.active)"
+                >
+                  <AppIcon name="ion:ellipsis-horizontal-outline" />
+                </button>
+                <button
+                  v-if="!max && !surface.compact"
+                  :title="layer.frame ? '重新停靠' : '切换为悬浮'"
+                  :disabled="!allowed(p.group.active, layer.frame ? 'move' : 'float')"
+                  @click="toggleMode(p.group.active, !!layer.frame)"
+                >
+                  <AppIcon :name="layer.frame ? 'ion:pin-outline' : 'ion:copy-outline'" />
+                </button>
+                <button
+                  v-if="layer.frame && !layer.frame.parked && p === layer.panes[0] && p.w >= 280"
+                  title="最小化组合"
+                  :disabled="!allowed(layer.frame.id, 'move')"
+                  @click="dock.park(layer.frame.id, 'bottom-bar')"
+                >
+                  <AppIcon name="ion:remove-outline" />
+                </button>
+                <button
+                  :title="max ? '还原' : '最大化'"
+                  :disabled="!max && !allowed(p.group.active, 'maximize')"
+                  @click="max ? (dock.max.value = '') : dock.maximize(p.group.active)"
+                >
+                  <AppIcon :name="max ? 'ion:contract-outline' : 'ion:square-outline'" />
+                </button>
+                <button
+                  title="关闭"
+                  :disabled="!allowed(p.group.active, 'close')"
+                  @click="dock.close(p.group.active)"
+                >
+                  <AppIcon name="ion:close-outline" />
+                </button>
+              </div>
+            </div>
+            <template v-if="!locked && !max">
+              <div
+                v-for="b in layer.bars"
+                :key="b.split.id"
+                class="dk-divider"
+                :class="'dk-' + b.split.axis"
+                :style="cssBox(b, layer.z + 3)"
+                :aria-disabled="b.disabled"
+                @pointerdown="divide($event, [b], layer)"
+                @dblclick="dock.equalize(b.split.id)"
+              />
+              <div
+                v-for="(j, i) in layer.joints"
+                :key="i"
+                class="dk-joint"
+                title="拖动交点调整相邻区域"
+                :style="cssBox({ x: j.x - 7, y: j.y - 7, w: 14, h: 14 }, layer.z + 4)"
+                @pointerdown="divide($event, j.bars, layer)"
+                @dblclick="equal(j.bars.map((b) => b.split.id))"
               />
             </template>
           </template>
-          <div
-            v-for="p in layer.panes"
-            :key="p.group.id"
-            class="dk-bar"
-            :data-window="layer.frame?.id"
-            :class="{
-              'dk-dragging': dock.dragging.value.has(p.group.active),
-              'dk-narrow': p.w < 280,
-            }"
-            :style="cssBox({ ...p, h: 0 }, layer.z + 2)"
-            :draggable="native && allowed(p.group.id, 'move')"
-            @mouseenter="layer.frame?.parked && show(layer.frame.id)"
-            @mouseleave="layer.frame?.parked && hideSoon()"
-            @pointerdown="begin($event, p.group.id)"
-            @dragstart.stop="startDrag($event, p.group.id)"
-            @dragend.stop="endDrag"
-            @dblclick="dock.maximize(p.group.active)"
-            @contextmenu.prevent="menu?.show($event, p.group.active)"
-          >
-            <button
-              v-if="
-                layer.frame &&
-                p === layer.panes[0] &&
-                ('axis' in layer.frame.tree || p.group.tabs.length > 1)
-              "
-              class="dk-grip"
-              title="拖动整个悬浮组合，点击打开组合菜单"
-              :draggable="native && allowed(layer.frame.id, 'move')"
-              @pointerdown.stop="begin($event, layer.frame.id)"
-              @dragstart.stop="startDrag($event, layer.frame.id)"
-              @dragend.stop="endDrag"
-              @click.stop="menu?.show($event, layer.frame.id)"
-              @contextmenu.stop.prevent="menu?.show($event, layer.frame.id)"
-              @dblclick.stop="dock.maximize(layer.frame.id)"
-            >
-              <AppIcon name="ion:move-outline" />
-            </button>
-            <div
-              class="dk-tabs"
-              role="tablist"
-            >
-              <button
-                v-for="t in p.group.tabs"
-                :key="t.id"
-                :title="title(t)"
-                :data-tab-id="t.id"
-                role="tab"
-                :aria-selected="p.group.active === t.id"
-                :class="{ chosen: p.group.active === t.id, multi: p.group.tabs.length > 1 }"
-                :draggable="native && allowed(t.id, 'move')"
-                @pointerdown.stop="begin($event, t.id)"
-                @dragstart.stop="startDrag($event, t.id)"
-                @dragend.stop="endDrag"
-                @click="dock.activate(t.id)"
-                @contextmenu.stop.prevent="menu?.show($event, t.id)"
-              >
-                <AppIcon :name="registry.get(t.type)?.icon ?? 'ion:cube-outline'" />
-                {{ title(t) }}
-                <AppIcon
-                  v-if="t.pinned || (state.fixed && centerId === t.id)"
-                  name="ion:pin-outline"
-                />
-                <small v-if="t.channel && t.channel !== 'A'">{{ t.channel }}</small>
-              </button>
-            </div>
-            <div
-              class="dk-actions"
-              @pointerdown.stop
-              @dblclick.stop
-            >
-              <button
-                :title="activeTitle(p.group) + '菜单'"
-                @click="menu?.show($event, p.group.active)"
-              >
-                <AppIcon name="ion:ellipsis-horizontal-outline" />
-              </button>
-              <button
-                v-if="!max && !surface.compact && (!id || layer.frame)"
-                :title="layer.frame ? '重新停靠' : '切换为悬浮'"
-                :disabled="!allowed(p.group.active, layer.frame ? 'move' : 'float')"
-                @click="toggleMode(p.group.active, !!layer.frame)"
-              >
-                <AppIcon :name="layer.frame ? 'ion:pin-outline' : 'ion:copy-outline'" />
-              </button>
-              <button
-                v-if="layer.frame && !layer.frame.parked && p === layer.panes[0] && p.w >= 280"
-                title="最小化组合"
-                :disabled="!allowed(layer.frame.id, 'move')"
-                @click="dock.park(layer.frame.id, 'bottom-bar')"
-              >
-                <AppIcon name="ion:remove-outline" />
-              </button>
-              <button
-                :title="max ? '还原' : '最大化'"
-                :disabled="!max && !allowed(p.group.active, 'maximize')"
-                @click="max ? (dock.max.value = '') : dock.maximize(p.group.active)"
-              >
-                <AppIcon :name="max ? 'ion:contract-outline' : 'ion:square-outline'" />
-              </button>
-              <button
-                title="关闭"
-                :disabled="!allowed(p.group.active, 'close')"
-                @click="dock.close(p.group.active)"
-              >
-                <AppIcon name="ion:close-outline" />
-              </button>
-            </div>
-          </div>
-          <template v-if="!locked && !max">
-            <div
-              v-for="b in layer.bars"
-              :key="b.split.id"
-              class="dk-divider"
-              :class="'dk-' + b.split.axis"
-              :style="cssBox(b, layer.z + 3)"
-              :aria-disabled="b.disabled"
-              @pointerdown="divide($event, [b], layer)"
-              @dblclick="dock.equalize(b.split.id)"
-            />
-            <div
-              v-for="(j, i) in layer.joints"
-              :key="i"
-              class="dk-joint"
-              title="拖动交点调整相邻区域"
-              :style="cssBox({ x: j.x - 7, y: j.y - 7, w: 14, h: 14 }, layer.z + 4)"
-              @pointerdown="divide($event, j.bars, layer)"
-              @dblclick="equal(j.bars.map((b) => b.split.id))"
-            />
-          </template>
-        </template>
 
-        <template v-if="drop && !moving">
-          <div
-            class="dk-preview"
-            :style="cssBox(drop.box)"
-          >
-            {{ drop.anchor ? '' : drop.label }}
-          </div>
-          <div
-            v-if="drop.guide"
-            class="dk-guide"
-            :style="cssBox(drop.guide)"
-          >
-            <b
-              v-for="(text, i) in ['↑', '←', '▣', '→', '↓']"
-              :key="i"
-              :class="{
-                chosen: ['top', 'left', 'center', 'right', 'bottom'][i] === drop.anchor?.side,
-              }"
+          <template v-if="drop && !moving">
+            <div
+              class="dk-preview"
+              :style="cssBox(drop.box)"
             >
-              {{ text }}
-            </b>
-          </div>
-        </template>
+              {{ drop.anchor ? '' : drop.label }}
+            </div>
+            <div
+              v-if="drop.guide"
+              class="dk-guide"
+              :style="cssBox(drop.guide)"
+            >
+              <b
+                v-for="(text, i) in ['↑', '←', '▣', '→', '↓']"
+                :key="i"
+                :class="{
+                  chosen: ['top', 'left', 'center', 'right', 'bottom'][i] === drop.anchor?.side,
+                }"
+              >
+                {{ text }}
+              </b>
+            </div>
+          </template>
+        </div>
       </div>
     </div>
   </div>

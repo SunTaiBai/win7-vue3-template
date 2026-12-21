@@ -11,6 +11,7 @@ import type { Ref } from 'vue'
 
 interface Drop {
   box: Rect
+  behindFloats?: boolean
   anchor?: Anchor
   reorder?: string
   guide?: Rect
@@ -38,7 +39,7 @@ export function useGesture(
   stage: Ref<HTMLElement | undefined>,
   moving: Ref<{ id: string; box: Rect } | undefined>,
 ) {
-  const { state, area, locked, panels, transfer } = dock
+  const { state, locked, panels, transfer } = dock
   const drop = shallowRef<Drop>()
   let cancel: (() => void) | undefined
   onBeforeUnmount(() => cancel?.())
@@ -122,8 +123,8 @@ export function useGesture(
     track(e, (dx, dy) => {
       const next = copy(before)
       const frame = locate(next, f.id).frame
-      if (frame)
-        Object.assign(frame, resize(layer.box, dir, dx, dy, area.value.w, area.value.h, min))
+      const size = dock.viewport(surface.value.id)
+      if (frame) Object.assign(frame, resize(layer.box, dir, dx, dy, size.w, size.h, min))
       state.value = next
     })
   }
@@ -169,6 +170,8 @@ export function useGesture(
     function anchor(r: Rect, side: Position, target?: string): Drop {
       return {
         label,
+        behindFloats:
+          !floating && !event.shiftKey && layers.some((l) => l.frame && inside(l.box, x, y)),
         box: half(r, side),
         guide: target && target !== destination ? r : undefined,
         anchor: { side, target },
@@ -178,13 +181,13 @@ export function useGesture(
     const start = full ? layers.find((l) => l.frame === frame)?.box : undefined
     // 悬浮只改变坐标。按住 Shift 才允许与另一块悬浮面板组合。
     const floating = !!frame && !frame.parked && !dock.popouts.targets.has(frame.id)
-    if (!event.altKey || destination) {
+    if (!event.altKey) {
       const hovered = el.ownerDocument
         .elementFromPoint(event.clientX, event.clientY)
         ?.closest<HTMLElement>('[data-tab-id]')
       if (hovered && el.contains(hovered) && tab && 'tabs' in node) {
         const over = hovered.dataset.tabId
-        if (over && node.tabs.some((t) => t.id === over)) {
+        if (over && over !== tab.id && node.tabs.some((t) => t.id === over)) {
           const r = hovered.getBoundingClientRect()
           return {
             box: {
@@ -198,13 +201,13 @@ export function useGesture(
           }
         }
       }
-      if (floating && !destination && !event.shiftKey) return preview()
-      const outer = !floating || destination ? edge(rootBox, x, y, 20) : undefined
+      if (floating && !event.shiftKey) return preview()
+      const outer = !floating ? edge(rootBox, x, y, 20) : undefined
       if (outer && inside(rootBox, x, y)) return anchor(rootBox, outer, destination || undefined)
       for (const layer of [...layers].reverse()) {
         if (full && layer.frame === frame) continue
-        if (!destination && !event.shiftKey && !!layer.frame !== floating) continue
-        if (floating && !destination && !layer.frame) continue
+        if (floating && !layer.frame) continue
+        if (!floating && layer.frame && !event.shiftKey) continue
         if (!inside(layer.box, x, y)) continue
         const p = layer.panes.find((p) => inside(p, x, y))
         if (
@@ -225,14 +228,13 @@ export function useGesture(
         return anchor(p, side ?? 'center', p.group.id)
       }
     }
-    if (destination) return
     if (floating || event.altKey) return preview()
-    if (!surface.value.root) return anchor(rootBox, 'center')
+    if (!surface.value.root) return anchor(rootBox, 'center', destination || undefined)
     return undefined
     function preview(): Drop | undefined {
       if (!canFloat) return
       const rect = start ?? dock.rect(id)
-      const { w, h } = area.value
+      const { w, h } = dock.viewport(surface.value.id)
       const box = fit({ x: x - source.offsetX, y: y - source.offsetY, w: rect.w, h: rect.h }, w, h)
       return { box, label }
     }
@@ -251,7 +253,7 @@ export function useGesture(
       })
     } else {
       const tab = dock.selected(id)[0]
-      dock.place(id, target.anchor ?? target.box)
+      dock.place(id, target.anchor ?? { ...target.box, host: surface.value.id || undefined })
       if (tab && surface.value.compact) dock.focused.value = tab.id
     }
   }

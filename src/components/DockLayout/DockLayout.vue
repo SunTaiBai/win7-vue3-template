@@ -28,11 +28,12 @@ function register(id: string, plane?: HTMLElement, surface?: Surface) {
 const instances = computed(() =>
   allTabs(state.value).map((tab) => {
     const frame = locate(state.value, tab.id).frame
-    const id = frame && dock.popouts.targets.has(frame.id) ? frame.id : ''
+    const id = dock.owner(frame)
     const canvas = canvases.get(id)
     const view = canvas?.surface.value.visible.get(tab.id)
     return {
       tab,
+      floating: frame && frame.id !== id,
       plane: canvas?.plane,
       visible: !!view,
       style: view
@@ -89,7 +90,7 @@ defineExpose(dock)
         v-show="v.visible"
         :tab="v.tab"
         :visible="v.visible"
-        :class="{ 'dk-dragging': dock.dragging.value.has(v.tab.id) }"
+        :class="{ 'dk-dragging': dock.dragging.value.has(v.tab.id), 'dk-floating': v.floating }"
         :style="v.style"
         @pointerdown.capture="focus(v.tab.id)"
         @mouseenter="peek === locate(state, v.tab.id).frame?.id && show(peek)"

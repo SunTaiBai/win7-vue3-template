@@ -7,7 +7,17 @@ import test from 'node:test'
 import { arrange, fit, ratios, resize } from '@/components/DockLayout/geometry'
 import { usePersistence } from '@/components/DockLayout/persistence'
 import { catalog } from '@/components/DockLayout/registry'
-import { allTabs, group, locate, move, split, tabs, workspace } from '@/components/DockLayout/tree'
+import {
+  allTabs,
+  group,
+  locate,
+  move,
+  split,
+  tabs,
+  windowFrames,
+  windowOf,
+  workspace,
+} from '@/components/DockLayout/tree'
 import { parseLayout } from '@/components/DockLayout/validate'
 
 const leaf = (id: string) => group({ id, type: id })
@@ -146,6 +156,49 @@ void test('在不同窗口间合并、拆分和整组移回，移出最后一个
       .sort(),
     ['a', 'b', 'c', 'd'],
   )
+  assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
+})
+void test('悬浮面板只在所属窗口中使用，移回或收回后由主工作台接管', () => {
+  const s = workspace(four())
+  move(s, 'a', box)
+  const popup = locate(s, 'a').frame
+  assert.ok(popup)
+  const active = new Set([popup.id])
+  const owner = (id: string) => windowOf(locate(s, id).frame, active)
+  move(s, 'b', { ...box, host: popup.id })
+  assert.equal(owner('a'), popup.id)
+  assert.equal(owner('b'), popup.id)
+  assert.equal(owner('c'), '')
+  assert.equal(windowFrames(s, active, '').length, 0)
+  assert.equal(windowFrames(s, active, popup.id).length, 1)
+  const floating = locate(s, 'b').frame
+  move(s, 'b', { ...box, x: 48, y: 113, host: popup.id })
+  assert.equal(locate(s, 'b').frame, floating)
+  assert.equal(owner('b'), popup.id)
+  move(s, 'b', box)
+  assert.equal(owner('b'), '')
+  move(s, 'b', { ...box, host: popup.id })
+  assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
+  active.clear()
+  assert.equal(windowFrames(s, active, '').length, 2)
+  assert.equal(owner('a'), '')
+  assert.equal(owner('b'), '')
+})
+void test('独立窗口没有停靠分区时，重新停靠会在本窗口重建分区', () => {
+  const s = workspace(four())
+  const active = new Set(['child'])
+  move(s, 'a', { ...box, host: 'child' })
+  move(s, 'a', { side: 'right', target: 'child' }, box)
+  const root = locate(s, 'a').frame
+  assert.equal(root?.id, 'child')
+  assert.equal(windowFrames(s, active, 'child').length, 0)
+  assert.equal(tabs(s.root).length, 3)
+  move(s, 'b', { side: 'center', target: 'child' }, box)
+  assert.deepEqual(
+    tabs(root?.tree).map((t) => t.id),
+    ['a', 'b'],
+  )
+  assert.equal(s.windows.length, 1)
   assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
 })
 void test('布局导入拒绝重复标识、未注册、比例错误、丢失固定中心', () => {

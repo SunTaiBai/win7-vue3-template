@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 
 import { arrange, fit, minimum } from './geometry'
-import { locate, tabs } from './tree'
+import { locate, tabs, windowFrames } from './tree'
 
 import type { DockController } from './controller'
 import type { DockNode, Frame, Rect } from './types'
@@ -27,10 +27,9 @@ export function useSurface(
     const s = state.value
     const frame = id ? s.windows.find((f) => f.id === id) : undefined
     const root = id ? frame?.tree : s.root
-    const local = id ? [] : s.windows.filter((f) => !dock.popouts.targets.has(f.id))
+    const local = windowFrames(s, dock.popouts.targets, id)
     const maximized = max.value ? locate(s, max.value) : undefined
-    const owner = maximized?.frame?.id
-    const expandedHere = owner && dock.popouts.targets.has(owner) ? owner === id : !id
+    const expandedHere = dock.owner(maximized?.frame) === id
     // 断点取外层宽度，避免滚动条或自动隐藏栏反过来切换布局模式。
     const compact = !id && containerWidth.value > 0 && containerWidth.value < 680
     const choices = compact ? [...tabs(root), ...local.flatMap((f) => tabs(f.tree))] : []

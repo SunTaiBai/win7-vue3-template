@@ -1,4 +1,14 @@
-import type { Anchor, DockNode, DockState, DockTab, Frame, Group, Position, Rect } from './types'
+import type {
+  Anchor,
+  DockNode,
+  DockState,
+  DockTab,
+  FloatTarget,
+  Frame,
+  Group,
+  Position,
+  Rect,
+} from './types'
 
 let seq = 0
 export const uid = () => `dock-${Date.now().toString(36)}-${++seq}`
@@ -19,6 +29,17 @@ export const allNodes = (state: DockState) => [
 ]
 export const allTabs = (state: DockState) =>
   allNodes(state).flatMap((n) => ('tabs' in n ? n.tabs : []))
+export function windowOf(frame: Frame | undefined, windows: Pick<Map<string, unknown>, 'has'>) {
+  if (frame && windows.has(frame.id)) return frame.id
+  return frame?.host && windows.has(frame.host) ? frame.host : ''
+}
+export function windowFrames(
+  state: DockState,
+  windows: Pick<Map<string, unknown>, 'has'>,
+  id: string,
+) {
+  return state.windows.filter((f) => f.id !== id && windowOf(f, windows) === id)
+}
 export function locate(state: DockState, id: string) {
   const frame = state.windows.find(
     (f) =>
@@ -71,7 +92,12 @@ export function detach(state: DockState, id: string) {
   replace(state, node)
   return node
 }
-export function insert(state: DockState, tree: DockNode, where: Anchor) {
+export function insert(state: DockState, tree: DockNode, where: Anchor, emptyWindow?: Rect) {
+  // 独立窗口可以只剩悬浮面板，重新停靠时在原窗口重建根分区。
+  if (emptyWindow && where.target && !locate(state, where.target).node) {
+    state.windows.push({ ...emptyWindow, id: where.target, tree, origin: { side: 'right' } })
+    return
+  }
   const target = where.target ? (locate(state, where.target).node ?? state.root) : state.root
   if (!target) {
     state.root = tree
@@ -101,13 +127,17 @@ export function insert(state: DockState, tree: DockNode, where: Anchor) {
 export function move(
   state: DockState,
   id: string,
-  where: Anchor | (Rect & { parked?: Frame['parked'] }),
+  where: Anchor | FloatTarget,
+  emptyWindow?: Rect,
 ) {
   const { frame, node, tab } = locate(state, id)
   if (!node) return
   const origin = anchor(state, id)
   if ('w' in where && frame && frame.tree === node && (!tab || tabs(node).length === 1)) {
-    Object.assign(frame, { parked: undefined }, where)
+    Object.assign(frame, where)
+    if (!where.parked) delete frame.parked
+    if (!where.host) delete frame.host
+    delete frame.wasFloating
     return
   }
   if ('side' in where && where.target) {
@@ -118,7 +148,7 @@ export function move(
   const tree = detach(state, id)
   if (!tree) return
   if ('w' in where) state.windows.push({ id: uid(), tree, origin, ...where })
-  else insert(state, tree, where)
+  else insert(state, tree, where, emptyWindow)
 }
 export function workspace(root?: DockNode): DockState {
   return { version: 1, root, windows: [], locked: false, fixed: false }

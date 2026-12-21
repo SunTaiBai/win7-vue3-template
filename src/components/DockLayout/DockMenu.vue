@@ -13,6 +13,7 @@ const target = ref(''),
   point = ref({ x: 0, y: 0 })
 const info = computed(() => locate(state.value, target.value))
 const remote = computed(() => info.value.frame && dock.popouts.targets.has(info.value.frame.id))
+const host = computed(() => dock.owner(info.value.frame))
 const grouped = computed(() => {
   const { node } = info.value
   return node && 'tabs' in node && node.tabs.length > 1
@@ -57,7 +58,7 @@ defineExpose({ show, hide: () => (target.value = '') })
     <template v-if="info.tab">
       <button @click="dock.refresh(target)">刷新组件</button>
       <button
-        v-if="remote"
+        v-if="host"
         :disabled="!allowed(target, 'move')"
         @click="dock.dock(target, 'right')"
       >
@@ -122,7 +123,7 @@ defineExpose({ show, hide: () => (target.value = '') })
       :disabled="!allowed(target, 'float')"
       @click="dock.float(target)"
     >
-      {{ remote ? '移回主工作台悬浮' : '独立悬浮' }}
+      {{ remote ? '窗口内悬浮' : '独立悬浮' }}
     </button>
     <button
       v-if="info.node && grouped"
@@ -144,12 +145,12 @@ defineExpose({ show, hide: () => (target.value = '') })
       最小化
     </button>
     <div class="dk-line">
-      {{ remote ? '窗口内停靠' : '整体停靠' }}
+      {{ host ? '窗口内停靠' : '整体停靠' }}
       <button
         v-for="(text, side) in sides"
         :key="side"
         :disabled="!allowed(target, 'move')"
-        @click="dock.dock(target, side, remote ? info.frame?.id : undefined)"
+        @click="dock.dock(target, side, host || undefined)"
       >
         {{ text }}
       </button>

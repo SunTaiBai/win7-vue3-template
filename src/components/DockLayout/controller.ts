@@ -17,11 +17,21 @@ import {
   oriented,
   tabs,
   uid,
+  windowOf,
   workspace,
 } from './tree'
 import { parseLayout } from './validate'
 
-import type { Anchor, DockProps, DockState, DockTab, Frame, Position, Rect } from './types'
+import type {
+  Anchor,
+  DockProps,
+  DockState,
+  DockTab,
+  FloatTarget,
+  Frame,
+  Position,
+  Rect,
+} from './types'
 import type { InjectionKey } from 'vue'
 
 export type DockController = ReturnType<typeof createDock>
@@ -40,6 +50,8 @@ export function createDock(props: DockProps) {
   const state = shallowRef<DockState>(workspace())
   const focused = ref(props.centerId ?? '')
   const area = ref({ w: 0, h: 0 })
+  const sizes = new Map<string, { w: number; h: number }>()
+  const viewport = (host: string) => sizes.get(host) ?? area.value
   const max = ref(''),
     peek = ref(''),
     message = ref('')
@@ -72,7 +84,20 @@ export function createDock(props: DockProps) {
     const whole = frame && node === frame.tree && (!tab || tabs(node).length === 1)
     const name = selected(id).map(title).join(' · ')
     if (frame && whole && !frame.parked) {
-      popouts.show(frame.id, name, true)
+      if (popouts.targets.has(frame.id)) {
+        popouts.show(frame.id, name)
+        return
+      }
+      // 每次弹出都分配独立标识，避免再次弹出时带走已收回的悬浮面板。
+      const key = uid()
+      if (!popouts.show(key, name, true)) return
+      edit((s) => {
+        const current = locate(s, frame.id).frame
+        if (current) {
+          current.id = key
+          delete current.host
+        }
+      })
       return
     }
     const next = copy(before)
@@ -83,24 +108,9 @@ export function createDock(props: DockProps) {
     next.windows.push({ ...rect(id), id: key, tree, origin: anchor(before, id) })
     commit(next)
   }
-  function openInWindow(type: string, frameId: string) {
-    const panel = panels.value.get(type)
-    const frame = locate(state.value, frameId).frame
-    if (locked.value || !frame || !panel || panel.floatable === false) return
-    const existing = allTabs(state.value).find((t) => t.type === type)
-    if (existing && !panel.multiple) {
-      if (locate(state.value, existing.id).frame === frame) activate(existing.id)
-      else if (allowed(existing.id, 'float'))
-        place(existing.id, { side: 'center', target: frameId })
-      else notify('组件已固定或不允许移动')
-      return
-    }
-    edit((s) =>
-      insert(s, group({ type, id: panel.multiple ? uid() : type }), {
-        target: frameId,
-        side: 'center',
-      }),
-    )
+  const owner = (frame?: Frame) => windowOf(frame, popouts.targets)
+  function openInWindow(type: string, host: string, mode: 'dock' | 'float' = 'dock') {
+    return open(type, undefined, undefined, { host, mode })
   }
   const past = shallowRef<DockState[]>([]),
     future = shallowRef<DockState[]>([])
@@ -206,7 +216,7 @@ export function createDock(props: DockProps) {
   function activate(id: string) {
     const current = locate(state.value, id)
     if (current.tab) focused.value = id
-    if (current.frame) popouts.targets.get(current.frame.id)?.ownerDocument.defaultView?.focus()
+    if (current.frame) popouts.targets.get(owner(current.frame))?.ownerDocument.defaultView?.focus()
     if (current.frame?.parked === 'bottom-bar') {
       if (!locked.value) restore(current.frame.id)
       return
@@ -220,20 +230,33 @@ export function createDock(props: DockProps) {
       if (frame) s.windows.push(...s.windows.splice(s.windows.indexOf(frame), 1))
     }, false)
   }
-  function rect(id: string): Rect {
+  function rect(id: string, host = ''): Rect {
     const t = selected(id)[0]
-    const panel = t ? panels.value.get(t.type) : undefined
+    const panel = panels.value.get(t?.type ?? id)
     const w = panel?.width ?? 460,
       h = panel?.height ?? 320
     const cascade = (state.value.windows.length % 6) * 18
-    return { x: (area.value.w - w) / 2 + cascade, y: (area.value.h - h) / 2 + cascade, w, h }
+    const size = viewport(host)
+    return { x: (size.w - w) / 2 + cascade, y: (size.h - h) / 2 + cascade, w, h }
   }
-  function open(type: string, params?: Record<string, unknown>, label?: string) {
+  function open(
+    type: string,
+    params?: Record<string, unknown>,
+    label?: string,
+    destination?: { host: string; mode: 'dock' | 'float' },
+  ) {
     const panel = panels.value.get(type)
     if (!panel) return
+    const host = destination?.host ?? ''
+    if (host && (!popouts.targets.has(host) || panel.floatable === false)) return
+    const floating =
+      (destination?.mode ?? panel.defaultMode) === 'float' && panel.floatable !== false
     const existing = allTabs(state.value).find((t) => t.type === type)
     if (existing && !panel.multiple) {
-      activate(existing.id)
+      if (destination && host !== owner(locate(state.value, existing.id).frame)) {
+        if (floating) float(existing.id, host)
+        else place(existing.id, { side: 'center', target: host || undefined })
+      } else activate(existing.id)
       return existing.id
     }
     if (locked.value) return
@@ -244,31 +267,41 @@ export function createDock(props: DockProps) {
     const side = panel.position ?? 'center'
     const hor = side === 'left' || side === 'right'
     const extent = hor ? panel.width : panel.height
-    const ratio = extent ? oriented(side, extent, hor ? area.value.w : area.value.h) : undefined
+    const size = viewport(host)
+    const ratio = extent ? oriented(side, extent, hor ? size.w : size.h) : undefined
     edit((s) => {
-      if (panel.defaultMode === 'float' && panel.floatable !== false) {
-        const w = panel.width ?? 460,
-          h = panel.height ?? 320
+      if (floating) {
         s.windows.push({
+          ...rect(type, host),
           id: uid(),
           tree: node,
-          x: (area.value.w - w) / 2,
-          y: (area.value.h - h) / 2,
-          w,
-          h,
+          host: host || undefined,
+          origin: { side, ratio, target: host || undefined },
         })
-      } else
-        insert(s, node, {
-          side,
-          ratio,
-          target: s.fixed && side === 'center' ? props.centerId : undefined,
-        })
+      } else {
+        insert(
+          s,
+          node,
+          {
+            side,
+            ratio,
+            target: host || (s.fixed && side === 'center' ? props.centerId : undefined),
+          },
+          host ? rect(type) : undefined,
+        )
+      }
     })
     return id
   }
-  function place(id: string, where: Anchor | (Rect & { parked?: Frame['parked'] })) {
+  function float(id: string, host = owner(locate(state.value, id).frame)) {
+    place(id, { ...rect(id, host), host: host || undefined })
+  }
+  function place(id: string, where: Anchor | FloatTarget) {
+    const toPopup = 'side' in where && where.target && popouts.targets.has(where.target)
     const toWindow =
-      'w' in where ? !where.parked : where.target && locate(state.value, where.target).frame
+      'w' in where
+        ? !where.parked
+        : toPopup || (where.target && locate(state.value, where.target).frame)
     if (!allowed(id, toWindow ? 'float' : 'move')) return
     const source = locate(state.value, id).frame
     if (source && popouts.targets.has(source.id) && 'w' in where) {
@@ -279,12 +312,12 @@ export function createDock(props: DockProps) {
       })
       return
     }
-    edit((s) => move(s, id, where))
+    edit((s) => move(s, id, where, toPopup ? rect(id) : undefined))
   }
-  function restore(id: string) {
+  function restore(id: string, forceDock = false) {
     const f = locate(state.value, id).frame
     if (!f) return
-    if (f.parked === 'bottom-bar' && f.wasFloating) {
+    if (!forceDock && f.parked === 'bottom-bar' && f.wasFloating) {
       edit((s) => {
         const w = locate(s, id).frame
         if (w) {
@@ -292,7 +325,21 @@ export function createDock(props: DockProps) {
           delete w.wasFloating
         }
       })
-    } else place(id, f.origin ?? { side: 'right' })
+    } else {
+      const host = owner(f)
+      const target = f.origin?.target
+      const container = target ? locate(state.value, target) : undefined
+      const valid =
+        target && container?.node && (host ? container.frame?.id === host : !container.frame)
+      const side = f.origin?.side ?? 'right'
+      const tree = locate(state.value, id)
+      const split = !tree.tab && tree.node && 'axis' in tree.node
+      place(id, {
+        target: valid ? target : host || undefined,
+        side: split && side === 'center' ? 'right' : side,
+        ratio: f.origin?.ratio,
+      })
+    }
   }
   function park(id: string, edge: Frame['parked']) {
     const { frame, node, tab } = locate(state.value, id)
@@ -300,6 +347,7 @@ export function createDock(props: DockProps) {
       edge === 'bottom-bar' &&
       frame &&
       !frame.parked &&
+      !popouts.targets.has(frame.id) &&
       node === frame.tree &&
       (!tab || tabs(node).length === 1) &&
       allowed(id, 'move')
@@ -313,7 +361,8 @@ export function createDock(props: DockProps) {
       })
       return
     }
-    place(id, { ...rect(id), parked: edge })
+    const host = owner(frame)
+    place(id, { ...rect(id, host), host: host || undefined, parked: edge })
   }
   async function close(id: string, others = false) {
     if (locked.value) return
@@ -402,6 +451,9 @@ export function createDock(props: DockProps) {
     popouts,
     popout,
     openInWindow,
+    owner,
+    sizes,
+    viewport,
     focused,
     state,
     panels,
@@ -429,7 +481,7 @@ export function createDock(props: DockProps) {
     refresh,
     maximize,
     setFixed,
-    float: (id: string) => place(id, rect(id)),
+    float,
     dock: (id: string, side: Position, target?: string) => place(id, { side, target }),
     merge: (id: string, target: string) => place(id, { side: 'center', target }),
     edit,

@@ -64,11 +64,14 @@ export interface Anchor {
 export interface Frame extends Rect {
   id: string
   tree: DockNode
+  /** 所属独立窗口的布局 ID，窗口关闭后由主工作台接管。 */
+  host?: string
   top?: boolean
   parked?: Edge | 'bottom-bar'
   wasFloating?: boolean
   origin?: Anchor
 }
+export type FloatTarget = Rect & Pick<Frame, 'host' | 'parked'>
 export interface DockState {
   version: 1
   root?: DockNode

@@ -1,0 +1,406 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+
+import AppIcon from '@/components/icons/AppIcon.vue'
+
+import { useDockLayout } from './controller'
+import { allTabs, locate } from './tree'
+
+import type { DockPanel, DockTab } from './types'
+
+type Mode = 'dock' | 'float'
+const props = defineProps<{ id: string }>()
+const modes = { dock: '停靠', float: '悬浮' } as const
+const dock = useDockLayout()
+const { panels, state, locked, allowed } = dock
+const root = ref<HTMLElement>()
+const trigger = ref<HTMLButtonElement>()
+const expanded = ref(false)
+const query = ref('')
+const pending = ref(new Map<string, Mode>())
+function hide() {
+  expanded.value = false
+  query.value = ''
+  pending.value.clear()
+}
+function outside(event: Event) {
+  if (expanded.value && root.value && !event.composedPath().includes(root.value)) hide()
+}
+function escape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !expanded.value) return
+  hide()
+  trigger.value?.focus()
+}
+onMounted(() => {
+  const doc = root.value?.ownerDocument
+  doc?.addEventListener('pointerdown', outside)
+  doc?.addEventListener('keydown', escape)
+})
+onBeforeUnmount(() => {
+  const doc = root.value?.ownerDocument
+  doc?.removeEventListener('pointerdown', outside)
+  doc?.removeEventListener('keydown', escape)
+})
+
+// 已用组件从当前布局计算，取消关闭、撤销或跨窗拖动都不需要同步第二份选中状态。
+function row(panel: DockPanel, tab?: DockTab, outsideTab?: DockTab, index = 0) {
+  const frame = tab && locate(state.value, tab.id).frame
+  const floating = frame && frame.id !== props.id && (!frame.parked || frame.wasFloating)
+  const mode: Mode = tab ? (floating ? 'float' : 'dock') : (pending.value.get(panel.id) ?? 'dock')
+  const title = (tab ? dock.title(tab) : panel.title) + (index ? ` ${index + 1}` : '')
+  const unavailable = locked.value || (!!props.id && panel.floatable === false)
+  return {
+    panel,
+    tab,
+    title,
+    mode,
+    index,
+    key: tab?.id ?? panel.id,
+    external: !!outsideTab,
+    disabled:
+      unavailable ||
+      (tab
+        ? !allowed(tab.id, 'close')
+        : !!outsideTab && !allowed(outsideTab.id, props.id ? 'float' : 'move')),
+    fixed: unavailable || panel.floatable === false || (!!tab && !allowed(tab.id, 'float')),
+  }
+}
+type Row = ReturnType<typeof row>
+const groups = computed(() => {
+  const result = new Map<string, Row[]>()
+  if (!expanded.value) return result
+  const local = new Map<string, DockTab[]>()
+  const elsewhere = new Map<string, DockTab>()
+  for (const tab of allTabs(state.value)) {
+    if (dock.owner(locate(state.value, tab.id).frame) === props.id) {
+      const items = local.get(tab.type) ?? []
+      items.push(tab)
+      local.set(tab.type, items)
+    } else elsewhere.set(tab.type, tab)
+  }
+  const filter = query.value.trim().toLowerCase()
+  const items = [...panels.value.values()].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  for (const panel of items) {
+    const label = panel.group ?? '组件'
+    const used = local.get(panel.id)
+    if (
+      ![panel.id, panel.title, label, ...(used?.map(dock.title) ?? [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(filter)
+    )
+      continue
+    const rows = result.get(label) ?? []
+    if (used) used.forEach((t, i) => rows.push(row(panel, t, undefined, i)))
+    else rows.push(row(panel, undefined, panel.multiple ? undefined : elsewhere.get(panel.id)))
+    result.set(label, rows)
+  }
+  return result
+})
+function choose(item: Row, mode: Mode) {
+  if (item.mode === mode) return
+  if (!item.tab) pending.value.set(item.panel.id, mode)
+  else if (mode === 'float') dock.float(item.tab.id)
+  else dock.restore(item.tab.id, true)
+}
+function add(item: Row) {
+  dock.openInWindow(item.panel.id, props.id, item.mode)
+  pending.value.delete(item.panel.id)
+}
+function reveal(item: Row) {
+  if (!item.tab) return add(item)
+  dock.activate(item.tab.id)
+  hide()
+}
+function toggle(item: Row, event: Event) {
+  const input = event.currentTarget as HTMLInputElement
+  input.checked = !!item.tab
+  if (item.tab) void dock.close(item.tab.id)
+  else add(item)
+}
+</script>
+
+<template>
+  <div
+    ref="root"
+    class="dk-library"
+  >
+    <button
+      ref="trigger"
+      class="dk-library-trigger"
+      title="添加组件"
+      aria-label="添加组件"
+      :aria-expanded="expanded"
+      @click="expanded ? hide() : (expanded = true)"
+    >
+      <AppIcon
+        name="ion:grid-outline"
+        :size="19"
+      />
+      <AppIcon :name="expanded ? 'ion:chevron-back-outline' : 'ion:chevron-forward-outline'" />
+    </button>
+    <aside
+      v-if="expanded"
+      class="dk-drawer"
+      aria-label="添加组件"
+    >
+      <div class="dk-drawer-heading">
+        <strong>添加组件</strong>
+        <button
+          title="收起组件列表"
+          @click="hide"
+        >
+          <AppIcon
+            name="ion:close-outline"
+            :size="18"
+          />
+        </button>
+      </div>
+      <label class="dk-search">
+        <AppIcon name="ion:search-outline" />
+        <input
+          v-model="query"
+          placeholder="搜索组件"
+          aria-label="搜索组件"
+        />
+      </label>
+      <div class="dk-catalog">
+        <section
+          v-for="[label, rows] in groups"
+          :key="label"
+        >
+          <h3>
+            {{ label }}
+            <span>{{ rows.filter((r) => r.tab).length }} / {{ rows.length }}</span>
+          </h3>
+          <div
+            v-for="item in rows"
+            :key="item.key"
+            class="dk-entry"
+            :data-type="item.panel.id"
+          >
+            <div
+              class="dk-mode"
+              role="group"
+              :aria-label="item.title + '显示方式'"
+            >
+              <button
+                v-for="(text, key) in modes"
+                :key="key"
+                :disabled="item.fixed"
+                :aria-pressed="item.mode === key"
+                @click="choose(item, key)"
+              >
+                {{ text }}
+              </button>
+            </div>
+            <input
+              type="checkbox"
+              :aria-label="item.title"
+              :checked="!!item.tab"
+              :disabled="item.disabled"
+              :title="item.tab ? '关闭此组件' : item.external ? '从其他窗口移入' : '添加到当前窗口'"
+              @change="toggle(item, $event)"
+            />
+            <button
+              class="dk-entry-name"
+              :disabled="!item.tab && item.disabled"
+              :title="item.tab ? '定位到' + item.title : item.title"
+              @click="reveal(item)"
+            >
+              <AppIcon :name="item.panel.icon ?? 'ion:cube-outline'" />
+              <span>{{ item.title }}</span>
+            </button>
+            <small
+              v-if="item.external"
+              title="已在其他窗口使用，勾选后移入"
+            >
+              移入
+            </small>
+            <button
+              v-if="item.panel.multiple && item.tab && !item.index"
+              class="dk-another"
+              :disabled="locked"
+              :title="'再添加一个' + item.panel.title"
+              @click="add(item)"
+            >
+              <AppIcon
+                name="ion:add-outline"
+                :size="18"
+              />
+            </button>
+          </div>
+        </section>
+        <div
+          v-if="!groups.size"
+          class="dk-empty"
+        >
+          没有匹配的组件
+        </div>
+      </div>
+      <p>勾选表示当前窗口正在使用，取消勾选即关闭</p>
+    </aside>
+  </div>
+</template>
+
+<style scoped>
+.dk-library {
+  flex: none;
+  width: 34px;
+  padding-top: 10px;
+  border-right: 1px solid var(--dk-line);
+  background: var(--dk-paper);
+}
+.dk-library button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--dk-radius);
+  min-height: 26px;
+}
+.dk-library button:disabled,
+input:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.dk-library button:enabled:hover,
+.dk-library-trigger[aria-expanded='true'] {
+  color: var(--dk-blue);
+  background: var(--dk-soft);
+}
+.dk-library-trigger {
+  width: 100%;
+  color: var(--dk-blue);
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+}
+.dk-drawer {
+  position: absolute;
+  inset: 0 auto 0 34px;
+  width: min(316px, calc(100% - 34px));
+  display: flex;
+  flex-direction: column;
+  background: var(--dk-paper);
+  border-right: 1px solid var(--dk-line);
+  box-shadow: 8px 0 22px #071a4124;
+  z-index: 4;
+  font-size: 14px;
+}
+.dk-drawer-heading,
+.dk-search,
+.dk-entry,
+h3,
+.dk-mode {
+  display: flex;
+  align-items: center;
+}
+.dk-drawer-heading {
+  padding: 12px 14px 10px;
+  font-size: 16px;
+  justify-content: space-between;
+}
+.dk-drawer-heading button,
+.dk-another {
+  width: 26px;
+}
+.dk-search {
+  gap: 8px;
+  border: 1px solid var(--dk-line);
+  border-radius: var(--dk-radius);
+  color: var(--dk-muted);
+  padding: 6px 10px;
+  margin: 0 14px 10px;
+}
+.dk-search:focus-within {
+  border-color: var(--dk-blue);
+}
+.dk-search input {
+  width: 100%;
+  min-width: 0;
+  color: var(--dk-ink);
+  outline: none;
+  background: transparent;
+}
+.dk-catalog {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+h3 {
+  margin: 0;
+  background: var(--dk-soft);
+  color: var(--dk-muted);
+  padding: 6px 14px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.dk-entry {
+  padding: 7px 12px;
+  gap: 8px;
+}
+.dk-entry:hover {
+  background: rgb(var(--color-primary) / 0.045);
+}
+.dk-entry-name {
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+}
+.dk-library .dk-entry-name {
+  justify-content: flex-start;
+}
+.dk-entry-name span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-entry-name .app-icon,
+.dk-another {
+  color: var(--dk-blue);
+}
+.dk-entry input {
+  accent-color: rgb(var(--color-primary));
+  width: 16px;
+  height: 16px;
+  flex: none;
+  cursor: pointer;
+}
+.dk-mode {
+  border: 1px solid var(--dk-line);
+  border-radius: var(--dk-radius);
+  overflow: hidden;
+  flex: none;
+  margin-right: 4px;
+}
+.dk-mode button {
+  font-size: 12px;
+  padding: 0 7px;
+  color: var(--dk-muted);
+  border-radius: 0;
+}
+.dk-mode button[aria-pressed='true'] {
+  background: rgb(var(--color-primary) / 0.12);
+  color: var(--dk-blue);
+  font-weight: 600;
+}
+.dk-drawer p,
+small {
+  font-size: 12px;
+  color: var(--dk-muted);
+}
+.dk-drawer p {
+  margin: 0;
+  padding: 12px;
+  border-top: 1px solid var(--dk-line);
+}
+@media (max-width: 360px) {
+  .dk-entry {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .dk-entry-name .app-icon {
+    display: none;
+  }
+}
+</style>

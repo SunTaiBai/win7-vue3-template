@@ -72,16 +72,6 @@
   cursor: grab;
   user-select: none;
 }
-.dk-popup-header select {
-  max-width: min(160px, 42vw);
-  font: inherit;
-  color: var(--dk-ink);
-  background: var(--dk-paper);
-  border: 1px solid var(--dk-line);
-  border-radius: var(--dk-radius);
-  height: calc(var(--height) - 3px);
-  padding: 0 8px;
-}
 .dk-popout .dk-header .dk-tools {
   flex-wrap: wrap;
 }
@@ -124,21 +114,19 @@
   font-size: 1.35em;
   padding: 0 5px;
 }
-.dk-tools > .dk-primary,
-.dk-root .dk-tools > .dk-primary:not(:disabled):hover {
-  background: rgb(var(--color-primary));
-  border-color: transparent;
-  color: rgb(var(--color-on-primary));
-}
-.dk-tools > .dk-primary:hover {
-  filter: brightness(1.08);
-}
-.dk-tools > button:not(.dk-plain, .dk-primary) .app-icon,
+.dk-tools > button:not(.dk-plain) .app-icon,
 .dk-tabs button .app-icon:first-child {
   color: var(--dk-blue);
   font-size: 1.15em;
 }
+.dk-workspace {
+  display: flex;
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
 .dk-grid {
+  min-width: 0;
   flex: 1;
   min-height: 0;
   display: grid;
@@ -304,6 +292,13 @@
 }
 .dk-dragging {
   opacity: 0.44;
+}
+.dk-through .dk-window {
+  opacity: 0;
+}
+.dk-through .dk-floating,
+.dk-through .dk-bar[data-window] {
+  opacity: 0.22;
 }
 .dk-x {
   cursor: col-resize;

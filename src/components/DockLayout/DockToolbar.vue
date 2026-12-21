@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
@@ -9,27 +9,14 @@ import { useDockLayout } from './controller'
 defineProps<{ centerId?: string; fullscreen: boolean }>()
 defineEmits<{ fullscreen: [] }>()
 const dock = useDockLayout()
-const { panels, state, locked, past, future, plans } = dock
+const { state, locked, past, future, plans } = dock
 const menu = ref(''),
   root = ref<HTMLElement>(),
   file = ref<HTMLInputElement>()
-const query = ref(''),
-  name = ref('')
-const filtered = computed(() => {
-  const groups = new Map<string, typeof panels.value>()
-  const items = [...panels.value.values()].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-  for (const p of items) {
-    const key = p.group ?? '组件'
-    if (!(p.title + p.id + key).toLowerCase().includes(query.value.trim().toLowerCase())) continue
-    if (!groups.has(key)) groups.set(key, new Map())
-    groups.get(key)?.set(p.id, p)
-  }
-  return [...groups].map(([group, list]) => ({ group, list: [...list.values()] }))
-})
+const name = ref('')
 onClickOutside(root, () => (menu.value = ''))
 function toggle(key: string) {
   menu.value = menu.value === key ? '' : key
-  query.value = ''
 }
 function dismiss(_result: unknown) {
   menu.value = ''
@@ -70,14 +57,6 @@ function save() {
       class="dk-tools"
       @click="menu = ''"
     >
-      <button
-        class="dk-primary"
-        :disabled="locked"
-        @click.stop="toggle('add')"
-      >
-        <AppIcon name="ion:add-outline" />
-        添加组件
-      </button>
       <button @click.stop="toggle('plans')">
         布局方案
         <AppIcon name="ion:chevron-down-outline" />
@@ -139,32 +118,6 @@ function save() {
         <AppIcon :name="fullscreen ? 'ion:contract-outline' : 'ion:expand-outline'" />
       </button>
       <slot name="tools" />
-    </div>
-    <div
-      v-if="menu === 'add'"
-      class="dk-menu dk-add"
-    >
-      <input
-        v-model="query"
-        placeholder="搜索组件"
-        aria-label="搜索组件"
-      />
-      <template
-        v-for="g in filtered"
-        :key="g.group"
-      >
-        <small>{{ g.group }}</small>
-        <button
-          v-for="p in g.list"
-          :key="p.id"
-          @click="dismiss(dock.open(p.id))"
-        >
-          <AppIcon :name="p.icon ?? 'ion:cube-outline'" />
-          {{ p.title }}
-          <small v-if="p.multiple">多实例</small>
-        </button>
-      </template>
-      <small v-if="!filtered.length">无可用组件</small>
     </div>
     <div
       v-if="menu === 'plans'"

@@ -85,6 +85,7 @@ export function usePopouts(
     if (!stops.size) return
     for (const [id, stop] of stops) {
       const frame = s.windows.find((f) => f.id === id)
+      if (s.windows.some((f) => f.host === id)) continue
       if (!frame || frame.parked || !tabs(frame.tree).length) stop()
     }
   })
