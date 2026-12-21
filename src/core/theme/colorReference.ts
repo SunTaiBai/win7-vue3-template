@@ -34,7 +34,7 @@ export function themeColor(value: string) {
   return { key: key as keyof typeof colors, alpha }
 }
 
-/** 不允许图片地址或任意声明进入普通布局的颜色变量。 */
+/** 仅允许颜色和单个 CSS 变量引用，不接受图片地址或样式声明。 */
 export function colorCss(value: string) {
   const token = themeColor(value)
   if (token) return `rgb(var(--color-${token.key}) / ${token.alpha}%)`

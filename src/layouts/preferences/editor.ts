@@ -2,11 +2,40 @@
  * @file 布局字段路径读写、配置导入和左右菜单组定位。
  * @author SGJ
  */
-import { mergeLayoutConfig } from '@/layouts/config'
+import projectStyle from '@/config/layoutStyle'
+import { merge, mergeLayoutConfig } from '@/layouts/config'
 
 import { modes, resolveLayout } from '../modes'
 
+import type { ProjectStyle } from '../styles/model'
 import type { LayoutConfig } from '@/layouts/types'
+
+/** 实例通用值比项目模式的明暗值优先。合并成同一层时去掉被覆盖的旧明暗字段。 */
+function inheritedFields(source: object, overrides: object) {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(source)) {
+    const next = (overrides as Record<string, unknown>)[key]
+    if (next === undefined) result[key] = value
+    else if (value && typeof value === 'object' && next && typeof next === 'object') {
+      const children = inheritedFields(value, next)
+      if (Object.keys(children).length) result[key] = children
+    }
+  }
+  return result
+}
+
+/** 导出项目默认配置和当前模式的显式差异，保留其他模式与语义色引用。 */
+export function styleFile(config: LayoutConfig, project: ProjectStyle = projectStyle) {
+  const mode = config.mode ?? 'sidebar'
+  if (mode === 'industrial') throw Error('工业模式请使用布局配置导出')
+  const local = { ...project.modes?.[mode] }
+  const edited = config.appearance ?? {}
+  for (const scheme of ['light', 'dark'] as const) {
+    if (local[scheme]) local[scheme] = inheritedFields(local[scheme], edited)
+  }
+  const output = { ...project, modes: { ...project.modes, [mode]: merge(local, edited) } }
+  return `/**\n * @file 普通布局外观配置。\n * @author SGJ\n */\nimport { defineLayoutStyle } from '../layouts/styles/model'\n\nexport default defineLayoutStyle(${JSON.stringify(output, null, 2)})\n`
+}
 
 /** 沿点分路径读取配置，缺失时返回 undefined。 */
 export function readValue(source: object, key: string): unknown {

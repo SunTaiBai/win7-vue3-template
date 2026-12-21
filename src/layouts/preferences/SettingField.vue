@@ -62,6 +62,7 @@ function changeNumber(value: number | null, suffix = unit.value) {
         :help="field.help"
       />
     </span>
+    <slot name="action" />
     <button
       v-if="linkable"
       type="button"
@@ -84,8 +85,12 @@ function changeNumber(value: number | null, suffix = unit.value) {
       </svg>
     </button>
     <div class="control-box">
+      <slot
+        v-if="$slots.control"
+        name="control"
+      />
       <NSwitch
-        v-if="field.kind === 'switch'"
+        v-else-if="field.kind === 'switch'"
         :aria-label="field.label"
         :value="!!display"
         @update:value="emit('change', $event)"

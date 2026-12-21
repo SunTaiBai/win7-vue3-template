@@ -4,13 +4,15 @@
 -->
 <script setup lang="ts">
 import { useWindowSize } from '@vueuse/core'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, ref, watch } from 'vue'
 
 import { NButton, NDrawer, NModal, NTooltip } from 'naive-ui'
 
 import HelpTip from '@/components/HelpTip.vue'
+import { themeTokensKey } from '@/core/theme/scope'
 
 import { hasMenuImage, menuGroups } from '../navigation'
+import { appearanceGroups } from './appearance'
 import { visibleRegions } from './background'
 import { oppositeGroup, positionGroup, readValue } from './editor'
 import {
@@ -57,6 +59,8 @@ const emit = defineEmits<{
 const show = defineModel<boolean>('show', { required: true })
 /** 按需加载主题设置面板。 */
 const ThemePanel = defineAsyncComponent(() => import('@/components/ThemePanel.vue'))
+/** 仅在打开普通外观时加载编辑器和颜色选择器。 */
+const AppearancePanel = defineAsyncComponent(() => import('./AppearancePanel.vue'))
 /** 按需加载工业背景编辑器。 */
 const BackgroundPanel = defineAsyncComponent(() => import('./BackgroundPanel.vue'))
 /** 按需加载分辨率预览窗口。 */
@@ -101,6 +105,24 @@ const {
 )
 /** 工业模式允许图层和负菜单间距。 */
 const industrial = computed(() => mode.value === 'industrial')
+const tokens = inject(themeTokensKey, undefined)
+/** 仅当当前模式存在已授权的外观控件时开放页签。 */
+const showAppearance = computed(
+  () =>
+    !industrial.value &&
+    (can('appearance.preset') ||
+      appearanceGroups(
+        props.config,
+        (key) =>
+          can(key) ||
+          can(
+            key.replace(
+              'appearance.',
+              tokens?.value.dark ? 'appearance.dark.' : 'appearance.light.',
+            ),
+          ),
+      ).length > 0),
+)
 /** 按实际显示状态筛选可编辑背景。 */
 const available = computed(() => visibleRegions(props.config, props.menus, props.maximized))
 watch(
@@ -130,6 +152,7 @@ function visible(field: Field) {
   if (key.startsWith('menu.') && industrial.value && !available.value.includes('菜单项'))
     return false
   if (imageShape.value && ['menu.item.shape', 'menu.item.clipPath'].includes(key)) return false
+  if (key === 'navigation.gap') return industrial.value && props.config.header?.enabled !== false
   if (key === 'menu.item.color' && industrial.value && can('background')) return false
   if (key === 'menu.item.clipPath') return get('menu.item.shape') === 'custom'
   if (key.startsWith('navigation.') && props.config.header?.enabled === false) return false
@@ -141,8 +164,7 @@ function visible(field: Field) {
       parts.value[name].length > 0
     )
   }
-  if (key === 'menu.item.width' || key === 'navigation.gap')
-    return ['horizontal', 'mixed', 'industrial'].includes(mode.value)
+  if (key === 'menu.item.width') return ['horizontal', 'mixed', 'industrial'].includes(mode.value)
   if (key === 'brand.position' || key.startsWith('navigation.'))
     return industrial.value || mode.value === 'horizontal'
   return true
@@ -204,22 +226,10 @@ const groups = computed(() => {
     { title: '尺寸与间距', fields: dimensions },
   ]
   const nav = [
-    {
-      title: '分组与排列',
-      fields: navigation.map((f) =>
-        f.key === 'navigation.gap'
-          ? {
-              ...f,
-              min: industrial.value ? -240 : 0,
-              unit: 'px',
-              help: industrial.value ? '负值让相邻斜边重叠。建议从菜单宽度的负 10% 开始。' : f.help,
-            }
-          : f,
-      ),
-    },
+    { title: '分组与排列', fields: navigation },
     { title: '菜单尺寸与对齐', fields: menu },
     { title: '内边距', fields: paddingFields },
-    { title: '导航字体', fields: typography },
+    { title: '导航字体', fields: industrial.value ? typography : [] },
     {
       title: '菜单组定位',
       fields: group(sides.value.length === 1 ? (sides.value[0] ?? side.value) : side.value),
@@ -242,10 +252,11 @@ const groups = computed(() => {
 })
 /** 仅保留具有可操作内容的页签。 */
 const tabs = computed(() =>
-  ['布局', '导航', '标题', '背景', '高级'].filter(
+  ['布局', '外观', '导航', '标题', '背景', '高级'].filter(
     (name) =>
       groups.value[name]?.length ||
       (name === '布局' && showModes.value) ||
+      (name === '外观' && showAppearance.value) ||
       (name === '背景' && showBackground.value) ||
       (name === '高级' && props.policy.full),
   ),
@@ -257,7 +268,12 @@ watch(
   },
   { immediate: true },
 )
-watch(tab, () => body.value?.scrollTo(0, 0))
+/** 从业务页面选取的普通外观分组。 */
+const pickedGroup = ref('')
+watch(tab, (name) => {
+  if (name !== '外观') pickedGroup.value = ''
+  body.value?.scrollTo(0, 0)
+})
 /** 切换到背景页签并选中指定区域。 */
 function background(name: string) {
   region.value = name
@@ -269,7 +285,10 @@ const { picking, finish } = usePicker(
   (area) => {
     if (area) {
       if (area === '系统标题') tab.value = '标题'
-      else if (area === '菜单项') tab.value = '导航'
+      else if (showAppearance.value && area !== '布局') {
+        pickedGroup.value = area === '菜单项' ? '菜单' : area === '顶部导航' ? '顶部栏' : area
+        tab.value = '外观'
+      } else if (area === '菜单项') tab.value = '导航'
       else if (showBackground.value && area !== '侧边栏') background(area)
       else tab.value = '布局'
     }
@@ -282,6 +301,7 @@ function pick() {
   picking.value = true
 }
 watch(show, (v) => {
+  if (!v) pickedGroup.value = ''
   if (v && picking.value) finish()
 })
 </script>
@@ -516,6 +536,13 @@ watch(show, (v) => {
             设置标题背景
           </NButton>
         </template>
+        <AppearancePanel
+          v-if="tab === '外观' && showAppearance"
+          :initial-group="pickedGroup"
+          :config="config"
+          :can="can"
+          @change="replace"
+        />
         <BackgroundPanel
           v-if="tab === '背景' && showBackground"
           v-model:region="region"
@@ -555,8 +582,17 @@ watch(show, (v) => {
             :value="code"
           />
           <NButton
+            v-if="!industrial"
             block
-            @click="download(false)"
+            secondary
+            style="margin-bottom: 8px"
+            @click="download('style')"
+          >
+            导出外观 · layoutStyle.ts
+          </NButton>
+          <NButton
+            block
+            @click="download('json')"
           >
             保存 JSON
           </NButton>
@@ -614,7 +650,7 @@ watch(show, (v) => {
           <NButton
             type="primary"
             size="small"
-            @click="download(true)"
+            @click="download('ts')"
           >
             导出配置
           </NButton>
@@ -632,7 +668,6 @@ watch(show, (v) => {
     :close-on-esc="false"
     :trap-focus="false"
     :block-scroll="false"
-    :overlay-style="{ pointerEvents: 'none' }"
     title="主题设置"
     style="width: min(480px, 94vw); pointer-events: auto"
     :content-style="{ padding: 0, maxHeight: 'calc(90vh - 72px)', overflow: 'auto' }"

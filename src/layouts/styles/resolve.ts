@@ -3,11 +3,12 @@
  * @author SGJ
  */
 import projectStyle from '../../config/layoutStyle'
+import { colorCss } from '../../core/theme/colorReference'
 import { merge } from '../config'
-import { colorCss } from './colors'
 import { defaults } from './model'
 import { night, presets } from './presets'
 
+import type { ThemeTokens } from '../../core/theme'
 import type { LayoutConfig } from '../types'
 import type { LayoutStyle, ProjectStyle, StylePreset } from './model'
 
@@ -21,6 +22,11 @@ function apply(target: Record<string, unknown>, source: unknown) {
       apply(base as Record<string, unknown>, value)
     } else if (typeof value === typeof base) {
       if ((key === 'color' || key === 'background') && !colorCss(String(value))) continue
+      if (
+        typeof value === 'number' &&
+        (!Number.isFinite(value) || (value < 0 && key !== 'letterSpacing'))
+      )
+        continue
       target[key] = value
     }
   }
@@ -29,7 +35,11 @@ function apply(target: Record<string, unknown>, source: unknown) {
 /** 同一层先应用通用样式再应用明暗覆盖，组件内的选择优先于应用默认值。 */
 export function resolveStyle(
   config: LayoutConfig,
-  dark: boolean,
+  {
+    dark = false,
+    radius = 6,
+    fontSize = defaults.menu.fontSize,
+  }: Partial<Pick<ThemeTokens, 'dark' | 'radius' | 'fontSize'>> = {},
   project: ProjectStyle = projectStyle,
 ) {
   const mode = config.mode ?? 'sidebar'
@@ -40,7 +50,10 @@ export function resolveStyle(
     ? selected
     : 'default'
   const style = merge(undefined, defaults) as typeof defaults
-  if (mode === 'horizontal') style.menu.radius = 6
+  // 经典样式相对主题基础圆角保留层次，直角主题不额外加圆角。
+  style.menu.fontSize = fontSize
+  style.menu.radius = radius && mode !== 'horizontal' ? radius + 2 : radius
+  style.tabs.radius = radius ? radius + 1 : 0
   if (dark) apply(style, night)
   const layers: (LayoutStyle | undefined)[] = [presets[preset], project, local, config.appearance]
   for (const layer of layers) {
@@ -53,7 +66,11 @@ export function resolveStyle(
       layer?.menu?.radius !== undefined ||
       layer?.[dark ? 'dark' : 'light']?.menu?.radius !== undefined,
   )
-  return { preset, ...style, topRadius: mode === 'mixed' && !customRadius ? 6 : style.menu.radius }
+  return {
+    preset,
+    ...style,
+    topRadius: mode === 'mixed' && !customRadius ? radius : style.menu.radius,
+  }
 }
 
 /** 外部 --jsj-* 变量优先于配置，内部 --_jsj-* 仅供当前布局消费。 */

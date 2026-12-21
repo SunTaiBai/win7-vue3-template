@@ -1,0 +1,326 @@
+<!--
+  普通布局的外观编辑器。展示实际生效值，仅把用户改动写入当前模式草稿。
+  @author SGJ
+-->
+<script setup lang="ts">
+import { computed, inject, onMounted, reactive, ref } from 'vue'
+
+import HelpTip from '@/components/HelpTip.vue'
+import ThemeColorInput from '@/components/theme/ThemeColorInput.vue'
+import { themeTokensKey } from '@/core/theme/scope'
+
+import { resolveStyle } from '../styles/resolve'
+import { appearanceGroups, names } from './appearance'
+import { readValue, updateValue } from './editor'
+import SettingField from './SettingField.vue'
+
+import type { LayoutConfig } from '../types'
+import type { Field } from './fields'
+
+const props = defineProps<{
+  /** 从页面选取区域时首次展开该分组。 */
+  initialGroup?: string
+  /** 当前布局的显式配置，不包含外观默认值。 */
+  config: LayoutConfig
+  /** 字段级授权。 */
+  can: (path: string) => boolean
+}>()
+const emit = defineEmits<{ change: [config: LayoutConfig] }>()
+const panel = ref<HTMLElement>()
+onMounted(() => {
+  if (props.initialGroup)
+    panel.value?.querySelector('details[open]')?.scrollIntoView({ block: 'nearest' })
+})
+const tokens = inject(themeTokensKey, undefined)
+const scheme = computed(() => (tokens?.value.dark ? 'dark' : 'light'))
+/** 控件回显与实际布局共用同一个解析器。 */
+const style = computed(() => resolveStyle(props.config, tokens?.value))
+const scoped = ref(false)
+const states = reactive<Record<string, string>>({})
+/** 限定当前编辑路径，不因切换编辑范围而改变全局主题。 */
+function path(key: string) {
+  return key.replace('appearance.', `appearance.${scheme.value}.`)
+}
+const common = computed(() => appearanceGroups(props.config, props.can))
+const specific = computed(() => appearanceGroups(props.config, (key) => props.can(path(key))))
+const single = computed(() => (scoped.value ? specific.value.length > 0 : !common.value.length))
+const groups = computed(() =>
+  (single.value ? specific.value : common.value).map((group) => {
+    const selected = group.states.find((s) => s.label === states[group.title]) ?? group.states[0]
+    return {
+      ...group,
+      selected,
+      controls: [...group.fields, ...(selected?.fields ?? [])].filter(
+        (f) => f.key !== 'appearance.tabs.radius' || style.value?.tabs.style !== 'line',
+      ),
+    }
+  }),
+)
+/** 只有获得授权的目标字段可写，重置单项时恢复继承。 */
+function edit(key: string, value?: unknown) {
+  if (props.can(key)) emit('change', updateValue(props.config, key, value))
+}
+/** 通用与明暗覆盖分别写入独立路径。 */
+function target(field: Field) {
+  return single.value ? path(field.key) : field.key
+}
+/** 当前明暗模式另有覆盖时，通用页仍可编辑原值。 */
+function value(field: Field) {
+  return (
+    readValue(props.config, target(field)) ??
+    (style.value && readValue(style.value, field.key.slice('appearance.'.length)))
+  )
+}
+</script>
+<template>
+  <div
+    v-if="style"
+    ref="panel"
+    class="appearance"
+  >
+    <section v-if="can('appearance.preset')">
+      <h3>
+        外观风格
+        <HelpTip
+          label="外观风格"
+          help="只切换视觉风格，保留已单独修改的字段。点字段旁的还原按钮可重新跟随风格。"
+        />
+      </h3>
+      <div class="presets">
+        <button
+          v-for="(name, key) in names"
+          :key="key"
+          type="button"
+          :data-preset="key"
+          :aria-pressed="style.preset === key"
+          @click="edit('appearance.preset', key)"
+        >
+          <span
+            class="sample"
+            aria-hidden="true"
+          >
+            <i />
+            <i />
+            <i />
+          </span>
+          {{ name }}
+        </button>
+      </div>
+    </section>
+    <div
+      v-if="common.length && specific.length"
+      class="segments"
+    >
+      <button
+        :aria-pressed="!single"
+        @click="scoped = false"
+      >
+        通用
+      </button>
+      <button
+        :aria-pressed="single"
+        @click="scoped = true"
+      >
+        仅{{ scheme === 'dark' ? '深色' : '浅色' }}
+      </button>
+    </div>
+    <p
+      v-if="groups.length"
+      class="hint"
+    >
+      {{ single ? '仅在当前明暗模式下生效。' : '浅色与深色共用，单独设置的明暗值优先。' }}
+    </p>
+    <details
+      v-for="(group, index) in groups"
+      :key="group.title"
+      :open="initialGroup ? initialGroup === group.title : index === 0"
+    >
+      <summary>
+        {{ group.title }}
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          stroke="currentColor"
+          fill="none"
+        >
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </summary>
+      <template
+        v-for="f in group.controls"
+        :key="f.key"
+      >
+        <div
+          v-if="f === group.selected?.fields[0]"
+          class="segments"
+        >
+          <button
+            v-for="state in group.states"
+            :key="state.label"
+            :aria-pressed="group.selected?.label === state.label"
+            @click="states[group.title] = state.label"
+          >
+            {{ state.label }}
+          </button>
+        </div>
+        <SettingField
+          :field="f"
+          :value="value(f)"
+          @change="edit(target(f), $event)"
+        >
+          <template
+            v-if="f.kind === 'color'"
+            #control
+          >
+            <ThemeColorInput
+              :label="f.label"
+              :value="String(value(f))"
+              @update:value="edit(target(f), $event)"
+            />
+          </template>
+          <template
+            v-if="readValue(config, target(f)) !== undefined"
+            #action
+          >
+            <button
+              type="button"
+              class="reset"
+              :aria-label="'还原' + f.label"
+              title="清除此项覆盖"
+              @click="edit(target(f))"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path d="M3 7a5 5 0 1 1 1 4M3 2v5h5" />
+              </svg>
+            </button>
+          </template>
+        </SettingField>
+      </template>
+    </details>
+  </div>
+</template>
+<style scoped>
+.appearance {
+  --accent: rgb(var(--color-accent));
+  --muted: rgb(var(--color-foreground) / 7%);
+}
+.presets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 4px 0 16px;
+}
+.presets button {
+  font-size: 12px;
+  color: rgb(var(--color-secondary));
+  border-radius: 7px;
+  min-width: 0;
+  padding: 0 0 4px;
+}
+.presets button[aria-pressed='true'],
+.presets button:hover {
+  color: var(--accent);
+}
+.sample {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  background: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 6px;
+  margin-bottom: 5px;
+  height: 52px;
+}
+.sample i {
+  height: 7px;
+  border-radius: 2px;
+  background: rgb(var(--color-foreground) / 14%);
+}
+.sample i:first-child {
+  background: rgb(var(--color-primary) / 52%);
+}
+[aria-pressed='true'] .sample {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgb(var(--color-primary) / 12%);
+}
+[data-preset='simple'] i {
+  height: 4px;
+  border-radius: 0;
+  width: 75%;
+}
+[data-preset='simple'] i:first-child {
+  border-left: 3px solid var(--accent);
+}
+[data-preset='rounded'] i {
+  height: 9px;
+  border-radius: 12px;
+}
+[data-preset='compact'] .sample {
+  gap: 2px;
+}
+[data-preset='compact'] i {
+  height: 5px;
+  border-radius: 0;
+}
+[data-preset='card'] .sample {
+  grid-template-columns: 1fr 1fr;
+}
+[data-preset='card'] i {
+  height: 18px;
+  box-shadow: 0 1px 2px #0002;
+}
+[data-preset='card'] i:first-child {
+  grid-column: span 2;
+  height: 9px;
+}
+.segments {
+  margin: 6px 0 10px;
+}
+.hint {
+  margin: 0 4px 10px;
+}
+details {
+  border-top: 1px solid var(--muted);
+  padding-bottom: 4px;
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 13px 6px 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+summary::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  background: rgb(var(--color-primary));
+  border-radius: 2px;
+}
+summary svg {
+  margin-left: auto;
+  transform: rotate(-90deg);
+}
+[open] summary svg {
+  transform: none;
+}
+.reset {
+  color: var(--accent);
+  padding: 4px;
+  border-radius: 4px;
+}
+.reset:hover {
+  background: var(--muted);
+}
+</style>

@@ -372,7 +372,6 @@ button > svg {
 }
 .jsj-plain.jsj-row {
   --_jsj-menu-radius: var(--jsj-menu-radius, var(--_jsj-top-radius));
-  gap: var(--jsj-gap, 2px);
 }
 .jsj-plain > div > button {
   color: var(--_jsj-menu-normal-color);

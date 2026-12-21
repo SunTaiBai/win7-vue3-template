@@ -337,7 +337,7 @@ svg {
   position: relative;
   isolation: isolate;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--jsj-tab-font-size, var(--_jsj-tab-size, 14px));
   height: 100%;
   border-radius: var(--tab-radius) var(--tab-radius) 0 0;
   transition:

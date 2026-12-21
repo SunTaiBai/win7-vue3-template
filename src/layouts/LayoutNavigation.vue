@@ -183,7 +183,7 @@ const groups = computed(() => {
   height: 100%;
   min-width: 0;
   flex: 1;
-  gap: var(--jsj-gap, 6px);
+  gap: var(--_jsj-menu-gap, var(--jsj-gap, 6px));
 }
 .jsj-navigation {
   white-space: nowrap;

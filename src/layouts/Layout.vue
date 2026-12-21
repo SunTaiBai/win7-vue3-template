@@ -7,7 +7,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { computed, inject, onActivated, onDeactivated, provide, ref, watch } from 'vue'
 
 import { layoutThemes } from '@/config/layoutThemes'
-import { themeDarkKey, themeScopeKey } from '@/core/theme/scope'
+import { themeScopeKey, themeTokensKey } from '@/core/theme/scope'
 
 import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
@@ -40,8 +40,8 @@ const emit = defineEmits<{
 /** 叠加模式默认值后的布局配置。 */
 const c = computed(() => resolveLayout(props.config))
 /** 外观仅作用于本布局实例，工业模式不生成普通样式。 */
-const dark = inject(themeDarkKey, undefined)
-const appearance = computed(() => resolveStyle(c.value, dark?.value ?? false))
+const tokens = inject(themeTokensKey, undefined)
+const appearance = computed(() => resolveStyle(c.value, tokens?.value))
 const variables = computed(() => styleVariables(appearance.value))
 /** 应用可选的主题作用域入口，独立使用时允许缺省。 */
 const enterScope = inject(themeScopeKey, undefined)
@@ -327,7 +327,7 @@ function chooseTop(key: string) {
             :menus="top"
             :active-key="mixed ? path[0]?.key : activeKey"
             :menu="c.menu"
-            :navigation="appearance ? { ...c.navigation, gap: appearance.menu.gap } : c.navigation"
+            :navigation="c.navigation"
             :brand="sideBrand ? undefined : c.brand"
             @select="chooseTop"
           >
@@ -460,6 +460,7 @@ main {
 .jsj-standard {
   --line: rgb(var(--color-foreground, 30 41 59) / 10%);
   --jsj-tab-inset: 3px;
+  --_jsj-tab-size: var(--font-size, 14px);
   --jsj-single-tab-end: 32px;
   --jsj-hover: var(--_jsj-menu-hover-background);
   --jsj-active-text: var(--_jsj-menu-active-color);

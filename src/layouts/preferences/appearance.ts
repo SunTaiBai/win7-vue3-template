@@ -1,0 +1,193 @@
+/**
+ * @file 普通布局外观控件的定义与区域可见性，编辑器按权限筛选完整路径。
+ * @author SGJ
+ */
+import { number, select, toggle, typography } from './fields'
+
+import type { StylePreset } from '../styles/model'
+import type { LayoutConfig } from '../types'
+import type { Field } from './fields'
+
+/** 预设缩略图的名称，实际差异由样式模块维护。 */
+export const names: Record<StylePreset, string> = {
+  default: '经典',
+  simple: '简约',
+  rounded: '圆润',
+  compact: '紧凑',
+  card: '卡片',
+}
+/** 将区域内的相对字段扩展为完整外观路径。 */
+function fields(area: string, items: Field[]) {
+  return items.map((f) => ({ ...f, key: `appearance.${area}.${f.key}` }))
+}
+/** 普通布局仅使用主题色控件，不提供工业图层入口。 */
+function color(key: string, label: string): Field {
+  return {
+    key,
+    label,
+    kind: 'color',
+    help: '选择跟随主题切换的颜色，或指定固定颜色与业务 CSS 变量。',
+  }
+}
+/** 常用的非负像素尺寸。 */
+function px(key: string, label: string, help: string, max = 48): Field {
+  return { ...number(key, label, help, 0, max), unit: 'px' }
+}
+
+const background = color('background', '背景颜色')
+const text = color('color', '文字颜色')
+const shadow = toggle('shadow', '投影', '在区域边缘绘制轻微阴影，突出层次。')
+const surface = [
+  background,
+  text,
+  toggle('border', '分隔线', '显示区域与相邻内容之间的边线。'),
+  shadow,
+]
+const radius = px('radius', '圆角', '设置边角的弧度，0 为直角。')
+const gap = px('gap', '间距', '相邻项目之间的距离。', 100)
+const states = { normal: '普通', hover: '悬停', active: '选中', disabled: '禁用' }
+
+/** 菜单支持四种状态，标签普通外观由标签栏本身控制。 */
+function stateFields(area: 'menu' | 'tabs') {
+  return Object.entries(states)
+    .filter(([key]) => area === 'menu' || key === 'hover' || key === 'active')
+    .map(([key, label]) => ({
+      label,
+      fields: fields(`${area}.${key}`, [
+        text,
+        background,
+        ...(area === 'menu'
+          ? [
+              number(
+                'opacity',
+                '整体透明度',
+                '同时作用于文字、图标和背景，1 为完全不透明。',
+                0,
+                1,
+                1,
+                0.05,
+              ),
+            ]
+          : []),
+        ...(area === 'menu' && key === 'active'
+          ? [
+              select('indicator', '选中标识', '给选中的菜单添加一条与文字同色的标识线。', {
+                none: '无',
+                left: '左侧竖线',
+                bottom: '底部横线',
+              }),
+            ]
+          : []),
+      ]),
+    }))
+}
+
+/** 隐藏没有渲染的区域，并在切换白名单后重新计算可操作状态。 */
+export function appearanceGroups(config: LayoutConfig, can: (path: string) => boolean) {
+  if (config.mode === 'industrial') return []
+  const side =
+    (config.mode === 'sidebar' || config.mode === 'mixed') && config.sidebar?.enabled !== false
+  const header = config.header?.enabled !== false
+  const menu = side || (header && config.mode !== 'sidebar')
+  const available = (field: Field) => can(field.key)
+  return [
+    {
+      title: '菜单',
+      visible: menu,
+      fields: fields('menu', [...(config.menu?.item?.shape === 'rounded' ? [radius] : []), gap]),
+      states: stateFields('menu'),
+    },
+    {
+      title: '菜单字体',
+      visible: menu,
+      fields: fields(
+        'menu',
+        typography
+          .filter((f) => f.kind !== 'color')
+          .map((f) => ({ ...f, key: f.key.slice('menu.item.'.length) })),
+      ),
+    },
+    {
+      title: '侧边栏',
+      visible: side,
+      fields: fields('sidebar', [
+        ...surface,
+        px('padding', '左右留白', '展开时菜单与侧栏边缘之间的距离。', 36),
+      ]),
+    },
+    { title: '顶部栏', visible: header, fields: fields('header', surface) },
+    {
+      title: '标签页',
+      visible: config.tabbar?.enabled !== false,
+      fields: fields('tabs', [
+        select('style', '标签样式', '选择浏览器弧边、独立卡片或底部下划线。', {
+          chrome: '浏览器',
+          card: '卡片',
+          line: '下划线',
+        }),
+        radius,
+        gap,
+        toggle('showIcon', '显示图标', '在标签文字前显示路由图标。'),
+        select('showClose', '关闭按钮', '控制非固定标签的关闭按钮，右键操作始终可用。', {
+          always: '始终显示',
+          hover: '悬停显示',
+          never: '隐藏',
+        }),
+        ...surface,
+      ]),
+      states: stateFields('tabs'),
+    },
+    {
+      title: '内容区域',
+      visible: true,
+      fields: fields('content', [
+        background,
+        px('inset', '外边距', '在内容容器之外留白，区别于布局中的内容内边距。'),
+        radius,
+        shadow,
+      ]),
+    },
+    { title: '页脚', visible: !!config.footer?.enabled, fields: fields('footer', surface) },
+    {
+      title: '动画',
+      visible: true,
+      fields: fields('transition', [
+        {
+          ...number(
+            'duration',
+            '基础时长',
+            '页面切换时长，菜单和标签动效按比例缩放。0 关闭过渡。',
+            0,
+            1000,
+            240,
+            10,
+          ),
+          unit: 'ms',
+        },
+        select('page', '页面切换', '页面进入时的动效，遵循系统减少动态效果偏好。', {
+          'fade-slide': '滑动淡入',
+          fade: '淡入',
+          none: '关闭',
+        }),
+        ...(menu
+          ? [
+              select('menu', '菜单过渡', '控制菜单展开、折叠及悬停时的过渡。', {
+                expand: '展开',
+                none: '关闭',
+              }),
+            ]
+          : []),
+      ]),
+    },
+  ]
+    .filter((group) => group.visible)
+    .map((group) => ({
+      title: group.title,
+      fields: group.fields.filter(available),
+      states:
+        group.states
+          ?.map((state) => ({ ...state, fields: state.fields.filter(available) }))
+          .filter((state) => state.fields.length) ?? [],
+    }))
+    .filter((group) => group.fields.length || group.states.length)
+}

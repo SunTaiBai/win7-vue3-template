@@ -27,7 +27,7 @@ export interface Field {
   choices?: Record<string, string>
 }
 /** 构造带默认状态的开关字段。 */
-const toggle = (key: string, label: string, help: string, fallback = true): Field => ({
+export const toggle = (key: string, label: string, help: string, fallback = true): Field => ({
   key,
   label,
   help,
@@ -35,7 +35,7 @@ const toggle = (key: string, label: string, help: string, fallback = true): Fiel
   fallback,
 })
 /** 构造带范围、步长和回退值的数字字段。 */
-const number = (
+export const number = (
   key: string,
   label: string,
   help: string,
@@ -81,7 +81,7 @@ const color = (key: string, label: string, help: string): Field => ({
   kind: 'color',
 })
 /** 构造固定选项的选择字段。 */
-const select = (
+export const select = (
   key: string,
   label: string,
   help: string,
@@ -130,7 +130,17 @@ export const dimensions = [
 ]
 /** 菜单分组、间距与排列规则。 */
 export const navigation = [
-  number('navigation.gap', '菜单间距', '相邻顶部菜单之间的像素间距。', 0, 100, 6),
+  {
+    ...number(
+      'navigation.gap',
+      '菜单间距',
+      '负值让相邻斜边重叠。建议从菜单宽度的负 10% 开始。',
+      -240,
+      100,
+      6,
+    ),
+    unit: 'px',
+  },
   toggle(
     'navigation.mirrorBackground',
     '左右镜像',

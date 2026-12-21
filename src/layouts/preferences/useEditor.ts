@@ -4,7 +4,7 @@
  */
 import { computed, ref, shallowRef } from 'vue'
 
-import { readImport, updateValue } from './editor'
+import { readImport, styleFile, updateValue } from './editor'
 
 import type { LayoutConfig, LayoutMode } from '../types'
 import type { access, Draft } from './access'
@@ -112,10 +112,12 @@ export function useEditor(
       `import type {LayoutConfig} from '@/layouts'\n\nexport const layoutConfig = ${json.value} satisfies LayoutConfig\n`,
   )
   /** 将当前配置导出为本地文件。 */
-  function download(ts: boolean) {
+  function download(format: 'ts' | 'json' | 'style') {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([ts ? code.value : json.value], { type: 'text/plain' }))
-    a.download = `layout.config.${ts ? 'ts' : 'json'}`
+    const source =
+      format === 'style' ? styleFile(props.config) : format === 'ts' ? code.value : json.value
+    a.href = URL.createObjectURL(new Blob([source], { type: 'text/plain' }))
+    a.download = format === 'style' ? 'layoutStyle.ts' : `layout.config.${format}`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
