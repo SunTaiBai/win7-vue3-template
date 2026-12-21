@@ -306,3 +306,15 @@ export function baseSections(group: AppearanceGroup, fields: Field[]) {
     }))
     .filter((section) => section.fields.length)
 }
+
+/** 同一编辑范围内的同名交互属性。仅有部分权限时不提供批量写入。 */
+export function statePeers(path: string, can: (key: string) => boolean): string[] {
+  const match =
+    /^(appearance\.(?:(?:dark|light)\.)?(menu|topMenu|sideMenu|popupMenu|tabs))\.(normal|hover|active|disabled)\.(\w+)$/.exec(
+      path,
+    )
+  if (!match || match[4] === 'indicator') return []
+  const keys = match[2] === 'tabs' ? ['hover', 'active'] : Object.keys(states)
+  const paths = keys.map((state) => `${match[1]}.${state}.${match[4]}`)
+  return paths.every(can) ? paths : []
+}

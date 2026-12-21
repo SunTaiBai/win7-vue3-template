@@ -77,28 +77,33 @@ function changeNumber(value: number | null, suffix = unit.value) {
         :help="field.help"
       />
     </span>
-    <slot name="action" />
-    <button
-      v-if="linkable"
-      type="button"
-      class="link-icon"
-      :aria-pressed="linked"
-      :aria-label="'同步' + field.label"
-      :title="linked ? '取消联动，保留当前值' : '同步此项到其他状态或另一侧，后续修改一起生效'"
-      @click="emit('link')"
+    <div
+      v-if="$slots.action || linkable"
+      class="field-actions"
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-width="2"
-        width="16"
-        height="16"
+      <slot name="action" />
+      <button
+        v-if="linkable"
+        type="button"
+        class="link-icon"
+        :aria-pressed="linked"
+        :aria-label="'同步' + field.label"
+        :title="linked ? '取消联动，保留当前值' : '同步此项到其他状态或另一侧，后续修改一起生效'"
+        @click="emit('link')"
       >
-        <path d="M9 15l6-6m-4-2 2-2a4.3 4.3 0 0 1 6 6l-2 2m-4 4-2 2a4.3 4.3 0 0 1-6-6l2-2" />
-      </svg>
-    </button>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-width="2"
+          width="16"
+          height="16"
+        >
+          <path d="M9 15l6-6m-4-2 2-2a4.3 4.3 0 0 1 6 6l-2 2m-4 4-2 2a4.3 4.3 0 0 1-6-6l2-2" />
+        </svg>
+      </button>
+    </div>
     <div class="control-box">
       <slot
         v-if="$slots.control"
@@ -239,6 +244,12 @@ function changeNumber(value: number | null, suffix = unit.value) {
   display: flex;
   align-items: center;
   line-height: 1.35;
+}
+.field-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  grid-column: 2;
 }
 .control-box {
   display: flex;

@@ -2,7 +2,7 @@
  * @file 布局字段路径读写、配置导入和左右菜单组定位。
  * @author SGJ
  */
-import { mergeLayoutConfig } from '../config'
+import { merge, mergeLayoutConfig } from '../config'
 import { modes, resolveLayout } from '../modes'
 import { modeConfig } from '../project'
 
@@ -14,19 +14,25 @@ import type { LayoutConfig, LayoutMode } from '@/layouts/types'
 export function readValue(source: object, key: string): unknown {
   return key.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown>)?.[k], source)
 }
-// 始终交付新配置，避免在抽屉内直接改写调用方或预设。
-export function updateValue(source: LayoutConfig, key: string, value: unknown): LayoutConfig {
+/** 联动编辑共用一次配置复制和一次撤销记录。图层分别复制，解绑后可独立编辑。 */
+export function updateValue(
+  source: LayoutConfig,
+  path: string | readonly string[],
+  value: unknown,
+): LayoutConfig {
   const config = mergeLayoutConfig(source)
-  const keys = key.split('.')
-  let target = config as Record<string, unknown>
-  for (const [index, k] of keys.entries()) {
-    if (!k || ['__proto__', 'prototype', 'constructor'].includes(k)) throw Error('无效的配置路径')
-    if (index === keys.length - 1) {
-      if (value === undefined) delete target[k]
-      else target[k] = value
-    } else {
-      if (!target[k] || typeof target[k] !== 'object') target[k] = {}
-      target = target[k] as Record<string, unknown>
+  for (const key of typeof path === 'string' ? [path] : path) {
+    const keys = key.split('.')
+    let target = config as Record<string, unknown>
+    for (const [index, k] of keys.entries()) {
+      if (!k || ['__proto__', 'prototype', 'constructor'].includes(k)) throw Error('无效的配置路径')
+      if (index === keys.length - 1) {
+        if (value === undefined) delete target[k]
+        else target[k] = merge(undefined, value)
+      } else {
+        if (!target[k] || typeof target[k] !== 'object') target[k] = {}
+        target = target[k] as Record<string, unknown>
+      }
     }
   }
   return config

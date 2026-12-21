@@ -11,7 +11,14 @@ import { themeTokensKey } from '@/core/theme/scope'
 
 import { isPaint, paintLayers } from '../styles/paint'
 import { resolveStyle } from '../styles/resolve'
-import { appearanceGroups, appearanceTargets, baseSections, menuAreas, names } from './appearance'
+import {
+  appearanceGroups,
+  appearanceTargets,
+  baseSections,
+  menuAreas,
+  names,
+  statePeers,
+} from './appearance'
 import { visibleStyle } from './controls'
 import EdgeInput from './EdgeInput.vue'
 import { readValue, updateValue } from './editor'
@@ -89,13 +96,30 @@ const sections = computed(() => {
 watch([() => group.value?.title, () => selected.value?.key, single], () => {
   expanded.value = ''
 })
+/** 链接仅在本次编辑中有效，按模式、主题、区域和字段隔离。 */
+const links = reactive(new Set<string>())
+function linkId(key: string) {
+  const first = statePeers(key, props.can)[0]
+  return first ? `${props.config.mode}.${first}` : ''
+}
+/** 连接时立即以当前状态为准，解除后保留各状态的最后一次修改。 */
+function toggleLink(field: Field) {
+  const key = target(field)
+  const id = linkId(key)
+  if (!id || links.delete(id)) return
+  links.add(id)
+  edit(key, value(field))
+}
 /** 只有获得授权的目标字段可写，重置单项时恢复继承。 */
 function edit(key: string, value?: unknown) {
   if (
     props.can(key) ||
     ((value === undefined || typeof value === 'string') && props.can(`${key}.color`))
   )
-    emit('change', updateValue(props.config, key, value))
+    emit(
+      'change',
+      updateValue(props.config, links.has(linkId(key)) ? statePeers(key, props.can) : key, value),
+    )
 }
 /** 通用与明暗覆盖分别写入独立路径。 */
 function target(field: Field) {
@@ -274,7 +298,10 @@ function description(field: Field) {
             </button>
           </div>
           <p class="hint">
-            仅修改{{ group.menuArea ? '菜单项' : '标签' }}的{{ selected.label }}样式。
+            当前编辑{{ group.menuArea ? '菜单项' : '标签' }}的{{ selected.label }}样式。
+            <template v-if="section.fields.some((f) => linkId(target(f)))">
+              点击链条同步同一属性。
+            </template>
           </p>
         </template>
         <template
@@ -284,6 +311,9 @@ function description(field: Field) {
           <SettingField
             :field="f"
             :value="value(f)"
+            :linkable="section.interactive && !!linkId(target(f))"
+            :linked="links.has(linkId(target(f)))"
+            @link="toggleLink(f)"
             @change="edit(target(f), $event)"
           >
             <template
@@ -348,7 +378,9 @@ function description(field: Field) {
                 type="button"
                 class="reset"
                 :aria-label="'还原' + f.label"
-                title="清除此项覆盖"
+                :title="
+                  links.has(linkId(target(f))) ? '还原所有已关联状态的此项设置' : '清除此项覆盖'
+                "
                 @click="edit(target(f))"
               >
                 <svg

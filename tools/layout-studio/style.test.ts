@@ -8,7 +8,12 @@ import test from 'node:test'
 import { colorCss } from '@/core/theme/colorReference'
 import { resolveLayout } from '@/layouts/modes'
 import { access, displayConfig } from '@/layouts/preferences/access'
-import { appearanceGroups, appearanceTargets, baseSections } from '@/layouts/preferences/appearance'
+import {
+  appearanceGroups,
+  appearanceTargets,
+  baseSections,
+  statePeers,
+} from '@/layouts/preferences/appearance'
 import { readImport, updateValue } from '@/layouts/preferences/editor'
 import { itemStyle } from '@/layouts/styles/menu'
 import { gradientCss, hasImage, isPaint, layerImage } from '@/layouts/styles/paint'
@@ -353,4 +358,34 @@ void test('外观只展示当前可用对象，菜单交互状态和容器背景
     ['菜单项'],
   )
   assert.equal(allowed[0]?.options[0]?.menuArea, 'topMenu')
+})
+void test('按属性联动四种菜单状态，主题和区域独立，单项权限不能联动', () => {
+  const key = 'appearance.dark.sideMenu.active.background'
+  const peers = statePeers(key, () => true)
+  assert.equal(peers.length, 4)
+  assert.deepEqual(statePeers(key, access({ allow: ['appearance.dark.sideMenu.active'] }).can), [])
+  assert.deepEqual(
+    statePeers('appearance.menu.active.indicator', () => true),
+    [],
+  )
+  assert.deepEqual(
+    statePeers('appearance.sidebar.background', () => true),
+    [],
+  )
+  assert.deepEqual(
+    statePeers('appearance.tabs.active.color', () => true),
+    ['appearance.tabs.hover.color', 'appearance.tabs.active.color'],
+  )
+  const original = resolveLayout({ mode: 'mixed' })
+  const edited = updateValue(original, peers, [{ image: 'local.png' }])
+  const menu = edited.appearance?.dark?.sideMenu
+  assert.deepEqual(menu?.disabled?.background, [{ image: 'local.png' }])
+  assert.notEqual(menu?.disabled?.background, menu?.hover?.background)
+  assert.equal(edited.appearance?.dark?.topMenu, undefined)
+  assert.equal(edited.appearance?.sideMenu, undefined)
+  assert.equal(original.appearance, undefined)
+  assert.equal(
+    updateValue(edited, peers, undefined).appearance?.dark?.sideMenu?.hover?.background,
+    undefined,
+  )
 })
