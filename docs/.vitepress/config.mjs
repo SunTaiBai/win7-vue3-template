@@ -73,6 +73,7 @@ export default defineConfig({
         items: [
           { text: 'Layout 组件 API', link: '/layout/api' },
           { text: '布局配置 API', link: '/layout/config' },
+          { text: 'DockLayout 组件 API', link: '/dock-layout#业务接口' },
           { text: '主题 API', link: '/theme/api' },
           { text: '离线图标', link: '/icons' },
         ],

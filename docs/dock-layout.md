@@ -1,32 +1,156 @@
-# 拖拽布局工作台
+---
+title: DockLayout 拖拽布局工作台
+description: 用 Vue 3 注册面板，配置自由布局与固定中心，搭建可停靠、悬浮、跨窗口拖动并能恢复的工作台。
+---
 
-开发时从首页进入 [拖拽布局实验室](../src/views/dock-lab/index.vue)，地址为 `/dock`。实验室和两条示例路由仅在开发模式注册。业务页面可单独引入 [DockLayout](../src/components/DockLayout/index.ts)，也可以把它放进 BasicLayout 内容区。
+# DockLayout 拖拽布局工作台
+
+`DockLayout` 让用户在一个页面内组合多个业务组件。例如，左侧放设备树，右侧用标签切换实时曲线和历史趋势，再把设备属性拖到副屏。
+
+- **先体验**　运行 `npm run dev`，打开应用的 `/dock`，按[操作步骤](#先试一次)试用。实验室路由只在开发环境注册。
+- **接入业务页**　复制[完整 Vue 示例](#手动注册和初始布局)，或[复用已有路由页面](#在路由里注册)。
+- **选择模式**　查看[自由布局和固定中心](#自由布局和固定中心)。要从业务按钮控制面板，查看[业务接口](#业务接口)。
+
+## 手动注册和初始布局
+
+### 1. 创建工作台页面
+
+新建 `src/views/EquipmentDesk.vue`。这个例子只用手动注册，复用项目已有的 [MonitorPanel.vue](../src/views/dock-lab/MonitorPanel.vue) 展示数据。接入自己的页面时，把各项的 `component` 换成相应的业务组件。
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+
+import { DockLayout, group, split, workspace } from '@/components/DockLayout'
+
+import type { DockPanel } from '@/components/DockLayout'
+
+const dock = ref<InstanceType<typeof DockLayout>>()
+const monitor = () => import('@/views/dock-lab/MonitorPanel.vue')
+const panels: DockPanel[] = [
+  { id: 'tree', title: '设备树', component: monitor, minWidth: 184 },
+  { id: 'trend', title: '实时曲线', component: monitor, minWidth: 275 },
+  { id: 'history', title: '历史趋势', component: monitor },
+  { id: 'info', title: '设备属性', component: monitor, defaultMode: 'float' },
+]
+
+const devices = group({ id: 'tree', type: 'tree' })
+const charts = group({ id: 'trend', type: 'trend' }, { id: 'history', type: 'history' })
+const initial = workspace(split(devices, charts, 'x', 0.25))
+
+function showInfo() {
+  dock.value?.open('info')
+}
+</script>
+
+<template>
+  <DockLayout
+    ref="dock"
+    style="height: 100dvh"
+    :panels="panels"
+    :initial-layout="initial"
+    center-id="trend"
+    storage-key="equipment-desk"
+    auto-save
+  >
+    <template #tools>
+      <button
+        type="button"
+        @click="showInfo"
+      >
+        打开设备属性
+      </button>
+    </template>
+  </DockLayout>
+</template>
+```
+
+### 2. 注册工作台路由
+
+把下面的记录添加到 [src/router/index.ts](../src/router/index.ts) 的 `routes` 数组。要在生产环境使用，请放在 `if (import.meta.env.DEV)` 外。
+
+```ts
+{
+  path: '/equipment-desk',
+  component: () => import('@/views/EquipmentDesk.vue'),
+  meta: { title: '设备工作台' },
+},
+```
+
+### 3. 验证效果
+
+打开应用的 `/equipment-desk`。首次进入时，左侧设备树占约四分之一宽度，右侧默认显示实时曲线。选择「水泵 02」，点击工具栏的「打开设备属性」，浮窗应显示同一台设备。再次点击会定位到已有浮窗。
+
+调整分隔线后刷新页面，工作台会恢复上次布局。要重新查看代码里的初始布局，点击「布局方案 → 恢复默认布局」。
+
+### 布局代码怎么读
+
+| 写法                             | 作用                                                                                         |
+| -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `panels`                         | 注册可以使用的组件。示例注册了四种，初始布局只打开其中三种。                                 |
+| `{ id: 'trend', type: 'trend' }` | `type` 对应注册 ID，`id` 标识一个已打开的实例。单实例通常取相同值，多实例要分别指定唯一 ID。 |
+| `group(a, b)`                    | 把两个实例放进同一组标签，默认激活第一个。单个面板也用 `group(a)` 包装。                     |
+| `split(a, b, 'x', 0.25)`         | 左右分屏，第一块占可分配宽度的 25%。改成 `'y'` 就是上下分屏。两侧都可以继续嵌套 `split`。    |
+| `workspace(root)`                | 创建工作台初始状态。传入 `workspace()` 可以从空白工作区开始。                                |
+
+工作台需要确定的高度。示例使用整个视口。在已有页面布局的内容区中，可以让父容器提供高度，再给工作台设置 `height: 100%`。
+
+## 自由布局和固定中心
+
+工具栏显示的是**当前模式**。示例里的 `center-id="trend"` 指定受保护的实例，默认从「自由布局」开始。点击模式名称即可切换。
+
+| 想要的效果             | 如何设置                                                        | 用户可以做什么                                                                       |
+| ---------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 自由安排所有面板       | 使用「自由布局」                                                | 可移走或关闭实时曲线，也可以清空工作区。各组件自身的限制仍然生效。                   |
+| 始终保留实时曲线       | 选择「固定中心」，或在示例的 `<DockLayout>` 上加 `fixed-center` | 可调整分隔线、切换同组标签、在旁边分屏。实时曲线不能关闭、移走、悬浮或随组移到副屏。 |
+| 临时禁止修改整个工作台 | 点击锁形按钮                                                    | 仍可操作业务内容、切换标签和临时最大化。解锁后可继续编辑布局。                       |
+
+**固定中心保护的是实例。** 实时曲线可以与历史趋势共用同一块区域，也能暂时切换到后台。分隔线的位置决定它的尺寸和位置。需要始终保留地图或组态图时，把 `center-id` 换成该面板的实例 ID。
+
+省略 `center-id` 时不会显示模式切换按钮。代码中调用 `dock.value?.setFixed(true)` 或 `dock.value?.setFixed(false)` 也可以切换模式。右键「固定组件」只保护选中的标签，适合临时防止误关。
 
 ## 先试一次
 
-1. 在设备树搜索「水泵」，选择水泵 02。观察曲线、属性、报警和实时数据同步切换。
-2. 拖动实时曲线、属性、报警、实时数据之间的圆点，同时调整四块区域。左边的 T 字交点也可拖动。相邻分隔线靠近时会吸附，双击分隔线或交点可以均分。
-3. 在左侧勾选「设备列表」，它会先浮在工作区中央。拖动标题时，待停靠的浮窗会半透明地跟随指针。拖到面板中心的指示器合并标签，拖到边缘分屏。蓝色区域提示松手后的落点。Esc 可取消拖动。
-4. 点标题栏的「切换为悬浮」或按住 Alt 拖出设备树。自由悬浮时，拖动只改变位置，贴边也会保持悬浮。四边和四角可缩放。按住 Shift 将实时数据拖到悬浮设备树的下方指示器，形成上下组合。拖左上角的移动手柄可搬动整个组合，拖单个标签可拆出面板。点图钉启用拖拽停靠，再拖到所需位置。
-5. 右键标签可以固定、刷新、切换联动组、自动隐藏到四边、最小化、独立悬浮或在独立浏览器窗口打开。独立窗口支持组合、拆分和跨窗口拖动，需要浏览器允许本站弹窗。
-6. 点击「自由布局」切换到「固定中心」，实验室中的主实时曲线不能单独移走、关闭或随组移走。仍能在旁边分屏、切换标签和调整大小。锁形按钮可锁定整个布局，保留内容操作、标签切换和临时最大化。
-7. 在「布局方案」另存当前布局，再试试均分、撤销、重做、恢复默认、导出和导入。恢复默认不会删除已命名方案。窄于 680px 时改用单面板选择器，恢复宽屏时保留分屏结构。
+以下步骤使用完整的[拖拽布局实验室](../src/views/dock-lab/index.vue)（`/dock`）。如果已经调整过布局，可先在「布局方案」中另存当前布局，再恢复默认布局。
+
+1. 在设备树中搜索「水泵」，选择「水泵 02」。查看曲线、属性、报警和实时数据是否同步切换。
+2. 拖动分隔线改变宽度或高度。拖动十字或 T 字交点可同时调整相邻区域的宽高。双击分隔线或交点可均分。
+3. 点左侧网格图标，勾选「设备列表」。拖动标题到「设备属性」中心合并标签，或拖到边缘分屏。蓝色区域提示松手后的落点，按 <kbd>Esc</kbd> 取消。
+4. 点击「自由布局」切换到「固定中心」，尝试关闭实时曲线，再试着调整其宽度，观察两种操作的区别。
 
 ## 从左侧添加组件
 
-点击工作区左侧中间的网格图标展开「添加组件」抽屉。图标闲置 5 秒后半透明，指针移入或键盘聚焦时恢复。图标和抽屉都覆盖在工作区上方，打开或收起时不会挤压面板。再次点击、点击外部或按 Esc 收起。输入组件名、分组名或注册 ID 可以筛选。
+点击工作区左侧中间的网格图标展开「添加组件」抽屉。图标闲置 5 秒后半透明，指针移入或键盘聚焦时恢复。打开抽屉不会挤压布局。可以搜索组件名、分组名或注册 ID。再次点击图标、点击外部或按 <kbd>Esc</kbd> 收起。
 
-- 先选择「停靠」或「悬浮」，再勾选组件。主屏和每个副屏分别判断。当前窗口没有停靠分区时，默认的「停靠」会直接铺满工作区。已有浮窗也可点击图钉直接停靠。
-- 已有停靠分区时，选择「停靠」会在中央浮出组件，再拖动选择落点。「悬浮」始终在中央浮出，拖动时不显示停靠指示器。代码调用 `open()` 仍遵循组件注册时配置的 `defaultMode`。
-- 勾选代表当前浏览器窗口已使用该实例，包括非活动标签、最小化和自动隐藏的面板。点名称可定位，点另一种显示方式可直接切换，取消勾选会按组件的关闭规则关闭此实例。
-- 「从主屏移入」或「从副屏移入」表示组件已在另一个窗口使用。点击移入按钮或勾选复选框即可把原组件搬到当前窗口，保留组件状态。实验室的「实时曲线」只允许打开一个实例。其他明确配置为可多开的组件仍可用加号新增实例。
-- 多个标签成组后，标签名旁的 × 只关闭该标签。标题栏最右侧的 × 关闭整组，相邻分区不受影响。组中有固定或禁止关闭的标签时，整组关闭按钮不可用。关闭整组后可一次撤销恢复。
+先选择显示方式，再勾选组件。主屏和每个副屏单独判断是否有停靠分区。
+
+| 选择         | 当前窗口没有停靠分区                               | 当前窗口已有停靠分区                                                 |
+| ------------ | -------------------------------------------------- | -------------------------------------------------------------------- |
+| 停靠（默认） | 直接铺满工作区。已有的自由浮窗点图钉也能直接停靠。 | 先在中央浮出。拖动时半透明，松手选定落点。没有选中落点时仍保持浮出。 |
+| 悬浮         | 在中央浮出，保持不透明。                           | 在中央浮出，移动和贴边时都保持悬浮。点击图钉后可拖动停靠。           |
+
+- **勾选**表示当前浏览器窗口已使用该实例，包括后台标签、最小化和自动隐藏的面板。点击名称可定位，取消勾选会尝试关闭该实例。
+- **从主屏移入 / 从副屏移入**表示单实例组件已经在另一个窗口打开。点击移入按钮或勾选复选框会移动原实例，保留组件状态。实验室的「实时曲线」只能打开一份。
+- **加号**仅在允许多开的组件已有实例时出现。点加号可再开一个，每个实例都能独立切换显示方式或关闭。
+
+## 拖动、组合和拆分
+
+| 操作           | 手势                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| 移动一个面板   | 拖动标签。停靠时，鼠标旁会显示组件名。                                                                   |
+| 移动整个标签组 | 拖动标签栏空白处。组内名称会跟随鼠标。                                                                   |
+| 合并或分屏     | 拖到目标面板中心合并标签，拖到四边分屏，拖到工作区最外侧拆分整个工作区。                                 |
+| 拆出浮窗       | 点击标题栏「切换为悬浮」，或按住 <kbd>Alt</kbd> 拖出。四边和四角都能调整大小。                           |
+| 组合多个浮窗   | 按住 <kbd>Shift</kbd> 拖到另一个浮窗的中心或方向指示器。拖左上角移动手柄搬动整个组合，拖单个标签可拆分。 |
+| 关闭           | 标签名旁的 × 只关闭该标签，标题栏最右侧的 × 关闭整个标签组。含固定或禁止关闭的标签时，整组关闭不可用。   |
+
+右键标签可以固定、刷新、切换联动组、自动隐藏到四边或最小化。主工作台宽度小于 680px 时，可用面板选择器切换内容，恢复宽屏后保留分屏结构。
 
 ## 独立窗口与跨窗口拖动
 
 1. 右键「设备树」选择「在独立窗口打开」。保持两个窗口同时可见，也可以把独立窗口移到另一个显示器。多标签区域支持「整组在独立窗口打开」。点击悬浮组合左上角的移动手柄，可从组合菜单整体移出。
 2. 把主工作台的「设备属性」标签拖到独立窗口中设备树的右侧指示器，再将「实时数据」拖到属性下方、「历史趋势」拖到设备树下方。拖动四个区域之间的交点可以同时调整宽高。独立窗口缩小时保留分区，超出最小尺寸时可滚动查看。
-3. 拖动单个标签移动一个面板，拖动标签栏空白处移动整个标签组，拖动顶栏「独立工作区」可移动全部停靠分区。停靠拖动时，指针旁会显示所拖动的组件名，整组拖动时会列出组内名称。主工作台和它打开的多个独立窗口可以互相拖放。停靠面板拖到中心合并标签，拖到面板边缘分屏，拖到窗口最外侧则拆分整个工作区。悬浮组件跨窗拖动后仍保持悬浮。
+3. 拖动顶栏「独立工作区」可移动全部停靠分区。主工作台和它打开的多个独立窗口可以互相拖放。悬浮组件跨窗移动后仍保持悬浮。
 4. 自由悬浮时，移动整个浮窗会保持标题和内容不透明。只有启用拖拽停靠时才会出现半透明拖影。将两个浏览器窗口并排放置，浮窗跨过边界时，两侧工作区分别显示各自范围内的部分。浏览器边框和桌面间隙无法显示网页内容。窗口重叠时只在鼠标所在的工作区显示浮窗。松手才转移组件，目标空间不足时会自动调整到可见范围内。按 Esc 可取消。
 5. 独立窗口左侧也有「添加组件」。将最后一个停靠组件切换为悬浮后，仍可在该窗口拖动、缩放、添加新组件或重新停靠。固定、锁定和禁止悬浮等限制仍然生效。
 6. 删除或移出最后一个面板后，副屏保持打开。可直接拖入组件、从左侧添加或撤销删除。关闭标签或整组只删除选中的内容，其他分区保持原位。
@@ -34,19 +158,21 @@
 
 ## 在路由里注册
 
-在 [路由表](../src/router/index.ts) 添加页面。只有显式配置 `meta.dock` 的记录才进入组件列表，菜单是否隐藏与此独立。简写为 `dock: true`，设为 `false` 或 `{ enabled: false }` 可隐藏。别名和重定向不重复注册。默认使用路由名或路径作为注册 ID，也可以指定稳定的 ID。
+给希望加入抽屉的业务页面设置 `meta.dock`。将下面的记录放入 [src/router/index.ts](../src/router/index.ts) 的 `routes` 数组。实验室已有 `DeviceList`，示例另用 `WorkshopDevices` 避免同名。
+
+只有显式配置 `meta.dock` 的记录才进入组件列表，菜单是否隐藏与此独立。简写为 `dock: true`，设为 `false` 或 `{ enabled: false }` 可隐藏。别名和重定向不重复注册。默认使用路由名或路径作为注册 ID，也可以指定稳定的 ID。
 
 ```ts
 {
-  path: '/devices',
-  name: 'DeviceList',
+  path: '/workshop-devices',
+  name: 'WorkshopDevices',
   component: () => import('@/views/layout-demo/DevicePage.vue'),
   props: { maintenance: false },
   meta: {
-    title: '设备列表',
+    title: '车间设备',
     icon: 'ion:list-outline',
     dock: {
-      id: 'DeviceList',
+      id: 'WorkshopDevices',
       group: '设备管理',
       order: 1,
       position: 'left',
@@ -57,97 +183,140 @@
       keepAlive: true,
     },
   },
-}
+},
 ```
+
+在前面的 Vue 示例中，给 `<DockLayout>` 加上 `auto-register-routes`。打开「添加组件」，搜索「车间设备」即可勾选，也可以调用 `dock.value?.open('WorkshopDevices')`。
+
+每条路由单独读取自己的 `meta.dock`，子路由需要单独设置。手动注册和路由可以同时使用。同一个 ID 以手动配置为准，手动配置 `enabled: false` 可以移除同名路由面板。
 
 注册复用默认视图、标题、图标和静态 props，打开面板不会导航。组件中的 `useRoute()` 仍指向工作台页面。依赖动态路由参数的页面请通过 props 接收参数。只把当前用户有权使用的组件传给工作台，业务授权应在应用和接口层完成。
 
-## 手动注册和初始布局
+## 组件配置
 
-```vue
-<script setup lang="ts">
-import { ref } from 'vue'
-import { DockLayout, group, split, workspace } from '@/components/DockLayout'
-import type { DockPanel } from '@/components/DockLayout'
+### 工作台属性与插槽
 
-const dock = ref<InstanceType<typeof DockLayout>>()
-const panels: DockPanel[] = [
-  {
-    id: 'tasks',
-    title: '检修记录',
-    component: () => import('@/views/layout-demo/DevicePage.vue'),
-    props: { maintenance: true },
-    multiple: true,
-    defaultMode: 'float',
-    width: 720,
-    height: 440,
-  },
-]
-const initial = workspace(
-  split(
-    group({ id: 'DeviceList', type: 'DeviceList' }),
-    group({ id: 'tasks-main', type: 'tasks' }),
-    'x',
-    0.55,
-  ),
-)
-</script>
+| 属性                                  | 用法                                                                             |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `panels`、`auto-register-routes`      | 传入手动注册表，或开启路由注册。默认不读取路由面板。                             |
+| `initial-layout`                      | 初始布局和「恢复默认布局」的数据来源。已有保存记录时优先恢复记录。               |
+| `center-id`、`fixed-center`           | 指定中心实例 ID 和初始固定状态。传入 `fixed-center` 时，初始布局应包含这个实例。 |
+| `storage-key`、`user-id`、`auto-save` | 区分页面和用户，选择是否自动保存。                                               |
+| `storage`                             | 提供自定义读写接口，默认使用 `localStorage`。                                    |
+| `before-close`                        | 工作台级关闭检查。组件自己的 `beforeClose` 先执行。                              |
 
-<template>
-  <DockLayout
-    ref="dock"
-    style="height: 80vh"
-    :panels="panels"
-    :initial-layout="initial"
-    center-id="DeviceList"
-    fixed-center
-    storage-key="operations"
-    auto-register-routes
-    auto-save
-  />
-</template>
-```
+`#brand`、`#tools`、`#status` 分别扩展标题、右侧工具和底部状态栏。`@change` 接收布局快照，拖动分隔线时可能连续触发。业务组件需要响应自身大小变化时，可用下文的 `useDockPanel()`。
 
-- 组件需要有确定高度的父容器。手动注册与路由同名时，手动配置优先。可只使用其中一种注册方式。
-- `type` 是注册 ID，`id` 是实例 ID。单例建议二者相同，多实例自行分配互不重复的 ID。一个 `group` 中可写多个标签，第一个默认激活。`split(a, b, 'x', 0.55)` 表示左右分屏且左侧占可分配宽度的 55%。`'y'` 表示上下分屏。
-- `center-id` 指向需要保护的实例，`fixed-center` 指定默认模式。省略 `center-id` 时工作台隐藏模式切换按钮。
-- `defaultMode` 可选 `dock` 或 `float`。`position` 可选 `left`、`right`、`top`、`bottom`、`center`。可按组件关闭 `closable`、`draggable`、`resizable`、`floatable`、`maximizable` 或 `keepAlive`。组件或工作台的 `beforeClose(tab)` 返回 false，或返回解析为 false 的 Promise，可阻止关闭。
-- `#brand`、`#tools`、`#status` 分别扩展标题、右侧工具和底部状态栏。颜色、圆角、字号及控件高度使用项目主题变量，可在工作台上覆盖 `--dk-head` 指定标签栏高度。
+### 单个面板的选项
+
+手动注册时写在 `DockPanel` 对象上，路由注册时将显示和行为选项写在 `meta.dock` 中。完整类型见 [types.ts](../src/components/DockLayout/types.ts)。
+
+| 选项                                       | 用法                                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `id`、`title`、`component`、`icon`         | 手动注册需要前三项。组件可直接导入，也可使用懒加载函数。图标名可查[离线图标](./icons.md)。                 |
+| `enabled`、`group`、`order`                | 是否注册、抽屉分组和排序。`order` 越小越靠前，默认值为 `0`。                                               |
+| `multiple`                                 | 默认单实例。设为 `true` 后，每次 `open()` 创建新实例。                                                     |
+| `defaultMode`、`position`                  | 代码打开时默认停靠，设为 `'float'` 可默认悬浮。停靠方向支持 `left`、`right`、`top`、`bottom` 和 `center`。 |
+| `width`、`height`、`minWidth`、`minHeight` | 初始尺寸和最小尺寸，单位为像素。停靠到边缘时，宽度或高度也用于计算分区比例。                               |
+| `closable`、`draggable`、`floatable`       | 设为 `false` 可分别禁止关闭、拖动、悬浮。禁止悬浮的面板也不能移到独立窗口。                                |
+| `resizable`、`maximizable`                 | 设为 `false` 可分别禁止拖拽调整大小、最大化。                                                              |
+| `keepAlive`                                | 默认保留已显示过的组件。设为 `false` 后，隐藏时卸载，再显示时重新创建。                                    |
+| `props`                                    | 传给业务组件的静态属性。`open()` 的实例参数会覆盖同名属性。                                                |
+| `beforeClose(tab)`                         | 手动注册时可提供同步或异步检查。返回 `false` 会阻止关闭，整组关闭时会逐个检查。                            |
 
 ## 业务接口
 
-通过父组件的 `dock.value` 调用，面板内部可用 `useDockLayout()` 获取同一控制器。打开多实例时请保存返回的实例 ID。
+### 用业务按钮操作面板
+
+父组件通过模板引用 `dock.value` 调用方法。工作台内的子组件可在 `setup` 中调用 `useDockLayout()` 获取相同的控制器。
+
+`open()` 的第一个参数是**注册 ID**，返回值是**实例 ID**。后续移动、合并、定位和关闭都使用实例 ID。单实例已打开时会定位到原实例。允许多开时，保存每次返回的 ID。
+
+将以下函数放入前面示例的 `<script setup>` 中，给工具栏增加一个调用它的按钮，即可把设备属性合并到实时曲线所在的标签组。
 
 ```ts
-const id = dock.value?.open('tasks', { maintenance: true }, '检修对比')
-if (id) dock.value?.merge(id, 'DeviceList')
+function showInfoAsTab() {
+  const desk = dock.value
+  if (!desk) return
+  const id = desk.open('info')
+  if (id) desk.merge(id, 'trend')
+}
 ```
 
-| 场景       | 方法                                                                                                                       |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 打开与操作 | `open(type, params?, title?)`、`activate(id)`、`refresh(id)`、`close(id)`                                                  |
-| 位置与显示 | `float(id)`、`popout(id)`、`dock(id, side, target?)`、`merge(id, target)`、`park(id, edge)`、`restore(id)`、`maximize(id)` |
-| 布局操作   | `setFixed(true)`、`toggleLock()`、`equalize()`、`undo()`、`redo()`                                                         |
-| 方案       | `getLayout()`、`loadLayout(jsonString)`、`saveLayout(name?)`、`resetLayout()`                                              |
+| 场景                   | 调用示例                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 打开、定位、刷新、关闭 | `open(type, params?, title?)`、`activate(id)`、`refresh(id)`、`await close(id)`                                     |
+| 直接停靠或合并         | `dock('info', 'right', 'trend')` 放到曲线右侧，`merge('info', 'trend')` 合并到曲线标签组。                          |
+| 切换显示方式           | `float(id)` 立即悬浮。`setMode(id, 'dock')` 与抽屉切换到停靠的行为一致。                                            |
+| 打开独立窗口           | `popout(id)`。放在用户点击事件中调用，浏览器需要允许本站打开弹窗。                                                  |
+| 收起与恢复             | `park(id, 'left')` 自动隐藏到左边，`park(id, 'bottom-bar')` 最小化，`restore(id)` 恢复，`maximize(id)` 切换最大化。 |
+| 整体布局               | `setFixed(true)`、`toggleLock()`、`equalize()`、`undo()`、`redo()`                                                  |
+| 方案和快照             | `getLayout()`、`loadLayout(jsonString)`、`saveLayout(name?)`、`removePlan(name)`、`resetLayout()`                   |
 
-已注册面板可使用下列接口。联动数据按当前工作台及 A、B、C、D 分组隔离。可通过右键菜单改变标签所属组。
+::: tip 抽屉勾选和代码打开有什么区别？
+在有停靠分区的窗口里，从抽屉勾选「停靠」会先浮出，等用户拖动选位。代码调用 `open()` 会按注册的 `defaultMode` 和 `position` 直接放置。示例中 `info` 配置了 `defaultMode: 'float'`，所以点击「打开设备属性」会直接出现自由浮窗。
+:::
+
+### 让面板联动
+
+在工作台内渲染的面板中调用 `useDockPanel()`。例如，设备树点击某一行时发布设备编号。
+
+```ts
+import { useDockPanel } from '@/components/DockLayout'
+
+const { publish } = useDockPanel()
+function selectDevice(code: string) {
+  publish(code)
+}
+```
+
+另一个面板读取同一联动组的最新值，并在显示或尺寸改变时更新图表。打开面板前可能已经选过设备，因此监听时使用 `immediate: true`。
 
 ```ts
 import { watch } from 'vue'
+
 import { useDockPanel } from '@/components/DockLayout'
 
-const { tab, size, visible, publish, selection, setTitle } = useDockPanel()
-publish('P-0102')
-watch(selection, (device) => setTitle('设备 ' + String(device)))
-watch([size, visible], ([{ width, height }, shown]) => {
-  if (shown) console.log(tab.value.id, width, height)
-})
+const { tab, selection, size, visible, setTitle } = useDockPanel()
+
+watch(
+  selection,
+  (code) => {
+    if (typeof code === 'string') setTitle('设备 ' + code)
+  },
+  { immediate: true },
+)
+
+watch(
+  [size, visible],
+  ([{ width, height }, shown]) => {
+    if (shown && width && height) {
+      // 在这里调用业务图表的尺寸更新方法。
+      console.log(tab.value.id, width, height)
+    }
+  },
+  { immediate: true },
+)
 ```
+
+联动数据按工作台和联动组隔离。默认属于 A 组，右键标签可以切换到 A、B、C、D 组。需要两套互不干扰的设备监控时，把每套的设备树与曲线分配到同一组，两套使用不同组。
 
 ## 保存与恢复
 
-`storage-key` 默认使用页面路径。同页多个工作台请指定不同的键。登录后传入稳定的 `user-id` 区分用户。默认使用 localStorage，开启 `auto-save` 后在操作结束时保存。每次完整拖动只占一次撤销记录，最多保留 40 步。
+`storage-key` 默认为页面路径。同页多个工作台请指定不同的键。登录后可传入稳定的 `user-id`。启用 `auto-save` 后，工作台会在操作完成时保存布局。一次拖动占一次撤销记录，最多保留 40 步。
 
-要保存到后端，可传入 [DockStorage](../src/components/DockLayout/types.ts) 对象。实现 `load(key)` 返回上次保存的字符串或 null，`save(key, data)` 保存完整字符串。两者都支持异步。工作台按提交顺序写入。导入文件、读取缓存都会校验版本、面板注册、唯一 ID、分割比例和窗口尺寸。
+- **保留多份方案**　点「布局方案」，输入名称并选择「另存为」。恢复默认布局不会删除命名方案。
+- **在工作台之间传递布局**　使用「导出 JSON」和「导入 JSON」。代码中 `getLayout()` 返回对象，`loadLayout()` 接受 JSON 字符串。目标工作台需要注册布局使用的所有组件。
+- **保存到后端**　向 `storage` 传入 `DockStorage` 对象，实现 `load(key)` 和 `save(key, data)`。前者返回上次保存的完整字符串或 `null`，后者保存完整字符串。两者均支持异步。保存内容包含当前布局和命名方案，与单次导出的布局 JSON 格式不同。
 
-保存内容包括布局树、实例 ID、参数、选中标签、悬浮位置、隐藏状态和锁定状态。参数要能序列化为 JSON，避免放入敏感数据。业务表单、联动数据、独立弹窗句柄和撤销历史不写入布局。默认会在移动、合并和切换标签时保留组件实例，关闭、刷新组件或整页重载会重新创建实例。
+布局会保存分区、实例 ID、参数、选中标签、浮窗位置、隐藏和锁定状态。参数必须能序列化为 JSON，请勿放入敏感信息。表单内容、面板联动数据、浏览器窗口句柄和撤销历史需要由业务独立管理，刷新页面后不会从布局中恢复。
+
+## 常见问题
+
+| 现象                                     | 检查方法                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 工作台空白或高度很小                     | 先给 `DockLayout` 指定 `height: 80vh` 验证。使用百分比高度时，检查父容器的高度。                         |
+| 路由页面没有出现在抽屉里                 | 检查 `auto-register-routes`、该条路由自己的 `meta.dock` 和默认视图。确认同 ID 的手动配置没有禁用该面板。 |
+| 改了初始布局但刷新后没有变化             | 已保存的布局会优先加载。先另存当前方案，再选择「恢复默认布局」。                                         |
+| 不能移动或关闭某个标签组                 | 检查布局锁、固定中心、右键固定、组件权限和关闭检查。组内任一受保护的实例都会影响整组操作。               |
+| 在普通路由页面调用 `useDockPanel()` 报错 | 该接口依赖工作台提供的上下文。把联动逻辑放进面板包装组件，通过 props 把数据传给可独立访问的业务页。      |
