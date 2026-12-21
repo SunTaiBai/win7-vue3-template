@@ -288,7 +288,11 @@ function chooseTop(key: string) {
     </aside>
     <header
       v-if="c.header?.enabled !== false || (hasSide && isSmall)"
-      :style="{ height: headerHeight }"
+      :style="{
+        height: headerHeight,
+        '--crumb-color':
+          appearance && appearance.header.color !== 'foreground' ? 'currentColor' : undefined,
+      }"
     >
       <LayoutBackground
         :paint="appearance?.header.background"
@@ -521,7 +525,7 @@ header {
   white-space: nowrap;
 }
 .jsj-crumb span:not(:last-child) {
-  color: rgb(var(--color-accent));
+  color: var(--crumb-color, rgb(var(--color-accent)));
 }
 .jsj-tabs {
   z-index: 2;

@@ -15,6 +15,8 @@ export const names: Record<StylePreset, string> = {
   rounded: '圆润',
   compact: '紧凑',
   card: '卡片',
+  mist: '清透',
+  brand: '品牌',
 }
 /** 将区域内的相对字段扩展为完整外观路径。 */
 function fields(area: string, items: Field[]) {

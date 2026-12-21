@@ -55,4 +55,34 @@ export const presets: Record<StylePreset, LayoutStyle> = {
     },
     content: { inset: 12, radius: 12, shadow: true, background: 'surface' },
   },
+  mist: {
+    header: {
+      background: {
+        color: 'surface',
+        gradient: { angle: 110, colors: ['primary/12', 'transparent'] },
+      },
+      border: false,
+    },
+    sidebar: {
+      background: {
+        color: 'surface',
+        gradient: { angle: 165, colors: ['primary/12', 'transparent'] },
+      },
+      border: false,
+    },
+    topMenu: { active: { background: 'transparent', color: 'accent', indicator: 'bottom' } },
+    sideMenu: { active: { background: 'primary/14', color: 'accent' } },
+    tabs: { style: 'line', showClose: 'hover' },
+  },
+  brand: {
+    header: { background: 'primary', color: 'on-primary', border: false },
+    topMenu: {
+      normal: { color: 'on-primary' },
+      hover: { background: 'on-primary/12', color: 'on-primary' },
+      active: { background: 'on-primary/20', color: 'on-primary', indicator: 'bottom' },
+      disabled: { color: 'on-primary' },
+    },
+    sideMenu: { active: { background: 'primary/12', color: 'accent', indicator: 'left' } },
+    tabs: { style: 'card', showClose: 'hover' },
+  },
 }

@@ -364,7 +364,7 @@ function description(field: Field) {
 }
 .presets {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
   margin: 4px 0 16px;
 }
@@ -431,6 +431,19 @@ function description(field: Field) {
 [data-preset='card'] i:first-child {
   grid-column: span 2;
   height: 9px;
+}
+[data-preset='mist'] .sample {
+  background: linear-gradient(150deg, rgb(var(--color-primary) / 20%), var(--muted));
+}
+[data-preset='mist'] i:first-child {
+  background: transparent;
+  border-bottom: 2px solid var(--accent);
+}
+[data-preset='brand'] i:first-child {
+  margin: -5px -5px 3px;
+  height: 12px;
+  background: rgb(var(--color-primary));
+  border-radius: 5px 5px 0 0;
 }
 .segments {
   margin: 6px 0 10px;

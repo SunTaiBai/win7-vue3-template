@@ -326,3 +326,20 @@ void test('兼容原区域和菜单图层，新路径优先，工业预设不迁
   assert.equal(original.header.background.image, 'original.png')
   assert.equal(resolveLayout({ mode: 'industrial' }).appearance, undefined)
 })
+void test('清透和品牌预设使用主题色，顶栏文字不影响弹出菜单', () => {
+  for (const dark of [false, true]) {
+    const mist = resolveStyle({ mode: 'mixed' }, { dark }, { preset: 'mist' })
+    assert.equal(mist?.topMenu.active.indicator, 'bottom')
+    assert.deepEqual(mist?.sidebar.background, {
+      color: 'surface',
+      gradient: { angle: 165, colors: ['primary/12', 'transparent'] },
+    })
+    const brand = resolveStyle({ mode: 'mixed' }, { dark }, { preset: 'brand' })
+    assert.equal(brand?.topMenu.normal.color, 'on-primary')
+    assert.equal(brand?.popupMenu.normal.color, 'foreground/80')
+    assert.equal(
+      styleVariables(brand)?.['--_jsj-header-background'],
+      `var(--jsj-header-background, ${colorCss('primary')})`,
+    )
+  }
+})

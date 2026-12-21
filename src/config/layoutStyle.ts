@@ -5,7 +5,7 @@
 import { defineLayoutStyle } from '../layouts/styles/model'
 
 export default defineLayoutStyle({
-  // default 经典、simple 简约、rounded 圆润、compact 紧凑、card 卡片
+  // default 经典、simple 简约、rounded 圆润、compact 紧凑、card 卡片、mist 清透、brand 品牌
   preset: 'default',
   // menu: { radius: 6, active: { background: 'primary/12', color: 'accent', indicator: 'left' } },
   // tabs: { style: 'line', showClose: 'hover' },

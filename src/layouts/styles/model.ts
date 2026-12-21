@@ -7,7 +7,7 @@ import type { ItemStyle, LayoutMode, Paint } from '../types'
 /** 仅普通布局使用外观预设。 */
 export type StandardMode = Exclude<LayoutMode, 'industrial'>
 /** 外观风格与导航结构相互独立。 */
-export type StylePreset = 'default' | 'simple' | 'rounded' | 'compact' | 'card'
+export type StylePreset = 'default' | 'simple' | 'rounded' | 'compact' | 'card' | 'mist' | 'brand'
 
 /** 边距按上右下左排列，圆角从左上顺时针排列。 */
 export type Edges = number | [number, number, number, number]
