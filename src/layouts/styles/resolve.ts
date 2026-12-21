@@ -121,29 +121,31 @@ export function resolveStyle(
       apply(result, layer?.[key])
       apply(result, layer?.[dark ? 'dark' : 'light']?.[key])
     }
-    // 普通态设置透明切片时，不再叠加默认悬停、选中底色。显式状态仍独立生效。
-    if (hasImage(result.normal.background)) {
-      for (const name of ['active', 'hover', 'disabled'] as const) {
-        const explicit = layers.some((layer) =>
-          [layer, layer?.[dark ? 'dark' : 'light']].some(
-            (scope) =>
-              scope?.[key]?.[name]?.background !== undefined ||
-              scope?.menu?.[name]?.background !== undefined,
-          ),
-        )
-        if (!explicit) result[name].background = result.normal.background
-      }
-    }
+    inheritImages(result, key)
     return result
   }
-  return {
-    preset,
-    ...style,
-    topRadius,
+  /** 图片提供轮廓时，未显式配置的交互态沿用普通图片。预设底色不盖住图片。 */
+  function inheritImages(result: typeof style.menu, key: MenuArea | 'menu') {
+    if (!hasImage(result.normal.background)) return
+    for (const name of ['active', 'hover', 'disabled'] as const) {
+      const explicit = [project, local, config.appearance].some((layer) =>
+        [layer, layer?.[dark ? 'dark' : 'light']].some(
+          (scope) =>
+            scope?.[key]?.[name]?.background !== undefined ||
+            scope?.menu?.[name]?.background !== undefined,
+        ),
+      )
+      if (!explicit) result[name].background = result.normal.background
+    }
+  }
+  // 先解析各菜单区域，再回填公共编辑值，避免公共图片覆盖已更换底图的分区。
+  const areas = {
     topMenu: area('topMenu'),
     sideMenu: area('sideMenu'),
     popupMenu: area('popupMenu'),
   }
+  inheritImages(style.menu, 'menu')
+  return { preset, ...style, topRadius, ...areas }
 }
 
 /** 外部 --jsj-* 变量优先于配置，内部 --_jsj-* 仅供当前布局消费。 */

@@ -138,6 +138,29 @@ void test('外观面板只保留授权字段和可见区域，工业模式完全
     ['整体背景', '内容区域', '动画'],
   )
 })
+void test('公共菜单和分区分别继承普通图片，显式状态覆盖始终优先于预设', () => {
+  const common = [{ image: '/common.png' }]
+  const side = [{ image: '/side.png' }]
+  const style = resolveStyle(
+    {
+      mode: 'mixed',
+      appearance: {
+        preset: 'brand',
+        menu: { normal: { background: common }, disabled: { background: 'transparent' } },
+        sideMenu: { normal: { background: side }, hover: { background: 'primary/10' } },
+        dark: { topMenu: { active: { background: 'primary' } } },
+      },
+    },
+    { dark: true },
+  )
+  assert.deepEqual(style?.menu.hover.background, common)
+  assert.deepEqual(style?.menu.active.background, common)
+  assert.deepEqual(style?.sideMenu.active.background, side)
+  assert.deepEqual(style?.topMenu.hover.background, common)
+  assert.equal(style?.sideMenu.hover.background, 'primary/10')
+  assert.equal(style?.topMenu.active.background, 'primary')
+  assert.equal(style?.sideMenu.disabled.background, 'transparent')
+})
 
 void test('通栏与分离侧栏独立组合，默认值与移动前的混合标题兼容', () => {
   for (const mode of ['sidebar', 'mixed'] as const) {
