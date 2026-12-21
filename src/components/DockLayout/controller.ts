@@ -1,0 +1,354 @@
+import { computed, inject, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
+import { routerKey } from 'vue-router'
+
+import { usePersistence } from './persistence'
+import { catalog } from './registry'
+import {
+  allNodes,
+  allTabs,
+  copy,
+  detach,
+  group,
+  insert,
+  locate,
+  move,
+  oriented,
+  tabs,
+  uid,
+  workspace,
+} from './tree'
+import { parseLayout } from './validate'
+
+import type { Anchor, DockProps, DockState, DockTab, Frame, Position, Rect } from './types'
+import type { InjectionKey } from 'vue'
+
+export type DockController = ReturnType<typeof createDock>
+const dockKey: InjectionKey<DockController> = Symbol('dock')
+export function useDockLayout() {
+  const dock = inject(dockKey)
+  if (!dock) throw new Error('请在 DockLayout 内调用 useDockLayout')
+  return dock
+}
+export function createDock(props: DockProps) {
+  const router = inject(routerKey, null)
+  const panels = computed(() =>
+    catalog(props.panels ?? [], props.autoRegisterRoutes ? (router?.getRoutes() ?? []) : []),
+  )
+  const parse = (s: string) => parseLayout(s, panels.value, props.centerId)
+  const state = shallowRef<DockState>(workspace())
+  const focused = ref(props.centerId ?? '')
+  const area = ref({ w: 0, h: 0 })
+  const max = ref(''),
+    peek = ref(''),
+    message = ref('')
+  const versions = ref(new Map<string, number>())
+  const channels = ref(new Map<string, unknown>())
+  let timer: number | undefined
+  const notify = (text: string) => {
+    message.value = text
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => (message.value = ''), 2600)
+  }
+  onBeforeUnmount(() => window.clearTimeout(timer))
+  const past = shallowRef<DockState[]>([]),
+    future = shallowRef<DockState[]>([])
+  function initial() {
+    const base = copy(props.initialLayout ?? workspace())
+    if (props.fixedCenter !== undefined) base.fixed = props.fixedCenter
+    if (base.fixed && props.centerId && !tabs(base.root).some((t) => t.id === props.centerId)) {
+      if (locate(base, props.centerId).frame) move(base, props.centerId, { side: 'center' })
+      else if (panels.value.has(props.centerId))
+        insert(base, group({ id: props.centerId, type: props.centerId }), { side: 'center' })
+      else base.fixed = false
+    }
+    if (!props.centerId) base.fixed = false
+    return base
+  }
+  function reset(value?: DockState) {
+    state.value = value ?? initial()
+    focused.value = props.centerId ?? ''
+    past.value = []
+    future.value = []
+    max.value = peek.value = ''
+    channels.value.clear()
+    versions.value.clear()
+  }
+  const persistence = usePersistence(props, state, parse, reset, notify)
+  const { ready, saveLayout } = persistence
+  function persist() {
+    if (props.autoSave && ready.value) void saveLayout()
+  }
+  function commit(next: DockState, before = state.value, record = true) {
+    if (record) {
+      past.value = [...past.value.slice(-39), before]
+      future.value = []
+      max.value = peek.value = ''
+    }
+    state.value = next
+    persist()
+  }
+  function edit(fn: (s: DockState) => void, record = true) {
+    if (!ready.value || (record && state.value.locked)) return
+    const next = copy(state.value)
+    fn(next)
+    if (JSON.stringify(next) !== JSON.stringify(state.value)) commit(next, state.value, record)
+  }
+  const locked = computed(() => state.value.locked || !ready.value)
+  const title = (t: DockTab) => t.title ?? panels.value.get(t.type)?.title ?? t.type
+  function selected(id: string) {
+    const { node, tab } = locate(state.value, id)
+    return tab ? [tab] : tabs(node)
+  }
+  function allowed(id: string, action: 'move' | 'float' | 'close' | 'resize' | 'maximize') {
+    const list = selected(id)
+    if (!list.length || !ready.value || (action !== 'maximize' && state.value.locked)) return false
+    return list.every((t) => {
+      const p = panels.value.get(t.type)
+      if (action === 'maximize') return p?.maximizable !== false
+      if (action === 'resize') return p?.resizable !== false
+      if (t.pinned || (state.value.fixed && props.centerId === t.id)) return false
+      if (action === 'close') return p?.closable !== false
+      return p?.draggable !== false && (action !== 'float' || p?.floatable !== false)
+    })
+  }
+  async function mayClose(list: DockTab[]) {
+    for (const t of list) {
+      const guard = panels.value.get(t.type)?.beforeClose
+      if (guard && !(await guard(t))) return false
+      if (props.beforeClose && !(await props.beforeClose(t))) return false
+    }
+    return true
+  }
+  async function replaceLayout(next: DockState, direction?: 'undo' | 'redo') {
+    const before = state.value
+    if (locked.value) return
+    const ids = new Map(allTabs(next).map((t) => [t.id, t.type]))
+    const removed = allTabs(before).filter((t) => ids.get(t.id) !== t.type)
+    if (!(await mayClose(removed)) || before !== state.value) return
+    if (!direction) {
+      commit(next)
+      return
+    }
+    const [from, to] = direction === 'undo' ? [past, future] : [future, past]
+    from.value = from.value.slice(0, -1)
+    to.value = [...to.value, before]
+    max.value = peek.value = ''
+    commit(next, before, false)
+  }
+  async function loadLayout(raw: string) {
+    try {
+      await replaceLayout(parse(raw))
+    } catch {
+      notify('方案无效，请检查组件注册和布局格式')
+    }
+  }
+  function undo() {
+    const last = past.value.at(-1)
+    return last && replaceLayout(last, 'undo')
+  }
+  function redo() {
+    const last = future.value.at(-1)
+    return last && replaceLayout(last, 'redo')
+  }
+  function activate(id: string) {
+    const current = locate(state.value, id)
+    if (current.tab) focused.value = id
+    if (current.frame?.parked === 'bottom-bar') {
+      if (!locked.value) restore(current.frame.id)
+      return
+    }
+    if (current.frame?.parked) peek.value = current.frame.id
+    if (max.value && max.value !== current.frame?.id && max.value !== current.node?.id)
+      max.value = ''
+    edit((s) => {
+      const { node, tab, frame } = locate(s, id)
+      if (tab && node && 'tabs' in node) node.active = id
+      if (frame) s.windows.push(...s.windows.splice(s.windows.indexOf(frame), 1))
+    }, false)
+  }
+  function rect(id: string): Rect {
+    const t = selected(id)[0]
+    const panel = t ? panels.value.get(t.type) : undefined
+    const w = panel?.width ?? 460,
+      h = panel?.height ?? 320
+    const cascade = (state.value.windows.length % 6) * 18
+    return { x: (area.value.w - w) / 2 + cascade, y: (area.value.h - h) / 2 + cascade, w, h }
+  }
+  function open(type: string, params?: Record<string, unknown>, label?: string) {
+    const panel = panels.value.get(type)
+    if (!panel) return
+    const existing = allTabs(state.value).find((t) => t.type === type)
+    if (existing && !panel.multiple) {
+      activate(existing.id)
+      return existing.id
+    }
+    if (locked.value) return
+    const id = panel.multiple ? uid() : type
+    if (locate(state.value, id).node) return
+    focused.value = id
+    const node = group({ id, type, params: params ? copy(params) : undefined, title: label })
+    const side = panel.position ?? 'center'
+    const hor = side === 'left' || side === 'right'
+    const extent = hor ? panel.width : panel.height
+    const ratio = extent ? oriented(side, extent, hor ? area.value.w : area.value.h) : undefined
+    edit((s) => {
+      if (panel.defaultMode === 'float' && panel.floatable !== false) {
+        const w = panel.width ?? 460,
+          h = panel.height ?? 320
+        s.windows.push({
+          id: uid(),
+          tree: node,
+          x: (area.value.w - w) / 2,
+          y: (area.value.h - h) / 2,
+          w,
+          h,
+        })
+      } else
+        insert(s, node, {
+          side,
+          ratio,
+          target: s.fixed && side === 'center' ? props.centerId : undefined,
+        })
+    })
+    return id
+  }
+  function place(id: string, where: Anchor | (Rect & { parked?: Frame['parked'] })) {
+    const toWindow =
+      'w' in where ? !where.parked : where.target && locate(state.value, where.target).frame
+    if (!allowed(id, toWindow ? 'float' : 'move')) return
+    edit((s) => move(s, id, where))
+  }
+  function restore(id: string) {
+    const f = locate(state.value, id).frame
+    if (!f) return
+    if (f.parked === 'bottom-bar' && f.wasFloating) {
+      edit((s) => {
+        const w = locate(s, id).frame
+        if (w) {
+          delete w.parked
+          delete w.wasFloating
+        }
+      })
+    } else place(id, f.origin ?? { side: 'right' })
+  }
+  function park(id: string, edge: Frame['parked']) {
+    const { frame, node, tab } = locate(state.value, id)
+    if (
+      edge === 'bottom-bar' &&
+      frame &&
+      !frame.parked &&
+      node === frame.tree &&
+      (!tab || tabs(node).length === 1) &&
+      allowed(id, 'move')
+    ) {
+      edit((s) => {
+        const f = locate(s, id).frame
+        if (f) {
+          f.wasFloating = true
+          f.parked = edge
+        }
+      })
+      return
+    }
+    place(id, { ...rect(id), parked: edge })
+  }
+  async function close(id: string, others = false) {
+    if (locked.value) return
+    const before = state.value
+    const target = others
+      ? tabs(locate(before, id).node).filter((t) => t.id !== id && allowed(t.id, 'close'))
+      : selected(id)
+    if (
+      !target.length ||
+      !target.every((t) => allowed(t.id, 'close')) ||
+      !(await mayClose(target)) ||
+      state.value !== before
+    )
+      return
+    edit((s) => {
+      for (const t of target) detach(s, t.id)
+    })
+  }
+  function maximize(id: string) {
+    const { frame, node } = locate(state.value, id)
+    const key = frame?.id === id ? id : node?.id
+    if (key && allowed(id, 'maximize')) max.value = max.value === key ? '' : key
+  }
+  function setFixed(fixed: boolean) {
+    const center = props.centerId
+    if (!center) return
+    if (fixed && !locate(state.value, center).node) {
+      const t =
+        allTabs(initial()).find((t) => t.id === center) ??
+        (panels.value.has(center) ? { id: center, type: center } : undefined)
+      if (!t) return
+      edit((s) => {
+        insert(s, group(t), { side: 'center' })
+        s.fixed = true
+      })
+      return
+    }
+    edit((s) => {
+      if (fixed && locate(s, center).frame) move(s, center, { side: 'center' })
+      s.fixed = fixed
+    })
+  }
+  watch(
+    () => props.fixedCenter,
+    (value) => {
+      if (value !== undefined) setFixed(value)
+    },
+  )
+  function refresh(id: string) {
+    versions.value.set(id, (versions.value.get(id) ?? 0) + 1)
+  }
+  function equalize(id?: string) {
+    edit((s) => {
+      for (const n of allNodes(s))
+        if ('axis' in n && (!id || n.id === id) && allowed(n.id, 'resize')) n.ratio = 0.5
+    })
+  }
+  const api = {
+    focused,
+    state,
+    panels,
+    area,
+    locked,
+    past,
+    future,
+    peek,
+    max,
+    versions,
+    channels,
+    message,
+    notify,
+    ...persistence,
+    title,
+    allowed,
+    selected,
+    activate,
+    open,
+    close,
+    place,
+    park,
+    restore,
+    rect,
+    refresh,
+    maximize,
+    setFixed,
+    float: (id: string) => place(id, rect(id)),
+    dock: (id: string, side: Position, target?: string) => place(id, { side, target }),
+    merge: (id: string, target: string) => place(id, { side: 'center', target }),
+    edit,
+    commit,
+    undo,
+    redo,
+    equalize,
+    toggleLock: () => edit((s) => (s.locked = !s.locked), false),
+    getLayout: () => copy(state.value),
+    loadLayout,
+    resetLayout: () => replaceLayout(initial()),
+  }
+  provide(dockKey, api)
+  return api
+}

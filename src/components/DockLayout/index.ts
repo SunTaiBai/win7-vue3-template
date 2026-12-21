@@ -1,0 +1,6 @@
+export type { DockController } from './controller'
+export { useDockLayout } from './controller'
+export { default as DockLayout } from './DockLayout.vue'
+export { useDockPanel } from './panel'
+export { group, split, workspace } from './tree'
+export type * from './types'

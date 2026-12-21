@@ -34,6 +34,14 @@ export function parseLayout(raw: string, catalog: Map<string, DockPanel>, center
         )
           fail()
         if (t.pinned !== undefined && typeof t.pinned !== 'boolean') fail()
+        // 导入文件中的参数仅作为业务数据，不能覆盖渲染指令或 DOM 事件。
+        if (
+          t.params &&
+          Object.keys(t.params).some((k) =>
+            /^(?:on|innerHTML$|outerHTML$|is$|key$|ref$|__proto__$|constructor$)/i.test(k),
+          )
+        )
+          fail()
       }
     } else {
       if (!['x', 'y'].includes(n.axis) || !Number.isFinite(n.ratio) || n.ratio <= 0 || n.ratio >= 1)
@@ -55,6 +63,8 @@ export function parseLayout(raw: string, catalog: Map<string, DockPanel>, center
     key(f.id)
     if (![f.x, f.y, f.w, f.h].every(Number.isFinite) || f.w <= 0 || f.h <= 0) fail()
     if (f.parked && ![...sides, 'bottom-bar'].includes(f.parked)) fail()
+    if (f.top !== undefined && typeof f.top !== 'boolean') fail()
+    if (f.wasFloating !== undefined && typeof f.wasFloating !== 'boolean') fail()
     if (
       f.origin &&
       (![...sides, 'center'].includes(f.origin.side) ||

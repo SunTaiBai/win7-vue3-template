@@ -66,6 +66,7 @@ export interface Frame extends Rect {
   tree: DockNode
   top?: boolean
   parked?: Edge | 'bottom-bar'
+  wasFloating?: boolean
   origin?: Anchor
 }
 export interface DockState {
