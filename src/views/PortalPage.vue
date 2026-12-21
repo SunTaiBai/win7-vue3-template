@@ -27,6 +27,12 @@ if (import.meta.env.DEV) {
       art: 'studio',
     },
     {
+      path: '/dock',
+      title: '拖拽布局实验室',
+      description: '组合悬浮窗口、拖动交点分屏，保存个人工作台。',
+      art: 'dock',
+    },
+    {
       path: '/icons',
       title: '离线图标',
       description: '搜索本地图标，预览样式并复制菜单图标名称。',
@@ -164,7 +170,7 @@ h1 {
 }
 nav {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(238px, 100%), 1fr));
   gap: 22px;
 }
 a {
@@ -207,6 +213,21 @@ p {
 }
 .palette {
   background: #eee9ff;
+}
+.dock {
+  background: #ffefdf;
+  --paint: #d5732b;
+}
+.dock .window {
+  transform: rotate(5deg);
+}
+.dock .sliders {
+  background: #ffefdf;
+  border: 3px solid white;
+  width: 38%;
+  height: 80%;
+  transform: translateY(24px);
+  box-shadow: 0 4px 14px #472b2026;
 }
 .icons {
   background: #def6f2;

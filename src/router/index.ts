@@ -21,6 +21,11 @@ if (import.meta.env.DEV) {
       : '/layout'
   routes.push(
     {
+      path: '/dock',
+      component: () => import('@/views/dock-lab/index.vue'),
+      meta: { title: '拖拽布局实验室' },
+    },
+    {
       path: '/icons',
       component: () => import('@/views/icons/IconGallery.vue'),
       meta: { title: '离线图标' },
@@ -46,13 +51,33 @@ if (import.meta.env.DEV) {
           {
             path: 'list',
             component: () => import('@/views/layout-demo/DevicePage.vue'),
-            meta: { title: '设备列表', icon: 'ion:list-outline' },
+            meta: {
+              title: '设备列表',
+              icon: 'ion:list-outline',
+              dock: {
+                id: 'DeviceList',
+                group: '路由组件',
+                defaultMode: 'float',
+                width: 760,
+                height: 420,
+              },
+            },
           },
           {
             path: 'maintenance',
             component: () => import('@/views/layout-demo/DevicePage.vue'),
             props: { maintenance: true },
-            meta: { title: '检修记录', icon: 'ion:construct-outline' },
+            meta: {
+              title: '检修记录',
+              icon: 'ion:construct-outline',
+              dock: {
+                id: 'Maintenance',
+                group: '路由组件',
+                defaultMode: 'float',
+                width: 760,
+                height: 420,
+              },
+            },
           },
         ],
       },
