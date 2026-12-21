@@ -4,14 +4,20 @@
  */
 import { defineConfig } from 'vitepress'
 
+import { buildPreview, previewDev } from './preview.mjs'
+
 export default defineConfig({
   lang: 'zh-CN',
   title: 'JSJ 开发文档',
   description: 'Vue 3 业务开发模板的页面、布局、主题与交付指南',
   head: [['link', { rel: 'icon', href: '/layers.svg', type: 'image/svg+xml' }]],
+  async buildEnd({ outDir }) {
+    await buildPreview(outDir)
+  },
   vite: {
     server: { port: 5186 },
     plugins: [
+      previewDev,
       {
         // 开发页的 head 在客户端挂载，浏览器可能先请求默认站点图标。
         name: 'docs-dev-favicon',

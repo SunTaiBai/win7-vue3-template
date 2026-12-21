@@ -7,12 +7,8 @@ import { NCard, NCode } from 'naive-ui'
 /** 显示给接入方的嵌套路由示例。 */
 const example = `{
   path: '/admin',
-  component: () => import('@/layouts/BasicLayout.vue'),
+  component: () => import('@/layouts/AppLayout.vue'),
   redirect: '/admin/devices',
-  props: {
-    config: { brand: { title: '设备中心' }, content: { keepAlive: true } },
-    preferences: { allow: ['sidebar.width', 'content.padding'] },
-  },
   children: [
     {
       path: 'devices',
@@ -46,19 +42,10 @@ const example = `{
     <NCard>
       <h2>3. 选择布局</h2>
       <p>
-        示例只开放侧栏宽度和内容边距。点击齿轮或按 Alt + 逗号打开偏好设置。将
-        <code>preferences</code>
-        设为
-        <code>true</code>
-        可试用完整面板，省略该项可隐藏入口。
+        在布局设计器里设置模式、外观和开放权限，下载 layout.ts 替换 src/config/layout.ts。AppLayout
+        会读取此文件。
       </p>
-      <p>
-        用“导出配置 → 布局配置”保存 TypeScript，把导出的
-        <code>layoutConfig</code>
-        传给
-        <code>props.config</code>
-        。要在偏好设置中继续编辑，请导出 JSON 备份。
-      </p>
+      <p>演示环境开放了全部配置，实际交付默认隐藏设置入口。需要继续编辑时请保留 JSON 备份。</p>
     </NCard>
   </section>
 </template>

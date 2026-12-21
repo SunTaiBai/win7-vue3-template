@@ -13,3 +13,6 @@ export const themeTokensKey: InjectionKey<ComputedRef<ThemeTokens>> = Symbol('th
 export const themeScopeKey: InjectionKey<
   (name: string, defaults: PreferenceOverrides) => () => void
 > = Symbol('theme-scope')
+
+/** 沙盒等宿主可禁用当前应用的主题存储，缺省沿用项目设置。 */
+export const themePersistenceKey: InjectionKey<boolean> = Symbol('theme-persistence')

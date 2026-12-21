@@ -3,11 +3,13 @@
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 
 import { NColorPicker, NInput, NInputNumber, NSelect, NSwitch } from 'naive-ui'
 
 import HelpTip from '@/components/HelpTip.vue'
+
+import { editorHostKey } from './bridge'
 
 import type { Field } from './fields'
 /** 字段定义、实际值和联动状态。 */
@@ -29,6 +31,7 @@ const emit = defineEmits<{
   link: []
 }>()
 /** 保留零值和关闭状态，仅空值使用回退值。 */
+const editor = inject(editorHostKey, undefined)
 const display = computed(() => props.value ?? props.field.fallback)
 /** 长度字符串带百分号时使用百分比，其余按像素处理。 */
 const unit = computed(() => (String(display.value).endsWith('%') ? '%' : 'px'))
@@ -54,9 +57,21 @@ function changeNumber(value: number | null, suffix = unit.value) {
 }
 </script>
 <template>
-  <div class="field">
+  <div
+    class="field"
+    :data-field="field.key"
+  >
     <span>
-      {{ field.label }}
+      <button
+        v-if="editor && field.key.includes('.')"
+        class="api-link"
+        type="button"
+        :title="'查看 ' + field.key + ' 的 API'"
+        @click="editor.inspect(field.key)"
+      >
+        {{ field.label }}
+      </button>
+      <template v-else>{{ field.label }}</template>
       <HelpTip
         :label="field.label"
         :help="field.help"
@@ -195,6 +210,16 @@ function changeNumber(value: number | null, suffix = unit.value) {
   </div>
 </template>
 <style scoped>
+.api-link {
+  cursor: help;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
 .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto var(--control-width);

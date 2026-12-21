@@ -3,8 +3,9 @@
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, ref, watch } from 'vue'
 
+import { editorHostKey } from './preferences/bridge'
 import SettingsTrigger from './preferences/SettingsTrigger.vue'
 import { usePreferences } from './preferences/usePreferences'
 import { type LayoutProject, modeConfig, modeTheme } from './project'
@@ -55,6 +56,12 @@ function toggle() {
   loaded.value = true
   visible.value = !visible.value
 }
+/** 可选宿主请求打开设置时，同样检查当前用户的授权。 */
+const editor = inject(editorHostKey, undefined)
+if (editor)
+  watch(editor.focus, (request) => {
+    if (request && enabled.value && !visible.value) toggle()
+  })
 watch(
   enabled,
   (value, _, cleanup) => {

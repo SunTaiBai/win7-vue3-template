@@ -16,6 +16,7 @@ import { hasImage } from '../styles/paint'
 import { resolveStyle } from '../styles/resolve'
 import { appearanceGroups } from './appearance'
 import { visibleRegions } from './background'
+import { editorHostKey } from './bridge'
 import { oppositeGroup, positionGroup, readValue, updateValue } from './editor'
 import {
   brand,
@@ -24,6 +25,7 @@ import {
   menu,
   navigation,
   paddingFields,
+  regions,
   typography,
   visibility,
 } from './fields'
@@ -359,6 +361,63 @@ watch(show, (v) => {
   if (!v) pickedGroup.value = ''
   if (v && picking.value) finish()
 })
+/** 只在宿主发出请求时定位字段，等异步抽屉和外观面板实际挂载后高亮。 */
+const editor = inject(editorHostKey, undefined)
+if (editor)
+  watch(
+    editor.focus,
+    (request, _, cleanup) => {
+      if (!request) return
+      const { key } = request
+      if (key.startsWith('navigation.right.')) side.value = 'right'
+      if (key.startsWith('navigation.left.')) side.value = 'left'
+      folded.value.clear()
+      const area = Object.entries(regions).find(
+        ([, path]) => key === (path ? `${path}.background` : 'background'),
+      )
+      if (industrial.value && area) background(area[0])
+      else if (key.startsWith('appearance.')) {
+        tab.value = '外观'
+        for (const group of appearanceGroups(props.config, can)) {
+          const state = group.states.find((s) => s.fields.some((f) => f.key === key))
+          if (state || group.fields.some((f) => f.key === key)) {
+            pickedGroup.value = group.title
+            pickedState.value = state?.label
+            break
+          }
+        }
+      } else
+        tab.value =
+          Object.keys(groups.value).find((t) =>
+            groups.value[t]?.some((g) => g.fields.some((f) => f.key === key)),
+          ) ?? '布局'
+      if (!key || (industrial.value && area)) return
+      const observer = new MutationObserver(find)
+      /** 异步面板通过 Teleport 挂载。找到后立即断开观察。 */
+      function find() {
+        const el = body.value?.querySelector<HTMLElement>(`[data-field="${CSS.escape(key)}"]`)
+        if (!el) return
+        observer.disconnect()
+        el.scrollIntoView({ block: 'center' })
+        el.animate(
+          [
+            { backgroundColor: 'rgb(var(--color-primary) / .24)' },
+            { backgroundColor: 'transparent' },
+          ],
+          1200,
+        )
+      }
+      observer.observe(document.body, { childList: true, subtree: true })
+      const timer = setTimeout(() => observer.disconnect(), 2500)
+      const frame = requestAnimationFrame(find)
+      cleanup(() => {
+        observer.disconnect()
+        clearTimeout(timer)
+        cancelAnimationFrame(frame)
+      })
+    },
+    { immediate: true, flush: 'post' },
+  )
 </script>
 <template>
   <NDrawer
@@ -593,6 +652,7 @@ watch(show, (v) => {
         </template>
         <AppearancePanel
           v-if="tab === '外观' && showAppearance"
+          :key="pickedGroup + String(pickedState)"
           :initial-group="pickedGroup"
           :initial-state="pickedState"
           :config="config"

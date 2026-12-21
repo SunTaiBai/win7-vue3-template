@@ -4,10 +4,11 @@
  */
 import { usePreferredDark } from '@vueuse/core'
 import { defineStore } from 'pinia'
-import { computed, shallowReactive } from 'vue'
+import { computed, hasInjectionContext, inject, shallowReactive } from 'vue'
 
 import { resolveTheme } from '@/core/theme'
 import { normalize, pickPreferences } from '@/core/theme/preferences'
+import { themePersistenceKey } from '@/core/theme/scope'
 import { key, readOverrides, save, themeStorage } from '@/core/theme/storage'
 
 import type { ThemePreferences as P } from '@/core/theme'
@@ -16,7 +17,8 @@ import type { PreferenceOverrides } from '@/core/theme/preferences'
 /** 管理全局及独立主题，始终读写最近进入且未退出的作用域。 */
 export const useThemeStore = defineStore('theme', () => {
   /** 关闭持久化时不访问浏览器存储。 */
-  const storage = themeStorage()
+  const storage =
+    !hasInjectionContext() || inject(themePersistenceKey, true) ? themeStorage() : undefined
   /** 系统深色偏好，仅跟随系统模式使用。 */
   const system = usePreferredDark()
   // 每个作用域只保存用户改过的字段。关闭持久化时仍可在本次会话内切换。

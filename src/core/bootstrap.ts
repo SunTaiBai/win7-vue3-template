@@ -4,30 +4,15 @@
  */
 import './styles/index.css'
 
-import { disposePinia } from 'pinia'
-import { createApp, watchEffect } from 'vue'
+import { createApp } from 'vue'
 
 import App from '../App.vue'
-import { useTheme } from './composables/useTheme'
 import { install } from './plugins'
-import { useThemeStore } from './stores/theme'
-import { toCssVariables } from './theme/adapters/css'
-import { applyTheme } from './theme/apply'
-import { themeScopeKey, themeTokensKey } from './theme/scope'
+import { installTheme } from './theme/install'
 /** 创建应用并同步文档主题，卸载时释放监听和状态容器。 */
 export function bootstrap() {
   const app = createApp(App)
   const pinia = install(app)
-  app.provide(themeScopeKey, useThemeStore(pinia).enterScope)
-  const { tokens } = useTheme()
-  app.provide(themeTokensKey, tokens)
-  const stop = watchEffect(
-    () => applyTheme(document.documentElement, toCssVariables(tokens.value)),
-    { flush: 'sync' },
-  )
-  app.onUnmount(() => {
-    stop()
-    disposePinia(pinia)
-  })
+  installTheme(app, pinia)
   app.mount('#app')
 }
