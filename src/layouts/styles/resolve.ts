@@ -2,7 +2,6 @@
  * @file 合并普通布局外观并生成布局实例私有的 CSS 变量。
  * @author SGJ
  */
-import projectStyle from '../../config/layoutStyle'
 import { colorCss } from '../../core/theme/colorReference'
 import { defaults as layoutDefaults, merge } from '../config'
 import { defaults } from './model'
@@ -65,7 +64,7 @@ export function resolveStyle(
     radius = 6,
     fontSize = defaults.menu.fontSize,
   }: Partial<Pick<ThemeTokens, 'dark' | 'radius' | 'fontSize'>> = {},
-  project: ProjectStyle = projectStyle,
+  project: ProjectStyle = {},
 ) {
   const mode = config.mode ?? 'sidebar'
   if (mode === 'industrial') return

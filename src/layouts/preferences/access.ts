@@ -4,6 +4,7 @@
  */
 import { mergeLayoutConfig } from '../config'
 import { modes, resolveLayout } from '../modes'
+import { type LayoutProject, modeConfig } from '../project'
 import { legacyPath } from '../styles/legacy'
 
 import type { LayoutConfig, LayoutMode } from '../types'
@@ -88,14 +89,20 @@ function allowedValues(data: LayoutConfig, can: (key: string) => boolean, mode: 
   return filter(data) as LayoutConfig
 }
 /** 根据本次权限选择合法模式，合并基础配置和允许恢复的草稿。 */
-export function displayConfig(base: LayoutConfig, draft: Draft, options?: Preferences) {
+export function displayConfig(
+  base: LayoutConfig,
+  draft: Draft,
+  options?: Preferences,
+  project?: LayoutProject,
+) {
   const { can, list, full } = access(options)
   const selected = base.mode ?? 'sidebar'
   const initial =
     can('mode') && list.length && !list.includes(selected) ? (list[0] ?? selected) : selected
   const mode = can('mode') && list.includes(draft.mode) ? draft.mode : initial
-  const original =
-    mode === selected
+  const original = project
+    ? modeConfig(project, mode)
+    : mode === selected
       ? base
       : {
           brand: { title: base.brand?.title, logo: base.brand?.logo, enabled: base.brand?.enabled },

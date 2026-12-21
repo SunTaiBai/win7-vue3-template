@@ -10,8 +10,7 @@ const outputs = Array.isArray(result) ? result : [result]
 const modules = new Set()
 const images = new Set()
 /** 以源文件路径识别布局，避免将业务中同名的 title.png 和 menu.png 误报为布局资源。 */
-const layout =
-  /\/src\/(layouts\/|layout-presets\/|views\/layout-demo\/|config\/layout(Themes|Style)\.ts)/
+const layout = /\/src\/(layouts\/|layout-presets\/|views\/layout-demo\/|config\/layout\.ts)/
 for (const { output } of outputs) {
   for (const file of output) {
     const chunk = file.type === 'chunk'

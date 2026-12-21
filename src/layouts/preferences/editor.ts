@@ -2,7 +2,6 @@
  * @file 布局字段路径读写、配置导入和左右菜单组定位。
  * @author SGJ
  */
-import projectStyle from '@/config/layoutStyle'
 import { merge, mergeLayoutConfig } from '@/layouts/config'
 
 import { modes, resolveLayout } from '../modes'
@@ -34,7 +33,7 @@ function inheritedFields(source: object, overrides: object) {
 }
 
 /** 导出项目默认配置和当前模式的显式差异，保留其他模式与语义色引用。 */
-export function styleFile(config: LayoutConfig, project: ProjectStyle = projectStyle) {
+export function styleFile(config: LayoutConfig, project: ProjectStyle = {}) {
   const mode = config.mode ?? 'sidebar'
   if (mode === 'industrial') throw Error('工业模式请使用布局配置导出')
   const local = { ...project.modes?.[mode] }

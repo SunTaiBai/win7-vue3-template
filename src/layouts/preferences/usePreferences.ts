@@ -6,12 +6,14 @@ import { computed, ref, shallowRef, watch } from 'vue'
 
 import { access, displayConfig, type Draft, type Preferences } from './access'
 
+import type { LayoutProject } from '../project'
 import type { LayoutConfig } from '../types'
 
 /** 根据应用配置和权限恢复当前会话的分模式偏好。 */
 export function usePreferences(
   base: () => LayoutConfig | undefined,
   options: () => Preferences | undefined,
+  project?: () => LayoutProject | undefined,
 ) {
   /** 按最新开放范围重新计算访问策略。 */
   const policy = computed(() => access(options()))
@@ -39,7 +41,7 @@ export function usePreferences(
     { immediate: true },
   )
   /** 合并基础配置与有权恢复的草稿，供布局直接渲染。 */
-  const config = computed(() => displayConfig(base() ?? {}, draft.value, options()))
+  const config = computed(() => displayConfig(base() ?? {}, draft.value, options(), project?.()))
   /** 立即应用草稿，配置存储键时同步保存，null 表示清除。 */
   function update(value: Draft | null) {
     draft.value = value ?? initial()

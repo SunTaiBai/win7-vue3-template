@@ -6,7 +6,6 @@
 import { useMediaQuery } from '@vueuse/core'
 import { computed, inject, onActivated, onDeactivated, provide, ref, watch } from 'vue'
 
-import { layoutThemes } from '@/config/layoutThemes'
 import { themeScopeKey, themeTokensKey } from '@/core/theme/scope'
 
 import { lengthCss } from './config'
@@ -17,22 +16,28 @@ import LayoutNavigation from './LayoutNavigation.vue'
 import MenuIcon from './MenuIcon.vue'
 import { resolveLayout } from './modes'
 import { trail } from './navigation'
+import { type LayoutTheme, modeTheme } from './project'
 import { layoutStyleKey } from './styles/menu'
 import { resolveStyle, styleVariables } from './styles/resolve'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
 defineOptions({ name: 'JsjLayout' })
 /** 布局外观和外部导航状态。 */
-const props = defineProps<{
-  /** 当前布局模式及区域覆盖项。 */
-  config?: LayoutConfig
-  /** 按显示顺序组织的菜单树。 */
-  menus?: LayoutMenuItem[]
-  /** 用于定位选中菜单及其祖先的键。 */
-  activeKey?: string
-  /** 临时隐藏导航等区域以扩大内容区。 */
-  maximized?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** 当前布局模式及区域覆盖项。 */
+    config?: LayoutConfig
+    /** 可选主题作用域，false 跟随全局。 */
+    theme?: LayoutTheme
+    /** 按显示顺序组织的菜单树。 */
+    menus?: LayoutMenuItem[]
+    /** 用于定位选中菜单及其祖先的键。 */
+    activeKey?: string
+    /** 临时隐藏导航等区域以扩大内容区。 */
+    maximized?: boolean
+  }>(),
+  { theme: undefined, config: undefined, menus: undefined, activeKey: undefined },
+)
 /** 向上层报告菜单选择。 */
 const emit = defineEmits<{
   /** 携带选中的菜单键，由接入方负责跳转。 */
@@ -52,10 +57,11 @@ if (enterScope) {
   const visible = ref(true)
   onActivated(() => (visible.value = true))
   onDeactivated(() => (visible.value = false))
+  const theme = computed(() => props.theme ?? modeTheme(c.value.mode ?? 'sidebar'))
   watch(
-    () => (visible.value ? c.value.mode : undefined),
-    (mode, _, onCleanup) => {
-      const defaults = mode && layoutThemes[mode]
+    [() => (visible.value ? c.value.mode : undefined), () => JSON.stringify(theme.value)],
+    ([mode], _, onCleanup) => {
+      const defaults = theme.value
       if (mode && defaults) onCleanup(enterScope(`layout:${mode}`, defaults))
     },
     { immediate: true },
