@@ -8,7 +8,7 @@
 - 点星标收藏或取消收藏。在已收藏图标的详情中可选择分组，或输入新组名并按回车。清除组名可恢复为未分组。进入「收藏」后可按组筛选。
 - 图库和选择器共享当前浏览器同源存储。查看详情、成功复制或在选择器中选中图标时更新「最近使用」，按时间保留 50 个不重复的名称。清空历史不影响收藏。禁用本地存储时仅在当前页面有效。
 - 收藏和历史记录仅显示当前索引中存在的图标。它们不参与生产构建，详情页和相似图标检索也仅供开发环境使用。
-- 「已引用」展示 `src` 中带引号的完整图标名和 `ICON_NAMES`，包含开发示例，可能包含注释中的名称。查看生产实际输出请检查 `dist/icon-library/index.json`。
+- 「已引用」合并 `src` 中的静态引用和 `ICON_NAMES`。在图标详情中展开「引用位置」，查看源文件、行列和代码片段。点击路径可用 VS Code 定位，浏览器首次打开可能需要确认。
 - 「内置」展示 `BaseIcon` 使用的 6 个图形，支持用 `base:layers` 等名称在 `AppIcon` 中复用。原有 `BaseIcon` 继续使用内联路径。
 
 | 图库                             | 图标名前缀                                   |
@@ -41,6 +41,19 @@ const icon = ref('ion:layers-outline')
 
 后台菜单保存名称字符串。展示组件只请求当前图标文件，使用 CSS 遮罩跟随文字颜色。图标按钮需设置可访问名称。选择器打开时读取索引，按行虚拟滚动，支持英文名称、部分常用中文关键词和样式分类。
 
+## TypeScript 智能提示
+
+`AppIcon` 的 `name` 和 `fallback` 支持静态名称补全和拼写检查。VS Code 中可使用 Vue - Official 扩展获得模板提示。配置项可用 `IconName` 校验完整名称，也可指定图库来缩小候选范围。
+
+```ts
+import type { IconName } from '@/components/icons'
+
+const home: IconName = 'ion:home-outline'
+const settings: IconName<'tabler'> = 'tabler:settings'
+```
+
+启动开发服务和运行 `npm run typecheck` 时会同步本地类型，也可运行 `npm run icons:types` 手动生成 `types/icon-names.generated.d.ts`。声明只用于开发，不会把整个图库带入业务代码。后台传入的普通 `string` 仍可使用，发布时需明确列出可能的值。
+
 ## 图标属性
 
 ```vue
@@ -52,6 +65,15 @@ const icon = ref('ion:layers-outline')
 - `size` 默认跟随字号，支持像素数值和 CSS 长度。`color` 默认继承文字颜色，支持 CSS 颜色以及 `primary`、`accent`、`success`、`warning`、`error`、`info`、`secondary`、`foreground`。
 - `rotate` 接受顺时针角度，`flip` 可选 `horizontal`、`vertical`、`both`。持续旋转 `spin` 可与两者同时使用，系统偏好减少动态效果时自动停用。
 - `title` 为图标提供提示和可访问名称，省略时作为装饰图标。动态名称无效或主图加载失败时显示 `fallback`。备用图标也须随应用发布，写成完整字面量即可。静态名称拼写错误仍会在构建时报告。
+
+## 构建分析
+
+点击图库顶部的「构建分析」，在内存中运行一次生产构建，保留当前 `dist`。可按名称搜索、按来源筛选，展开每项查看引用位置。修改代码后点击「重新分析」。图标详情同时展示上次成功分析的打包状态。
+
+- 「源码图标」按名称去重，扫描 `src` 中的 Vue、JS、TS 和 JSON 等文件，跳过注释、样式块和类型声明。同一名称出现多次只增加引用次数。「仅源码」包括开发示例和被构建移除的引用。
+- 「生产代码」来自构建后的 JS。「后台清单」来自启动当前进程前设置的 `ICON_NAMES`。两个来源可重叠，输出按名称去重。字节数只统计原始 SVG，不含索引、许可或传输压缩。
+- `npm run icons:check` 会检查本地资源、缺失引用、生产 SVG 和索引，失败时返回非零退出码，已接入 `npm run check`。`npm run icons:report` 还会列出每个图标的来源、字节数和文件位置。
+- 检测到带图库前缀的动态拼接时会提示检查清单。静态分析无法枚举运行时的所有可能值，需自行维护后台和动态名称。
 
 ## 构建与部署
 

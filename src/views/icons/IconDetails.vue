@@ -14,7 +14,7 @@ import { iconSetOf } from '@/components/icons/names'
 
 import { componentCode, relatedIndex } from './details'
 import IconLocations from './IconLocations.vue'
-import { refreshUsage, usage, usageFailed } from './usage'
+import { lastReport, refreshUsage, usage, usageFailed } from './usage'
 
 import type { IconOptions } from './details'
 import type { IconEntry } from '@/components/icons/search'
@@ -330,6 +330,16 @@ defineExpose({ open })
             重新读取
           </button>
           <template v-else-if="usage">
+            <div v-if="lastReport && !lastReport.error">
+              上次分析 ·
+              {{
+                lastReport.retained.includes(name)
+                  ? '生产代码引用'
+                  : lastReport.extra.includes(name)
+                    ? '后台清单指定'
+                    : '未进入生产包'
+              }}
+            </div>
             <div v-if="usage.extra.includes(name)">已在 ICON_NAMES 中指定</div>
             <div v-if="!locations.length">src 中没有静态引用</div>
             <IconLocations

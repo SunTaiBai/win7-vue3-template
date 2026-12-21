@@ -16,12 +16,14 @@ import BaseIcon from '@/core/components/BaseIcon.vue'
 import { useTheme } from '@/core/composables/useTheme'
 
 import { componentCode } from './details'
+import IconAnalysis from './IconAnalysis.vue'
 import IconDetails from './IconDetails.vue'
 
 import type { IconOptions } from './details'
 import type { IconEntry } from '@/components/icons/search'
 
 const entries = shallowRef<IconEntry[]>([])
+const analysis = ref<InstanceType<typeof IconAnalysis>>()
 const details = ref<InstanceType<typeof IconDetails>>()
 const query = ref('')
 const { dark, setMode } = useTheme()
@@ -75,6 +77,13 @@ async function copyIcon(
           />
           <div class="tools">
             <span aria-live="polite">{{ count.toLocaleString() }} 个图标</span>
+            <button
+              type="button"
+              class="analyze"
+              @click="analysis?.open()"
+            >
+              构建分析
+            </button>
             <RouterLink to="/">项目导航</RouterLink>
             <button
               type="button"
@@ -108,6 +117,10 @@ async function copyIcon(
         </button>
       </template>
     </IconBrowser>
+    <IconAnalysis
+      ref="analysis"
+      :total="entries.length"
+    />
     <IconDetails
       ref="details"
       :entries="entries"
@@ -168,7 +181,7 @@ input:focus {
   color: inherit;
   text-decoration: none;
 }
-.tools button {
+.tools button:not(.analyze) {
   padding: 6px;
   font-size: 18px;
   border-radius: var(--radius);
@@ -181,7 +194,7 @@ button:hover {
   color: rgb(var(--color-accent));
   text-decoration: underline;
 }
-@media (max-width: 920px) {
+@media (max-width: 1100px) {
   header {
     height: auto;
     grid-template-columns: auto 1fr;
@@ -203,7 +216,7 @@ button:hover {
     font-size: 16px;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 450px) {
   .tools span {
     display: none;
   }

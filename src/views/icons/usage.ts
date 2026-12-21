@@ -4,8 +4,9 @@
  */
 import { ref, shallowRef } from 'vue'
 
-import type { IconUsage } from '#/icon-analysis'
+import type { IconReport, IconUsage } from '#/icon-analysis'
 
+export const lastReport = shallowRef<IconReport>()
 export const usage = shallowRef<IconUsage>()
 export const usageFailed = ref(false)
 
