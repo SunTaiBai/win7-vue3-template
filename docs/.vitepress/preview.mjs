@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue'
 import { extname, resolve } from 'node:path'
 import { env } from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
-import { build } from 'vite'
+import { build, normalizePath } from 'vite'
 
 import { alias } from '../../build/aliases'
 import { iconLibrary } from '../../build/iconLibrary'
@@ -57,12 +57,21 @@ const types = {
 export const previewDev = {
   name: 'docs-previews',
   apply: 'serve',
+  // VitePress 的数据加载器可能保留已失效的模块 ID，仅把仍在模块图中的更新交给 Vite。
+  handleHotUpdate: {
+    order: 'post',
+    handler({ modules }) {
+      if (modules.some((mod) => !mod)) return modules.filter(Boolean)
+    },
+  },
   configureServer(server) {
     for (const [name, root] of Object.entries(roots)) {
       let pending
-      server.watcher.add([root, alias['@']])
+      const directories = [root, alias['@']].map(normalizePath)
+      server.watcher.add(directories)
       server.watcher.on('change', (file) => {
-        if (file.startsWith(root) || file.startsWith(alias['@'])) pending = undefined
+        const path = normalizePath(file)
+        if (directories.some((dir) => path.startsWith(`${dir}/`))) pending = undefined
       })
       server.middlewares.use(`/${name}/`, async (req, res, next) => {
         try {
