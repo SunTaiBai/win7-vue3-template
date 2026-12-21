@@ -384,9 +384,7 @@ function escape() {
               v-if="!moving || drop.anchor"
               class="dk-preview"
               :style="cssBox(drop.box)"
-            >
-              {{ drop.anchor ? '' : drop.label }}
-            </div>
+            />
             <div
               v-if="drop.guide"
               class="dk-guide"

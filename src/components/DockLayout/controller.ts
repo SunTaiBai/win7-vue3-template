@@ -478,6 +478,7 @@ export function createDock(props: DockProps) {
     transfer: shallowRef<{
       id: string
       token: string
+      label: string
       offsetX: number
       offsetY: number
       source: string

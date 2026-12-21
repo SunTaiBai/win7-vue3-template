@@ -16,7 +16,27 @@ interface Drop {
   anchor?: Anchor
   reorder?: string
   guide?: Rect
-  label: string
+}
+// 指针拖动只更新标题的位置，原生跨窗拖动则直接让浏览器携带标题。
+function dragTitle(host: HTMLElement, text: string) {
+  const doc = host.ownerDocument
+  const el = doc.createElement('div')
+  el.className = 'dk-drag-title'
+  el.textContent = text
+  el.setAttribute('aria-hidden', 'true')
+  host.append(el)
+  const width = el.offsetWidth,
+    height = el.offsetHeight
+  return {
+    el,
+    follow({ clientX: x, clientY: y }: MouseEvent) {
+      const left =
+        x + width + 16 <= doc.documentElement.clientWidth ? x + 14 : Math.max(0, x - width - 14)
+      const top =
+        y + height + 20 <= doc.documentElement.clientHeight ? y + 18 : Math.max(0, y - height - 12)
+      el.style.transform = `translate3d(${left}px, ${top}px, 0)`
+    },
+  }
 }
 const inside = (r: Rect, x: number, y: number) =>
   x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h
@@ -42,6 +62,7 @@ export function useGesture(
 ) {
   const { state, locked, panels, transfer } = dock
   const drop = shallowRef<Drop>()
+  let badge: ReturnType<typeof dragTitle> | undefined
   let cancel: (() => void) | undefined
   onBeforeUnmount(() => cancel?.())
   watch(
@@ -147,6 +168,7 @@ export function useGesture(
       id,
       source: surface.value.id,
       token: uid(),
+      label: dock.selected(id).map(dock.title).join(' · '),
       offsetX: start ? event.clientX - bounds.left + el.scrollLeft - start.x : dock.rect(id).w / 2,
       offsetY: start ? event.clientY - bounds.top + el.scrollTop - start.y : 16,
     }
@@ -167,7 +189,6 @@ export function useGesture(
     const bounds = el.getBoundingClientRect()
     const x = event.clientX - bounds.left + el.scrollLeft,
       y = event.clientY - bounds.top + el.scrollTop
-    const label = dock.selected(id).map(dock.title).join(' · ')
     const full = frame && frame.tree === node && (!tab || tabs(node).length === 1)
     const start = full ? layers.find((l) => l.frame === frame)?.box : undefined
     const floating = !!frame && !frame.parked && !dock.popouts.targets.has(frame.id)
@@ -185,7 +206,6 @@ export function useGesture(
     const motion = frame && start ? { id: frame.id, box: atPointer(start) } : undefined
     function anchor(r: Rect, side: Position, target?: string): Drop {
       return {
-        label,
         moving: motion,
         dockable,
         box: half(r, side),
@@ -209,7 +229,6 @@ export function useGesture(
               h: r.height,
             },
             reorder: over,
-            label: '',
           }
         }
       }
@@ -249,7 +268,6 @@ export function useGesture(
       if (!canFloat) return
       return {
         box: motion?.box ?? atPointer(dock.rect(id)),
-        label,
         guide,
         moving: motion,
         dockable,
@@ -282,6 +300,8 @@ export function useGesture(
     }
   }
   function clearPreview() {
+    badge?.el.remove()
+    badge = undefined
     dock.dragging.value = new Set()
     moving.value = undefined
     drop.value = undefined
@@ -303,6 +323,13 @@ export function useGesture(
       e,
       (_dx, _dy, event) => {
         projectDrag(event, source)
+        if ((!drop.value?.moving || drop.value.dockable) && stage.value) {
+          badge ??= dragTitle(stage.value, source.label)
+          badge.follow(event)
+        } else if (badge) {
+          badge.el.remove()
+          badge = undefined
+        }
       },
       () => apply(id, drop.value),
     )
@@ -316,6 +343,11 @@ export function useGesture(
     }
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData(type, source.token)
+    if (stage.value) {
+      const { el } = dragTitle(stage.value, source.label)
+      event.dataTransfer.setDragImage(el, -14, -18)
+      window.setTimeout(() => el.remove(), 0)
+    }
     transfer.value = source
   }
   function dragOver(event: DragEvent) {

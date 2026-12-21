@@ -387,6 +387,24 @@
 .dk-ne:before {
   left: auto;
 }
+.dk-drag-title {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10001;
+  pointer-events: none;
+  max-width: min(320px, 80vw);
+  padding: 5px 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 1px solid var(--dk-blue);
+  border-radius: var(--dk-radius);
+  color: var(--dk-ink);
+  background: var(--dk-paper);
+  box-shadow: 0 3px 12px #081c4233;
+  font-weight: 600;
+}
 .dk-preview,
 .dk-guide {
   pointer-events: none;
