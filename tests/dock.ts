@@ -168,7 +168,7 @@ void test('待停靠和自由悬浮面板都在窗口中央打开，手动停靠
     ['b', true],
     ['c', false],
   ] as const) {
-    s.windows.push({ id: `frame-${  id}`, tree: leaf(id), ...rect, dockable })
+    s.windows.push({ id: `frame-${id}`, tree: leaf(id), ...rect, dockable })
     assert.equal(s.root, root)
   }
   move(s, 'b', { ...rect, x: 12, y: 65 })

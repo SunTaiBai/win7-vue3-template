@@ -245,29 +245,48 @@ function escape() {
                 class="dk-tabs"
                 role="tablist"
               >
-                <button
+                <div
                   v-for="t in p.group.tabs"
                   :key="t.id"
-                  :title="title(t)"
-                  :data-tab-id="t.id"
-                  role="tab"
-                  :aria-selected="p.group.active === t.id"
+                  class="dk-tab-entry"
+                  role="presentation"
                   :class="{ chosen: p.group.active === t.id, multi: p.group.tabs.length > 1 }"
-                  :draggable="native && allowed(t.id, 'move')"
-                  @pointerdown.stop="begin($event, t.id)"
-                  @dragstart.stop="startDrag($event, t.id)"
-                  @dragend.stop="endDrag"
-                  @click="dock.activate(t.id)"
                   @contextmenu.stop.prevent="menu?.show($event, t.id)"
                 >
-                  <AppIcon :name="registry.get(t.type)?.icon ?? 'ion:cube-outline'" />
-                  {{ title(t) }}
-                  <AppIcon
-                    v-if="t.pinned || (state.fixed && centerId === t.id)"
-                    name="ion:pin-outline"
-                  />
-                  <small v-if="t.channel && t.channel !== 'A'">{{ t.channel }}</small>
-                </button>
+                  <button
+                    :title="title(t)"
+                    :data-tab-id="t.id"
+                    role="tab"
+                    :aria-selected="p.group.active === t.id"
+                    :draggable="native && allowed(t.id, 'move')"
+                    @pointerdown.stop="begin($event, t.id)"
+                    @dragstart.stop="startDrag($event, t.id)"
+                    @dragend.stop="endDrag"
+                    @click="dock.activate(t.id)"
+                  >
+                    <AppIcon :name="registry.get(t.type)?.icon ?? 'ion:cube-outline'" />
+                    {{ title(t) }}
+                    <AppIcon
+                      v-if="t.pinned || (state.fixed && centerId === t.id)"
+                      name="ion:pin-outline"
+                    />
+                    <small v-if="t.channel && t.channel !== 'A'">{{ t.channel }}</small>
+                  </button>
+                  <button
+                    v-if="p.group.tabs.length > 1"
+                    class="dk-close dk-close-tab"
+                    :title="`关闭${title(t)}`"
+                    :aria-label="`关闭${title(t)}`"
+                    :disabled="!allowed(t.id, 'close')"
+                    :draggable="native"
+                    @dragstart.stop.prevent
+                    @pointerdown.stop
+                    @dblclick.stop
+                    @click.stop="dock.close(t.id)"
+                  >
+                    <AppIcon name="ion:close-outline" />
+                  </button>
+                </div>
               </div>
               <div
                 class="dk-actions"
@@ -314,9 +333,18 @@ function escape() {
                   <AppIcon :name="max ? 'ion:contract-outline' : 'ion:square-outline'" />
                 </button>
                 <button
-                  title="关闭"
-                  :disabled="!allowed(p.group.active, 'close')"
-                  @click="dock.close(p.group.active)"
+                  class="dk-close"
+                  :class="{ 'dk-close-group': p.group.tabs.length > 1 }"
+                  :title="p.group.tabs.length > 1 ? '关闭整组' : '关闭'"
+                  :aria-label="
+                    p.group.tabs.length > 1
+                      ? `关闭整组（${p.group.tabs.length} 个标签）`
+                      : `关闭${activeTitle(p.group)}`
+                  "
+                  :disabled="!allowed(p.group.id, 'close')"
+                  :draggable="native"
+                  @dragstart.stop.prevent
+                  @click.stop="dock.close(p.group.id)"
                 >
                   <AppIcon name="ion:close-outline" />
                 </button>
