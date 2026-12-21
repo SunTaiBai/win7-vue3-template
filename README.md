@@ -14,6 +14,12 @@ npm run dev
 
 访问 http://127.0.0.1:5173/ 。生产预览先执行 `npm run build`，再用 `npm run preview` 访问 http://127.0.0.1:4173/ 。端口被占用时以终端输出为准。部署 dist 目录，History 路由需要服务器把前端路径回退到 index.html。
 
+## 文档站
+
+在项目根目录运行 `npm run docs:dev` 启动 VitePress，访问终端显示的地址。直接编辑 `docs/` 下的 Markdown 文件即可预览修改，新增页面时同步更新 `docs/.vitepress/config.mjs` 的侧边栏。
+
+运行 `npm run docs:build` 生成静态站点到 `docs/.vitepress/dist/`，再用 `npm run docs:preview` 本地预览。文档站与业务应用独立构建。
+
 ## 日常开发
 
 新增一个简单页面只需创建 `src/views/模块名/index.vue`，再到 [路由列表](src/router/index.ts) 添加一条记录。[业务开发指南](docs/development.md)提供可复制的页面和路由示例。

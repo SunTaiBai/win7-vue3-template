@@ -3,5 +3,13 @@
  * @author SGJ
  */
 export default {
-  ignores: ['**/node_modules/**', 'dist/**', 'coverage/**', '.npm-cache/**', '**/.vite/**'],
+  ignores: [
+    '**/node_modules/**',
+    'dist/**',
+    'docs/.vitepress/dist/**',
+    'docs/.vitepress/cache/**',
+    'coverage/**',
+    '.npm-cache/**',
+    '**/.vite/**',
+  ],
 }
