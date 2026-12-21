@@ -1,23 +1,15 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 
-import { clamp, fit, minimum, ratios, resize } from '../layout/geometry'
-import { allNodes, copy, locate, tabs, uid } from '../layout/tree'
+import { clamp } from '../layout/geometry'
 import { startFloatDrag } from './floatDrag'
+import { usePointer } from './pointer'
+import { useDropTargets } from './targets'
 
-import type { Layer, Surface } from '../canvas/surface'
-import type { Bar } from '../layout/geometry'
-import type { Anchor, Position, Rect } from '../types'
+import type { Surface } from '../canvas/surface'
 import type { DockController } from '../workspace/controller'
+import type { DragSource, DropTarget } from './types'
 import type { Ref } from 'vue'
 
-interface Drop {
-  box: Rect
-  moving?: Rect
-  dockable?: boolean
-  anchor?: Anchor
-  reorder?: string
-  guide?: Rect
-}
 // 指针拖动只更新标题的位置，原生跨窗拖动则直接让浏览器携带标题。
 function dragTitle(host: HTMLElement, text: string) {
   const doc = host.ownerDocument
@@ -39,272 +31,21 @@ function dragTitle(host: HTMLElement, text: string) {
     },
   }
 }
-const inside = (r: Rect, x: number, y: number) =>
-  x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h
-function half(r: Rect, side: Position): Rect {
-  const { x, y, w, h } = r
-  if (side === 'center') return { x, y, w, h }
-  if (side === 'top' || side === 'bottom')
-    return { x, y: side === 'top' ? y : y + h / 2, w, h: h / 2 }
-  return { x: side === 'left' ? x : x + w / 2, y, w: w / 2, h }
-}
-function edge(r: Rect, x: number, y: number, d: number): Position | undefined {
-  const distances = [x - r.x, r.x + r.w - x, y - r.y, r.y + r.h - y]
-  const min = Math.min(...distances)
-  return min <= d
-    ? (['left', 'right', 'top', 'bottom'] as const)[distances.indexOf(min)]
-    : undefined
-}
+
 export function useGesture(
   dock: DockController,
   surface: Surface,
   stage: Ref<HTMLElement | undefined>,
 ) {
-  const { state, locked, panels, transfer } = dock
-  const drop = shallowRef<Drop>()
+  const { locked, transfer } = dock
+  const drop = shallowRef<DropTarget>()
   let badge: ReturnType<typeof dragTitle> | undefined
   let moving: HTMLElement | undefined
   let stopFloatDrag: (() => void) | undefined
-  let cancel: (() => void) | undefined
-  onBeforeUnmount(() => cancel?.())
-  watch(
-    dock.ready,
-    (ready) => {
-      if (!ready) cancel?.()
-    },
-    { flush: 'sync' },
-  )
-  function track(
-    start: PointerEvent,
-    update: (dx: number, dy: number, e: PointerEvent) => void,
-    finish?: () => void,
-  ) {
-    if (cancel || locked.value || surface.value.expanded || start.button !== 0) return
-    const win = stage.value?.ownerDocument.defaultView ?? window
-    const before = state.value
-    let moved = false
-    function move(e: PointerEvent) {
-      if (e.pointerId !== start.pointerId) return
-      const dx = e.clientX - start.clientX,
-        dy = e.clientY - start.clientY
-      if (!moved && Math.hypot(dx, dy) < 4) return
-      moved = true
-      e.preventDefault()
-      update(dx, dy, e)
-    }
-    const suppress = (e: MouseEvent) => {
-      e.stopImmediatePropagation()
-      e.preventDefault()
-    }
-    function end(accept = false) {
-      win.removeEventListener('pointermove', move)
-      win.removeEventListener('pointerup', up)
-      win.removeEventListener('pointercancel', abort)
-      win.removeEventListener('blur', abort)
-      win.removeEventListener('keydown', key)
-      cancel = undefined
-      if (moved) {
-        win.addEventListener('click', suppress, true)
-        win.setTimeout(() => win.removeEventListener('click', suppress, true), 0)
-        if (!accept) state.value = before
-        else if (finish) finish()
-        else dock.commit(state.value, before)
-      }
-      if (finish && moved) clearPreview()
-    }
-    function abort() {
-      end()
-    }
-    function up(e: PointerEvent) {
-      if (e.pointerId === start.pointerId) end(true)
-    }
-    function key(e: KeyboardEvent) {
-      if (e.key === 'Escape') abort()
-    }
-    cancel = abort
-    win.addEventListener('pointermove', move)
-    win.addEventListener('pointerup', up)
-    win.addEventListener('pointercancel', abort)
-    win.addEventListener('blur', abort)
-    win.addEventListener('keydown', key)
-  }
-  function divide(e: PointerEvent, bars: Bar[], layer: Layer) {
-    if (bars.every((b) => b.disabled)) return
-    const before = state.value
-    track(e, (dx, dy) => {
-      const values = ratios(bars, dx, dy, layer.bars)
-      const next = copy(before)
-      for (const node of allNodes(next))
-        if ('axis' in node) node.ratio = values.get(node.id) ?? node.ratio
-      state.value = next
-    })
-  }
-  function stretch(e: PointerEvent, layer: Layer, dir: string) {
-    const f = layer.frame
-    if (!f || !dock.allowed(f.id, 'resize')) return
-    const min = minimum(f.tree, panels.value)
-    const before = state.value
-    track(e, (dx, dy) => {
-      const next = copy(before)
-      const frame = locate(next, f.id).frame
-      const size = dock.viewport(surface.value.id)
-      if (frame) Object.assign(frame, resize(layer.box, dir, dx, dy, size.w, size.h, min))
-      state.value = next
-    })
-  }
-
+  const { track, divide, stretch } = usePointer(dock, surface, stage, clearPreview)
+  const { startPoint, project, apply } = useDropTargets(dock, surface, stage)
   const native = computed(() => dock.popouts.targets.size > 0)
   const type = 'application/x-jsj-dock'
-  function startPoint(event: MouseEvent, id: string) {
-    const el = stage.value
-    if (!el || !dock.allowed(id, 'move')) return
-    const { node, tab, frame } = locate(state.value, id)
-    if (!node) return
-    const { layers } = surface.value
-    const start =
-      frame && node === frame.tree && (!tab || tabs(node).length === 1)
-        ? layers.find((l) => l.frame === frame)?.box
-        : undefined
-    const bounds = el.getBoundingClientRect()
-    return {
-      id,
-      source: surface.value.id,
-      token: uid(),
-      label: dock.selected(id).map(dock.title).join(' · '),
-      floating:
-        start && frame && !frame.parked
-          ? { id: frame.id, box: start, dockable: !!frame.dockable }
-          : undefined,
-      offsetX: start ? event.clientX - bounds.left + el.scrollLeft - start.x : dock.rect(id).w / 2,
-      offsetY: start ? event.clientY - bounds.top + el.scrollTop - start.y : 16,
-    }
-  }
-  // 两种拖动方式共用目标命中逻辑。坐标总是相对接收窗口，不依赖屏幕位置或缩放比例。
-  function project(
-    event: MouseEvent,
-    source: NonNullable<typeof transfer.value>,
-  ): Drop | undefined {
-    const el = stage.value
-    const { layers, rootBox, id: destination } = surface.value
-    const { id } = source
-    if (!el || !dock.allowed(id, 'move')) return
-    const canFloat = dock.allowed(id, 'float')
-    if (destination && !canFloat) return
-    const { node, tab, frame } = locate(state.value, id)
-    if (!node) return
-    const bounds = el.getBoundingClientRect()
-    const x = event.clientX - bounds.left + el.scrollLeft,
-      y = event.clientY - bounds.top + el.scrollTop
-    const full = frame && frame.tree === node && (!tab || tabs(node).length === 1)
-    const floating = !!frame && !frame.parked && !dock.popouts.targets.has(frame.id)
-    const dockable = floating && !!frame.dockable && !event.altKey
-    const free = floating && !dockable
-    const size = dock.viewport(destination)
-    function atPointer(rect: Rect) {
-      return fit(
-        { x: x - source.offsetX, y: y - source.offsetY, w: rect.w, h: rect.h },
-        size.w,
-        size.h,
-      )
-    }
-    // 浮窗跟随指针，预览框显示最终落点。命中测试始终跳过正在移动的窗口。
-    const motion = source.floating && atPointer(source.floating.box)
-    function anchor(r: Rect, side: Position, target?: string): Drop {
-      return {
-        moving: motion,
-        dockable,
-        box: half(r, side),
-        guide: target && target !== destination ? r : undefined,
-        anchor: { side, target },
-      }
-    }
-    if (motion && free && !event.shiftKey) return preview()
-    if (!event.altKey) {
-      const hovered = el.ownerDocument
-        .elementFromPoint(event.clientX, event.clientY)
-        ?.closest<HTMLElement>('[data-tab-id]')
-      if (hovered && el.contains(hovered) && tab && 'tabs' in node) {
-        const over = hovered.dataset.tabId
-        if (over && over !== tab.id && node.tabs.some((t) => t.id === over)) {
-          const r = hovered.getBoundingClientRect()
-          return {
-            box: {
-              x: r.left - bounds.left + el.scrollLeft,
-              y: r.top - bounds.top + el.scrollTop,
-              w: r.width,
-              h: r.height,
-            },
-            reorder: over,
-          }
-        }
-      }
-      if (free && !event.shiftKey) return preview()
-      const outer = !free ? edge(rootBox, x, y, 20) : undefined
-      if (outer && inside(rootBox, x, y)) return anchor(rootBox, outer, destination || undefined)
-      for (const layer of [...layers].reverse()) {
-        if (full && layer.frame === frame) continue
-        if (free && !layer.frame) continue
-        if (!free && layer.frame && !event.shiftKey) continue
-        if (!inside(layer.box, x, y)) continue
-        const p = layer.panes.find((p) => inside(p, x, y))
-        if (
-          !p ||
-          (p.group === node && (!tab || p.group.tabs.length === 1)) ||
-          (layer.frame && !canFloat)
-        )
-          break
-        const horizontal = x - p.x - p.w / 2,
-          vertical = y - p.y - p.h / 2
-        let side = edge(p, x, y, clamp(Math.min(p.w, p.h) * 0.18, 18, 54))
-        if (Math.abs(horizontal) < 17 && Math.abs(vertical) < 17) side = 'center'
-        else if (Math.abs(horizontal) < 17 && Math.abs(vertical) < 52)
-          side = vertical < 0 ? 'top' : 'bottom'
-        else if (Math.abs(vertical) < 17 && Math.abs(horizontal) < 52)
-          side = horizontal < 0 ? 'left' : 'right'
-        else if (y - p.y < 32 && x - p.x > 35 && p.x + p.w - x > 35) side = 'center'
-        if (dockable && !side) return preview(p)
-        return anchor(p, side ?? 'center', p.group.id)
-      }
-    }
-    if (!surface.value.root && !free && !event.altKey)
-      return anchor(rootBox, 'center', destination || undefined)
-    if (floating || event.altKey) return preview()
-    return undefined
-    function preview(guide?: Rect): Drop | undefined {
-      if (!canFloat) return
-      return {
-        box: motion ?? atPointer(dock.rect(id)),
-        guide,
-        moving: motion,
-        dockable,
-      }
-    }
-  }
-  function apply(id: string, target?: Drop) {
-    if (!target || !dock.allowed(id, 'move')) return
-    if (target.reorder) {
-      dock.edit((s) => {
-        const { node, tab } = locate(s, id)
-        if (!tab || !node || !('tabs' in node)) return
-        const index = node.tabs.findIndex((t) => t.id === target.reorder)
-        if (index < 0) return
-        node.tabs.splice(node.tabs.indexOf(tab), 1)
-        node.tabs.splice(index, 0, tab)
-        node.active = id
-      })
-    } else {
-      const tab = dock.selected(id)[0]
-      dock.place(
-        id,
-        target.anchor ?? {
-          ...target.box,
-          host: surface.value.id || undefined,
-          dockable: target.dockable,
-        },
-      )
-      if (tab && surface.value.compact) dock.focused.value = tab.id
-    }
-  }
   function clearPreview() {
     stopFloatDrag?.()
     stopFloatDrag = undefined
@@ -319,7 +60,7 @@ export function useGesture(
     drop.value = undefined
   }
   // 浮窗本身已经是预览。只有命中新的停靠位置时才刷新指示器。
-  function showDrop(target?: Drop) {
+  function showDrop(target?: DropTarget) {
     if (target?.moving && !target.anchor && !target.guide) target = undefined
     const last = drop.value
     if (
@@ -333,7 +74,7 @@ export function useGesture(
       return
     drop.value = target
   }
-  function projectDrag(e: MouseEvent, source: NonNullable<typeof transfer.value>) {
+  function projectDrag(e: MouseEvent, source: DragSource) {
     const target = project(e, source)
     showDrop(target)
     if (source.floating && target?.moving) {
@@ -356,7 +97,7 @@ export function useGesture(
   function drag(e: PointerEvent, id: string) {
     const source = startPoint(e, id)
     if (!source) return
-    let target: Drop | undefined
+    let target: DropTarget | undefined
     track(
       e,
       (_dx, _dy, event) => {

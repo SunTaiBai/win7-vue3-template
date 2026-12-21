@@ -9,16 +9,17 @@ import DockMenu from '../controls/DockMenu.vue'
 import { useGesture } from '../interactions/gesture'
 import { locate, tabs } from '../layout/tree'
 import { useDockLayout } from '../workspace/controller'
+import DockTabBar from './DockTabBar.vue'
 import { cssBox, useSurface } from './surface'
 
-import type { Frame, Group } from '../types'
+import type { Frame } from '../types'
 import type { Surface } from './surface'
-import type { ComponentPublicInstance, ObjectDirective } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 
 const props = defineProps<{ id: string; centerId?: string; containerWidth: number }>()
 const emit = defineEmits<{ register: [id: string, plane?: HTMLElement, surface?: Surface] }>()
 const dock = useDockLayout()
-const { state, allowed, peek, title, panels: registry, locked, show, hideSoon, focus } = dock
+const { state, allowed, peek, title, locked, show, hideSoon, focus } = dock
 const stage = ref<HTMLElement>(),
   plane = ref<HTMLElement>(),
   menu = ref<InstanceType<typeof DockMenu>>()
@@ -63,31 +64,8 @@ function begin(e: PointerEvent, id: string) {
   focus(id)
   if (!native.value || e.pointerType !== 'mouse') drag(e, id)
 }
-function activeTitle(g: Group) {
-  const tab = g.tabs.find((t) => t.id === g.active)
-  return tab ? title(tab) : '组件'
-}
-// 从抽屉或业务按钮定位到被遮住的标签时，只滚动标签栏，保留外层页面的位置。
-function revealTab(list: HTMLElement) {
-  const active = list.querySelector('.chosen')
-  if (!active || list.scrollWidth <= list.clientWidth) return
-  const tab = active.getBoundingClientRect()
-  const bar = list.getBoundingClientRect()
-  if (tab.left < bar.left || tab.width > bar.width) list.scrollLeft += tab.left - bar.left
-  else if (tab.right > bar.right) list.scrollLeft += tab.right - bar.right
-}
-const vRevealTab: ObjectDirective<HTMLElement, string> = {
-  mounted: revealTab,
-  updated(list, { value, oldValue }) {
-    if (value !== oldValue) revealTab(list)
-  },
-}
-function canDock(frame?: Frame) {
-  return frame && (!surface.value.root || !frame.dockable)
-}
-function toggleMode(id: string, frame?: Frame) {
-  if (frame?.parked) dock.restore(id)
-  else dock.setMode(id, canDock(frame) ? 'dock' : 'float')
+function openMenu(event: MouseEvent, id: string) {
+  menu.value?.show(event, id)
 }
 function equal(ids: string[]) {
   dock.edit((s) => {
@@ -175,7 +153,7 @@ function escape() {
           @mouseenter="side !== 'bottom-bar' && show(item.frame.id)"
           @mouseleave="hideSoon"
           @click="side === 'bottom-bar' ? dock.restore(item.frame.id) : show(item.frame.id)"
-          @contextmenu.prevent="menu?.show($event, item.frame.id)"
+          @contextmenu.prevent="openMenu($event, item.frame.id)"
         >
           {{ item.title }}
         </button>
@@ -226,171 +204,19 @@ function escape() {
                 @pointerdown="stretch($event, layer, dir)"
               />
             </template>
-            <div
-              v-for="p in layer.panes"
-              :key="p.group.id"
-              class="dk-bar"
-              :data-window="layer.frame?.id"
-              :data-dockable="layer.frame?.dockable || undefined"
-              :class="{
-                'dk-dragging': dock.dragging.value.has(p.group.active),
-                'dk-narrow': p.w < 280,
-              }"
-              :style="cssBox({ ...p, h: 0 }, layer.z + 2, layer.origin)"
-              :draggable="native && allowed(p.group.id, 'move')"
-              @mouseenter="layer.frame?.parked && show(layer.frame.id)"
-              @mouseleave="layer.frame?.parked && hideSoon()"
-              @pointerdown="begin($event, p.group.id)"
-              @dragstart.stop="startDrag($event, p.group.id)"
-              @dragend.stop="endDrag"
-              @dblclick="dock.maximize(p.group.active)"
-              @contextmenu.prevent="menu?.show($event, p.group.active)"
-            >
-              <button
-                v-if="
-                  layer.frame &&
-                  p === layer.panes[0] &&
-                  ('axis' in layer.frame.tree || p.group.tabs.length > 1)
-                "
-                class="dk-grip"
-                title="拖动整个悬浮组合，点击打开组合菜单"
-                :draggable="native && allowed(layer.frame.id, 'move')"
-                @pointerdown.stop="begin($event, layer.frame.id)"
-                @dragstart.stop="startDrag($event, layer.frame.id)"
-                @dragend.stop="endDrag"
-                @click.stop="menu?.show($event, layer.frame.id)"
-                @contextmenu.stop.prevent="menu?.show($event, layer.frame.id)"
-                @dblclick.stop="dock.maximize(layer.frame.id)"
-              >
-                <AppIcon name="ion:move-outline" />
-              </button>
-              <div
-                v-reveal-tab="p.group.active"
-                class="dk-tabs"
-                role="tablist"
-              >
-                <div
-                  v-for="t in p.group.tabs"
-                  :key="t.id"
-                  class="dk-tab-entry"
-                  role="presentation"
-                  :class="{ chosen: p.group.active === t.id, multi: p.group.tabs.length > 1 }"
-                  @contextmenu.stop.prevent="menu?.show($event, t.id)"
-                >
-                  <button
-                    :title="title(t)"
-                    :data-tab-id="t.id"
-                    role="tab"
-                    :aria-selected="p.group.active === t.id"
-                    :draggable="native && allowed(t.id, 'move')"
-                    @pointerdown.stop="begin($event, t.id)"
-                    @dragstart.stop="startDrag($event, t.id)"
-                    @dragend.stop="endDrag"
-                    @click="dock.activate(t.id)"
-                  >
-                    <AppIcon :name="registry.get(t.type)?.icon ?? 'ion:cube-outline'" />
-                    {{ title(t) }}
-                    <AppIcon
-                      v-if="t.pinned || (state.fixed && centerId === t.id)"
-                      name="ion:pin-outline"
-                    />
-                    <small v-if="t.channel && t.channel !== 'A'">{{ t.channel }}</small>
-                  </button>
-                  <button
-                    v-if="p.group.tabs.length > 1"
-                    class="dk-close dk-close-tab"
-                    :title="`关闭${title(t)}`"
-                    :aria-label="`关闭${title(t)}`"
-                    :disabled="!allowed(t.id, 'close')"
-                    :draggable="native"
-                    @dragstart.stop.prevent
-                    @pointerdown.stop
-                    @dblclick.stop
-                    @click.stop="dock.close(t.id)"
-                  >
-                    <AppIcon name="ion:close-outline" />
-                  </button>
-                </div>
-              </div>
-              <span
-                v-if="
-                  layer.frame?.dockable &&
-                  !layer.frame.parked &&
-                  !max &&
-                  p.w >= 360 &&
-                  allowed(p.group.active, 'move')
-                "
-                class="dk-dock-hint"
-                title="拖到面板中心合并标签，拖到边缘分屏"
-              >
-                拖动标题停靠
-              </span>
-              <div
-                class="dk-actions"
-                @pointerdown.stop
-                @dblclick.stop
-              >
-                <button
-                  :title="activeTitle(p.group) + '菜单'"
-                  @click="menu?.show($event, p.group.active)"
-                >
-                  <AppIcon name="ion:ellipsis-horizontal-outline" />
-                </button>
-                <button
-                  v-if="!max && (!surface.compact || layer.frame)"
-                  :title="
-                    layer.frame?.parked
-                      ? '重新停靠'
-                      : canDock(layer.frame)
-                        ? surface.root
-                          ? '启用拖拽停靠'
-                          : '直接停靠'
-                        : '切换为悬浮'
-                  "
-                  :disabled="!allowed(p.group.active, layer.frame ? 'move' : 'float')"
-                  @click="toggleMode(p.group.active, layer.frame)"
-                >
-                  <AppIcon :name="canDock(layer.frame) ? 'ion:pin-outline' : 'ion:copy-outline'" />
-                </button>
-                <button
-                  v-if="
-                    layer.frame &&
-                    !surface.compact &&
-                    !layer.frame.parked &&
-                    p === layer.panes[0] &&
-                    p.w >= 280
-                  "
-                  title="最小化组合"
-                  :disabled="!allowed(layer.frame.id, 'move')"
-                  @click="dock.park(layer.frame.id, 'bottom-bar')"
-                >
-                  <AppIcon name="ion:remove-outline" />
-                </button>
-                <button
-                  :title="max ? '还原' : '最大化'"
-                  :disabled="!max && !allowed(p.group.active, 'maximize')"
-                  @click="max ? (dock.max.value = '') : dock.maximize(p.group.active)"
-                >
-                  <AppIcon :name="max ? 'ion:contract-outline' : 'ion:square-outline'" />
-                </button>
-                <button
-                  class="dk-close"
-                  :class="{ 'dk-close-group': p.group.tabs.length > 1 }"
-                  :title="p.group.tabs.length > 1 ? '关闭整组' : '关闭'"
-                  :aria-label="
-                    p.group.tabs.length > 1
-                      ? `关闭整组（${p.group.tabs.length} 个标签）`
-                      : `关闭${activeTitle(p.group)}`
-                  "
-                  :disabled="!allowed(p.group.id, 'close')"
-                  :draggable="native"
-                  @dragstart.stop.prevent
-                  @click.stop="dock.close(p.group.id)"
-                >
-                  <AppIcon name="ion:close-outline" />
-                </button>
-              </div>
-            </div>
+            <DockTabBar
+              v-for="pane in layer.panes"
+              :key="pane.group.id"
+              :pane="pane"
+              :layer="layer"
+              :surface="surface"
+              :center-id="centerId"
+              :native="native"
+              @begin="begin"
+              @start-drag="startDrag"
+              @end-drag="endDrag"
+              @menu="openMenu"
+            />
             <template v-if="!locked && !max">
               <div
                 v-for="b in layer.bars"

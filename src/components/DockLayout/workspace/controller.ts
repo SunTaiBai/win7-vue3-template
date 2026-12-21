@@ -9,7 +9,8 @@ import { usePopouts } from '../windows/popout'
 import { useWorkspace } from './store'
 
 import type { Surface } from '../canvas/surface'
-import type { DockProps, Rect } from '../types'
+import type { DragSource } from '../interactions/types'
+import type { DockProps } from '../types'
 import type { InjectionKey } from 'vue'
 
 interface DockCanvas {
@@ -57,15 +58,7 @@ export function createDock(props: DockProps) {
     notify,
     canvases: shallowReactive(new Map<string, DockCanvas>()),
     dragging: shallowRef(new Set<string>()),
-    transfer: shallowRef<{
-      id: string
-      token: string
-      label: string
-      floating?: { id: string; box: Rect; dockable: boolean }
-      offsetX: number
-      offsetY: number
-      source: string
-    } | null>(null),
+    transfer: shallowRef<DragSource | null>(null),
   }
   provide(dockKey, api)
   return api
