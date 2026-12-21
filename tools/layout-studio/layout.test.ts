@@ -19,7 +19,8 @@ import {
   updateLayer,
   visibleRegions,
 } from '@/layouts/preferences/background'
-import { positionGroup, readImport, readValue, updateValue } from '@/layouts/preferences/editor'
+import { readBackup, readImport, readSession } from '@/layouts/preferences/backup'
+import { positionGroup, readValue, updateValue } from '@/layouts/preferences/editor'
 import { routeMenus } from '@/layouts/routes'
 import { useTabs } from '@/layouts/useTabs'
 
@@ -148,6 +149,27 @@ void test('导入配置补全默认值，拒绝不支持的模式和无效分组
   assert.equal(result.header?.height, 50)
   assert.throws(() => readImport('{"mode":"invalid"}'))
   assert.throws(() => readImport('{"navigation":{"split":{"left":[]}}}'))
+})
+
+void test('错误备份不覆盖已有模式，损坏的会话只回退对应分支', () => {
+  const draft: Draft = { mode: 'mixed', configs: { mixed: { sidebar: { width: 266 } } } }
+  const invalid = { header: { background: [null] } }
+  for (const data of [
+    { unknown: true },
+    { mode: 'industrial', ...invalid },
+    { mode: 'mixed', modes: { mixed: {}, industrial: invalid } },
+    { mode: 'mixed', modes: { mixed: [] } },
+    { navigation: { items: [{ type: 'menu' }] } },
+    { navigation: { split: { left: [1], right: [] } } },
+    { menu: { item: { active: { background: [{ image: 123 }] } } } },
+    { appearance: { sidebar: { collapsedBackground: [{ gradient: {} }] } } },
+  ])
+    assert.throws(() => readBackup(JSON.stringify(data), ['mixed', 'industrial', 'sidebar'], draft))
+  assert.equal(draft.configs.mixed?.sidebar?.width, 266)
+  const saved = { mode: 'mixed', configs: { ...draft.configs, industrial: invalid } }
+  assert.deepEqual(readSession(JSON.stringify(saved)), draft)
+  assert.throws(() => readSession('{"mode":"mixed","configs":[]}'))
+  assert.throws(() => readImport('{"header":{"height":1e999}}'))
 })
 
 const menus = ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => ({ key, title: key }))

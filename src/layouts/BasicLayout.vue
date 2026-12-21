@@ -119,6 +119,7 @@ watch(
   />
   <SettingsDrawer
     v-if="enabled && loaded"
+    :key="policy.storageKey"
     v-model:show="visible"
     :config="config"
     :draft="draft"

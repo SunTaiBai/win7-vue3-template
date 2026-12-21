@@ -2,10 +2,20 @@
  * @file 管理布局草稿、撤销重做和配置导入导出。
  * @author SGJ
  */
-import { computed, inject, onScopeDispose, provide, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  getCurrentScope,
+  inject,
+  onScopeDispose,
+  provide,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue'
 
+import { readBackup } from './backup'
 import { editorHostKey } from './bridge'
-import { readBackup, updateValue } from './editor'
+import { updateValue } from './editor'
 import { downloadFile, layoutFile, snapshot } from './transfer'
 
 import type { LayoutProject } from '../project'
@@ -86,6 +96,8 @@ export function useEditor(
     )
   }
 
+  /** 切换用户或退出布局后，尚未读完的文件不能写入下一份草稿。 */
+  const scope = getCurrentScope()
   /** 按授权读取本地标识图片或导入布局配置。 */
   async function upload(event: Event, logo = false) {
     const input = event.target as HTMLInputElement,
@@ -96,18 +108,23 @@ export function useEditor(
       if (logo && can('brand.logo')) {
         const reader = new FileReader()
         /** 将标识图片保存为可随配置导出的数据地址。 */
-        reader.onload = () => replace(updateValue(props.config, 'brand.logo', reader.result))
+        reader.onload = () => {
+          if (scope?.active !== false && can('brand.logo') && typeof reader.result === 'string')
+            replace(updateValue(props.config, 'brand.logo', reader.result))
+        }
         reader.readAsDataURL(file)
       } else if (props.policy.full) {
         if (/\.ts$/i.test(file.name)) {
           notice.value = 'TS 用于项目接入。请选择“导出配置”中的 JSON 备份。'
           return
         }
-        commit(readBackup(await file.text(), props.policy.list, props.draft))
+        const json = await file.text()
+        if (scope?.active === false || !props.policy.full) return
+        commit(readBackup(json, props.policy.list, props.draft))
         notice.value = '已导入配置'
       }
     } catch {
-      notice.value = '导入失败，请检查 JSON 备份和允许的布局模式'
+      notice.value = '导入失败，已保留原配置。请检查 JSON 备份、图层和允许的布局模式'
     }
   }
   /** 临时文件只在编辑会话中使用短地址，导出时才把图片嵌入配置。 */
