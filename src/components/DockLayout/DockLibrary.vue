@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTimeoutFn } from '@vueuse/core'
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
@@ -15,11 +16,26 @@ const dock = useDockLayout()
 const { panels, state, locked, allowed } = dock
 const root = ref<HTMLElement>()
 const trigger = ref<HTMLButtonElement>()
+const drawerId = useId()
 const expanded = ref(false)
+const faded = ref(false)
+const fade = useTimeoutFn(() => {
+  faded.value = true
+}, 5000)
 const query = ref('')
 const pending = ref(new Map<string, Mode>())
+function wake() {
+  faded.value = false
+  if (!expanded.value) fade.start()
+}
+function openDrawer() {
+  fade.stop()
+  faded.value = false
+  expanded.value = true
+}
 function hide() {
   expanded.value = false
+  wake()
   query.value = ''
   pending.value.clear()
 }
@@ -130,138 +146,146 @@ function toggle(item: Row, event: Event) {
 
 <template>
   <div
+    v-show="!dock.transfer.value && !dock.dragging.value.size"
     ref="root"
     class="dk-library"
   >
     <button
       ref="trigger"
+      type="button"
       class="dk-library-trigger"
-      title="添加组件"
+      :class="{ faded }"
+      :title="expanded ? '收起组件列表' : '添加组件'"
       aria-label="添加组件"
+      :aria-controls="expanded ? drawerId : undefined"
       :aria-expanded="expanded"
-      @click="expanded ? hide() : (expanded = true)"
+      @pointerenter="wake"
+      @focus="wake"
+      @click="expanded ? hide() : openDrawer()"
     >
       <AppIcon
-        name="ion:grid-outline"
-        :size="19"
+        :name="expanded ? 'ion:chevron-back-outline' : 'ion:grid-outline'"
+        :size="20"
       />
-      <AppIcon :name="expanded ? 'ion:chevron-back-outline' : 'ion:chevron-forward-outline'" />
     </button>
-    <aside
-      v-if="expanded"
-      class="dk-drawer"
-      aria-label="添加组件"
-    >
-      <div class="dk-drawer-heading">
-        <strong>添加组件</strong>
-        <button
-          title="收起组件列表"
-          @click="hide"
-        >
-          <AppIcon
-            name="ion:close-outline"
-            :size="18"
-          />
-        </button>
-      </div>
-      <label class="dk-search">
-        <AppIcon name="ion:search-outline" />
-        <input
-          v-model="query"
-          placeholder="搜索组件"
-          aria-label="搜索组件"
-        />
-      </label>
-      <div class="dk-catalog">
-        <section
-          v-for="[label, rows] in groups"
-          :key="label"
-        >
-          <h3>
-            {{ label }}
-            <span>{{ rows.filter((r) => r.tab).length }} / {{ rows.length }}</span>
-          </h3>
-          <div
-            v-for="item in rows"
-            :key="item.key"
-            class="dk-entry"
-            :data-type="item.panel.id"
+    <Transition name="dk-slide">
+      <aside
+        v-if="expanded"
+        :id="drawerId"
+        class="dk-drawer"
+        aria-label="添加组件"
+      >
+        <div class="dk-drawer-heading">
+          <strong>添加组件</strong>
+          <button
+            title="收起组件列表"
+            @click="hide"
           >
+            <AppIcon
+              name="ion:close-outline"
+              :size="18"
+            />
+          </button>
+        </div>
+        <label class="dk-search">
+          <AppIcon name="ion:search-outline" />
+          <input
+            v-model="query"
+            placeholder="搜索组件"
+            aria-label="搜索组件"
+          />
+        </label>
+        <div class="dk-catalog">
+          <section
+            v-for="[label, rows] in groups"
+            :key="label"
+          >
+            <h3>
+              {{ label }}
+              <span>{{ rows.filter((r) => r.tab).length }} / {{ rows.length }}</span>
+            </h3>
             <div
-              class="dk-mode"
-              role="group"
-              :aria-label="item.title + '显示方式'"
+              v-for="item in rows"
+              :key="item.key"
+              class="dk-entry"
+              :data-type="item.panel.id"
             >
-              <button
-                v-for="(text, key) in modes"
-                :key="key"
-                :disabled="item.fixed"
-                :aria-pressed="item.mode === key"
-                @click="choose(item, key)"
+              <div
+                class="dk-mode"
+                role="group"
+                :aria-label="item.title + '显示方式'"
               >
-                {{ text }}
+                <button
+                  v-for="(text, key) in modes"
+                  :key="key"
+                  :disabled="item.fixed"
+                  :aria-pressed="item.mode === key"
+                  @click="choose(item, key)"
+                >
+                  {{ text }}
+                </button>
+              </div>
+              <input
+                type="checkbox"
+                :aria-label="item.title"
+                :checked="!!item.tab"
+                :disabled="item.disabled"
+                :title="item.tab ? '关闭此组件' : item.hint || '添加到当前窗口'"
+                @change="toggle(item, $event)"
+              />
+              <button
+                class="dk-entry-name"
+                :disabled="!item.tab && item.disabled"
+                :title="item.tab ? '定位到' + item.title : item.hint || item.title"
+                @click="reveal(item)"
+              >
+                <AppIcon :name="item.panel.icon ?? 'ion:cube-outline'" />
+                <span>{{ item.title }}</span>
+              </button>
+              <button
+                v-if="item.from"
+                class="dk-move-here"
+                :disabled="item.disabled"
+                :title="item.hint"
+                :aria-label="item.hint"
+                @click="add(item)"
+              >
+                从{{ item.from }}移入
+              </button>
+              <button
+                v-if="item.panel.multiple && item.tab && !item.index"
+                class="dk-another"
+                :disabled="locked"
+                :title="'再添加一个' + item.panel.title"
+                @click="add(item)"
+              >
+                <AppIcon
+                  name="ion:add-outline"
+                  :size="18"
+                />
               </button>
             </div>
-            <input
-              type="checkbox"
-              :aria-label="item.title"
-              :checked="!!item.tab"
-              :disabled="item.disabled"
-              :title="item.tab ? '关闭此组件' : item.hint || '添加到当前窗口'"
-              @change="toggle(item, $event)"
-            />
-            <button
-              class="dk-entry-name"
-              :disabled="!item.tab && item.disabled"
-              :title="item.tab ? '定位到' + item.title : item.hint || item.title"
-              @click="reveal(item)"
-            >
-              <AppIcon :name="item.panel.icon ?? 'ion:cube-outline'" />
-              <span>{{ item.title }}</span>
-            </button>
-            <button
-              v-if="item.from"
-              class="dk-move-here"
-              :disabled="item.disabled"
-              :title="item.hint"
-              :aria-label="item.hint"
-              @click="add(item)"
-            >
-              从{{ item.from }}移入
-            </button>
-            <button
-              v-if="item.panel.multiple && item.tab && !item.index"
-              class="dk-another"
-              :disabled="locked"
-              :title="'再添加一个' + item.panel.title"
-              @click="add(item)"
-            >
-              <AppIcon
-                name="ion:add-outline"
-                :size="18"
-              />
-            </button>
+          </section>
+          <div
+            v-if="!groups.size"
+            class="dk-empty"
+          >
+            没有匹配的组件
           </div>
-        </section>
-        <div
-          v-if="!groups.size"
-          class="dk-empty"
-        >
-          没有匹配的组件
         </div>
-      </div>
-      <p>勾选表示当前窗口正在使用，取消勾选即关闭</p>
-    </aside>
+        <p>勾选表示当前窗口正在使用，取消勾选即关闭</p>
+      </aside>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
 .dk-library {
-  flex: none;
-  width: 34px;
-  padding-top: 10px;
-  border-right: 1px solid var(--dk-line);
-  background: var(--dk-paper);
+  --drawer-width: min(344px, calc(100% - 34px));
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
 }
 .dk-library button {
   display: inline-flex;
@@ -280,17 +304,39 @@ input:disabled {
   color: var(--dk-blue);
   background: var(--dk-soft);
 }
-.dk-library-trigger {
-  width: 100%;
+.dk-library .dk-library-trigger {
+  position: absolute;
+  pointer-events: auto;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 46px;
+  border: 1px solid var(--dk-line);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  box-shadow: 2px 2px 10px #071a4124;
   color: var(--dk-blue);
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 0;
+  background: var(--dk-paper);
+  transition:
+    left 160ms ease,
+    opacity 180ms ease;
+}
+.dk-library-trigger.faded {
+  opacity: 0.5;
+}
+.dk-library-trigger:focus-visible {
+  outline: 2px solid var(--dk-blue);
+  outline-offset: -2px;
+}
+.dk-library .dk-library-trigger[aria-expanded='true'] {
+  left: var(--drawer-width);
 }
 .dk-drawer {
   position: absolute;
-  inset: 0 auto 0 34px;
-  width: min(316px, calc(100% - 34px));
+  pointer-events: auto;
+  inset: 0 auto 0 0;
+  width: var(--drawer-width);
   display: flex;
   flex-direction: column;
   background: var(--dk-paper);
@@ -298,6 +344,24 @@ input:disabled {
   box-shadow: 8px 0 22px #071a4124;
   z-index: 4;
   font-size: 14px;
+}
+.dk-slide-enter-active,
+.dk-slide-leave-active {
+  transition: transform 160ms ease;
+}
+.dk-slide-enter-from,
+.dk-slide-leave-to {
+  transform: translateX(-100%);
+}
+.dk-slide-leave-active {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-library .dk-library-trigger,
+  .dk-slide-enter-active,
+  .dk-slide-leave-active {
+    transition: none;
+  }
 }
 .dk-drawer-heading,
 .dk-search,

@@ -141,8 +141,8 @@ function escape() {
       {{ title(tab) }}
     </option>
   </select>
+  <DockLibrary :id="id" />
   <div class="dk-workspace">
-    <DockLibrary :id="id" />
     <div
       class="dk-grid"
       @keydown.esc="escape"
