@@ -12,16 +12,32 @@ import type { ThemeTokens } from '../../core/theme'
 import type { LayoutConfig } from '../types'
 import type { LayoutStyle, ProjectStyle, StylePreset } from './model'
 
+/** 接受统一值或四个独立的非负值，防止无效的导入值破坏布局。 */
+function edges(value: unknown): value is [number, number, number, number] {
+  return (
+    Array.isArray(value) && value.length === 4 && value.every((n) => Number.isFinite(n) && n >= 0)
+  )
+}
 /** 仅遍历默认模型声明的字段，忽略存储中的未知键和类型不匹配的值。 */
 function apply(target: Record<string, unknown>, source: unknown) {
   if (!source || typeof source !== 'object' || Array.isArray(source)) return
   for (const [key, base] of Object.entries(target)) {
     const value = (source as Record<string, unknown>)[key]
     if (value === null || value === undefined) continue
-    if (typeof base === 'object' && base) {
+    if (
+      ['padding', 'margin', 'radius'].includes(key) &&
+      'collapsedPadding' in target &&
+      (edges(value) || (typeof value === 'number' && Number.isFinite(value) && value >= 0))
+    ) {
+      target[key] = value
+    } else if (typeof base === 'object' && base) {
       apply(base as Record<string, unknown>, value)
     } else if (typeof value === typeof base) {
-      if ((key === 'color' || key === 'background') && !colorCss(String(value))) continue
+      if (
+        (key === 'color' || key === 'background' || key === 'borderColor') &&
+        !colorCss(String(value))
+      )
+        continue
       if (
         typeof value === 'number' &&
         (!Number.isFinite(value) || (value < 0 && key !== 'letterSpacing'))
@@ -55,7 +71,17 @@ export function resolveStyle(
   style.menu.radius = radius && mode !== 'horizontal' ? radius + 2 : radius
   style.tabs.radius = radius ? radius + 1 : 0
   if (dark) apply(style, night)
-  const layers: (LayoutStyle | undefined)[] = [presets[preset], project, local, config.appearance]
+  // 快捷样式只提供默认值，不在草稿中展开为多个独立字段。
+  const detached: LayoutStyle | undefined = config.sidebar?.detached
+    ? { sidebar: { margin: 12, radius: 12, shadow: true, border: false } }
+    : undefined
+  const layers: (LayoutStyle | undefined)[] = [
+    presets[preset],
+    detached,
+    project,
+    local,
+    config.appearance,
+  ]
   for (const layer of layers) {
     apply(style, layer)
     apply(style, layer?.[dark ? 'dark' : 'light'])
@@ -80,12 +106,17 @@ export function styleVariables(style: ReturnType<typeof resolveStyle>) {
   function visit(source: object, prefix = '') {
     for (const [key, value] of Object.entries(source)) {
       const name = prefix + key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+      if (edges(value)) {
+        vars[`--_jsj-${name}`] = `var(--jsj-${name}, ${value.map((n) => `${n}px`).join(' ')})`
+        continue
+      }
       if (typeof value === 'object') {
         visit(value, `${name}-`)
         continue
       }
       let css: string
-      if (key === 'background' || key === 'color') css = colorCss(value) ?? 'inherit'
+      if (key === 'background' || key === 'color' || key === 'borderColor')
+        css = colorCss(value) ?? 'inherit'
       else if (key === 'border') css = value ? '1px solid var(--line)' : 'none'
       else if (key === 'shadow') css = value ? '0 3px 14px rgb(0 0 0 / 10%)' : 'none'
       else if (key === 'italic') css = value ? 'italic' : 'normal'
@@ -99,5 +130,18 @@ export function styleVariables(style: ReturnType<typeof resolveStyle>) {
     }
   }
   visit(style)
+  const side = style.sidebar
+  const [top, , bottom, left] = edges(side.margin) ? side.margin : Array(4).fill(side.margin)
+  vars['--_jsj-work-margin'] = side.linkWorkspace
+    ? [top, left, bottom, 0].map((n) => `${n}px`).join(' ')
+    : '0'
+  vars['--_jsj-list-padding'] = edges(side.padding)
+    ? 'var(--_jsj-sidebar-padding)'
+    : '7px var(--_jsj-sidebar-padding)'
+  if (side.shadow && side.shadowSize !== 'medium') {
+    const shadow =
+      side.shadowSize === 'large' ? '0 6px 24px rgb(0 0 0 / 16%)' : '0 2px 6px rgb(0 0 0 / 8%)'
+    vars['--_jsj-sidebar-shadow'] = `var(--jsj-sidebar-shadow, ${shadow})`
+  }
   return vars
 }

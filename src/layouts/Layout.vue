@@ -134,7 +134,8 @@ const collapsed = computed(() => !isSmall.value && folded.value)
 const sideBrand = computed(
   () =>
     hasSide.value &&
-    (c.value.brand?.position === 'sidebar' ||
+    (c.value.header?.enabled === false ||
+      c.value.brand?.position === 'sidebar' ||
       (c.value.mode === 'sidebar' && c.value.brand?.position === undefined)),
 )
 /** 按折叠状态选择侧栏宽度。 */
@@ -161,6 +162,8 @@ function chooseTop(key: string) {
     class="jsj-layout"
     :style="variables"
     :data-layout-mode="c.mode"
+    :data-full="hasSide && c.header?.placement === 'full'"
+    :data-rail-border="appearance?.sidebar.border && appearance.sidebar.borderSide"
     :data-style="appearance?.preset"
     :data-menu-indicator="appearance?.menu.active.indicator"
     :data-menu-motion="appearance?.transition.menu"
@@ -263,87 +266,87 @@ function chooseTop(key: string) {
         </button>
       </div>
     </aside>
-    <div class="jsj-body">
-      <header
-        v-if="c.header?.enabled !== false || (hasSide && isSmall)"
-        :style="{ height: headerHeight }"
-      >
-        <LayoutBackground :background="c.header?.background" />
-        <slot name="header">
-          <button
-            v-if="hasSide"
-            type="button"
-            class="jsj-toggle"
-            aria-label="切换菜单"
-            :aria-expanded="isSmall ? drawer : !collapsed"
-            @click="toggleSide"
+    <header
+      v-if="c.header?.enabled !== false || (hasSide && isSmall)"
+      :style="{ height: headerHeight }"
+    >
+      <LayoutBackground :background="c.header?.background" />
+      <slot name="header">
+        <button
+          v-if="hasSide"
+          type="button"
+          class="jsj-toggle"
+          aria-label="切换菜单"
+          :aria-expanded="isSmall ? drawer : !collapsed"
+          @click="toggleSide"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 20 20"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.5"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 20 20"
-              stroke="currentColor"
-              fill="none"
-              stroke-width="1.5"
-            >
-              <path
-                d="M2 4h16M9 10h9M2 16h16M6 8l-3 2 3 2"
-                :transform="collapsed ? 'translate(20 0) scale(-1 1)' : undefined"
-                stroke-linecap="round"
-              />
-            </svg>
-          </button>
-          <template v-if="c.mode === 'sidebar'">
-            <LayoutBrand
-              v-if="!sideBrand && c.brand"
-              :brand="c.brand"
+            <path
+              d="M2 4h16M9 10h9M2 16h16M6 8l-3 2 3 2"
+              :transform="collapsed ? 'translate(20 0) scale(-1 1)' : undefined"
+              stroke-linecap="round"
             />
-            <div
-              v-if="c.breadcrumb?.enabled !== false"
-              class="jsj-crumb"
-            >
-              <slot name="breadcrumb">
-                <span
-                  v-for="m in path"
-                  :key="m.key"
-                >
-                  <slot
-                    v-if="m.icon || $slots.icon"
-                    name="icon"
-                    :item="m"
-                  >
-                    <MenuIcon
-                      v-if="m.icon"
-                      :name="m.icon"
-                    />
-                  </slot>
-                  {{ m.title }}
-                </span>
-              </slot>
-            </div>
-          </template>
-          <LayoutNavigation
-            v-else
-            :menus="top"
-            :active-key="mixed ? path[0]?.key : activeKey"
-            :menu="c.menu"
-            :navigation="c.navigation"
-            :brand="sideBrand ? undefined : c.brand"
-            @select="chooseTop"
+          </svg>
+        </button>
+        <template v-if="c.mode === 'sidebar'">
+          <LayoutBrand
+            v-if="!sideBrand && c.brand"
+            :brand="c.brand"
+          />
+          <div
+            v-if="c.breadcrumb?.enabled !== false"
+            class="jsj-crumb"
           >
-            <template
-              v-for="(_, name) in $slots"
-              #[name]="scope"
-            >
-              <slot
-                :name="name"
-                v-bind="scope ?? {}"
-              />
-            </template>
-          </LayoutNavigation>
-          <slot name="toolbar" />
-        </slot>
-      </header>
+            <slot name="breadcrumb">
+              <span
+                v-for="m in path"
+                :key="m.key"
+              >
+                <slot
+                  v-if="m.icon || $slots.icon"
+                  name="icon"
+                  :item="m"
+                >
+                  <MenuIcon
+                    v-if="m.icon"
+                    :name="m.icon"
+                  />
+                </slot>
+                {{ m.title }}
+              </span>
+            </slot>
+          </div>
+        </template>
+        <LayoutNavigation
+          v-else
+          :menus="top"
+          :active-key="mixed ? path[0]?.key : activeKey"
+          :menu="c.menu"
+          :navigation="c.navigation"
+          :brand="sideBrand ? undefined : c.brand"
+          @select="chooseTop"
+        >
+          <template
+            v-for="(_, name) in $slots"
+            #[name]="scope"
+          >
+            <slot
+              :name="name"
+              v-bind="scope ?? {}"
+            />
+          </template>
+        </LayoutNavigation>
+        <slot name="toolbar" />
+      </slot>
+    </header>
+    <div class="jsj-body">
       <div
         v-if="c.tabbar?.enabled !== false && $slots.tabs"
         class="jsj-tabs"
@@ -382,8 +385,39 @@ function chooseTop(key: string) {
   color: rgb(var(--color-foreground, 30 41 59));
   font-size: var(--font-size, 14px);
 }
+.jsj-layout:not(.jsj-standard) {
+  flex-direction: column;
+}
+.jsj-standard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.jsj-standard > header {
+  grid-area: 1/2;
+}
+.jsj-standard > .jsj-body {
+  grid-area: 2/2;
+}
+.jsj-standard > aside:not(.jsj-drawer) {
+  grid-area: 1/1/3/2;
+}
+.jsj-standard[data-full='true'] > header {
+  grid-column: 1 / -1;
+}
+.jsj-standard[data-full='true'] > aside:not(.jsj-drawer) {
+  grid-row: 2;
+}
+.jsj-standard:not(.jsj-maximized) > aside:not(.jsj-drawer) ~ .jsj-body {
+  margin: var(--_jsj-work-margin);
+}
+.jsj-standard > aside:not(.jsj-drawer) {
+  margin: var(--_jsj-sidebar-margin);
+  border-radius: var(--_jsj-sidebar-radius);
+}
 .jsj-body,
 aside {
+  min-height: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -473,8 +507,15 @@ main {
   transition: width calc(var(--jsj-menu-time) * 2) ease-out;
   background-color: var(--_jsj-sidebar-background);
   color: var(--_jsj-sidebar-color);
-  border-right: var(--_jsj-sidebar-border);
+  border: none;
+  --rail-border: var(--_jsj-sidebar-border-width) solid var(--_jsj-sidebar-border-color);
   box-shadow: var(--_jsj-sidebar-shadow);
+}
+.jsj-standard[data-rail-border='right'] > aside {
+  border-right: var(--rail-border);
+}
+.jsj-standard[data-rail-border='all'] > aside {
+  border: var(--rail-border);
 }
 .jsj-standard .jsj-tabs {
   background-color: var(--_jsj-tabs-background);
@@ -495,7 +536,7 @@ main {
   box-shadow: var(--_jsj-footer-shadow);
 }
 .jsj-standard aside[data-collapsed='true'] .jsj-list {
-  padding-inline: 6px;
+  padding-inline: min(var(--_jsj-sidebar-collapsed-padding), 20%);
 }
 .jsj-standard aside[data-collapsed='false'] :deep(.jsj-brand) {
   justify-content: flex-start;
@@ -505,7 +546,7 @@ main {
   overflow: hidden;
 }
 .jsj-standard .jsj-list {
-  padding: 7px var(--_jsj-sidebar-padding);
+  padding: var(--_jsj-list-padding);
   scrollbar-width: thin;
 }
 .jsj-rail-controls {
@@ -574,7 +615,7 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   margin: 0 10px 0 11px;
 }
 .jsj-maximized > aside,
-.jsj-maximized > .jsj-body > header,
+.jsj-maximized > header,
 .jsj-maximized > .jsj-body > footer,
 .jsj-maximized > .jsj-mask {
   display: none;
@@ -583,6 +624,10 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   .jsj-layout aside {
     transition: none;
   }
+}
+.jsj-drawer {
+  max-width: 90%;
+  z-index: 6;
 }
 .jsj-mask {
   width: 100%;

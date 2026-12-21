@@ -10,7 +10,7 @@ const targets: Record<string, string> = {
   '.jsj-menu button': '菜单项',
   '.jsj-tabs': '标签页',
   '.jsj-layout > aside': '侧边栏',
-  '.jsj-body > header': '顶部导航',
+  '.jsj-layout > header': '顶部导航',
   '.jsj-body > main': '内容区域',
   '.jsj-body > footer': '页脚',
   '.jsj-layout': '布局',

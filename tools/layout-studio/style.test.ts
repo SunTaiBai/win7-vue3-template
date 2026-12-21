@@ -168,3 +168,32 @@ void test('将实例差异写入模式配置后，两种主题结果仍与预览
   }
   assert.equal(project.modes.sidebar.dark.menu.radius, 18)
 })
+void test('通栏与分离侧栏独立组合，默认值与移动前的混合标题兼容', () => {
+  for (const mode of ['sidebar', 'mixed'] as const) {
+    const config = resolveLayout({
+      mode,
+      header: { placement: 'full' },
+      sidebar: { detached: true },
+    })
+    assert.equal(config.brand?.position, 'start')
+    assert.equal(
+      resolveLayout({ ...config, brand: { position: 'sidebar' } }).brand?.position,
+      'sidebar',
+    )
+    const style = resolveStyle(config, {}, {})
+    assert.equal(style?.sidebar.margin, 12)
+    assert.equal(style?.sidebar.radius, 12)
+    assert.equal(styleVariables(style)?.['--_jsj-work-margin'], '12px 12px 12px 0px')
+    const custom = resolveStyle(
+      {
+        ...config,
+        appearance: { sidebar: { margin: [2, 3, 4, 5], padding: [1, 2, 3, 4], radius: 0 } },
+      },
+      {},
+      {},
+    )
+    assert.equal(custom?.sidebar.radius, 0)
+    assert.equal(styleVariables(custom)?.['--_jsj-work-margin'], '2px 5px 4px 0px')
+  }
+  assert.equal(resolveStyle({}, {}, {})?.sidebar.margin, 0)
+})

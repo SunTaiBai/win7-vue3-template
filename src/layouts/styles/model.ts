@@ -9,12 +9,26 @@ export type StandardMode = Exclude<LayoutMode, 'industrial'>
 /** 外观风格与导航结构相互独立。 */
 export type StylePreset = 'default' | 'simple' | 'rounded' | 'compact' | 'card'
 
+/** 边距按上右下左排列，圆角从左上顺时针排列。 */
+export type Edges = number | [number, number, number, number]
+
 /** 区域共享的填充、文字与分隔效果。 */
 const surface = { background: 'surface', color: 'foreground', border: true, shadow: false }
 
 /** 数字尺寸使用像素，时间使用毫秒。颜色引用主题变量，空字体继承页面。 */
 export const defaults = {
-  sidebar: { ...surface, padding: 8 },
+  sidebar: {
+    ...surface,
+    padding: 8 as Edges,
+    margin: 0 as Edges,
+    radius: 0 as Edges,
+    linkWorkspace: true,
+    collapsedPadding: 6,
+    borderColor: 'foreground/10',
+    borderWidth: 1,
+    borderSide: 'right' as 'right' | 'all',
+    shadowSize: 'medium' as 'small' | 'medium' | 'large',
+  },
   header: { ...surface },
   footer: { ...surface, border: false },
   content: { background: 'transparent', radius: 0, shadow: false, inset: 0 },
@@ -54,7 +68,9 @@ export const defaults = {
 }
 
 /** 深层字段可独立覆盖，省略的字段沿用上层值。 */
-type Patch<T> = { [K in keyof T]?: T[K] extends object ? Patch<T[K]> : T[K] }
+type Patch<T> = {
+  [K in keyof T]?: T[K] extends unknown[] ? T[K] : T[K] extends object ? Patch<T[K]> : T[K]
+}
 export type StyleFields = Patch<typeof defaults>
 export type LayoutStyle = StyleFields & {
   /** 先套用风格，再覆盖各区域。 */

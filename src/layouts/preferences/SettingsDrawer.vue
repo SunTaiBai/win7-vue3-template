@@ -14,7 +14,7 @@ import { themeTokensKey } from '@/core/theme/scope'
 import { hasMenuImage, menuGroups } from '../navigation'
 import { appearanceGroups } from './appearance'
 import { visibleRegions } from './background'
-import { oppositeGroup, positionGroup, readValue } from './editor'
+import { oppositeGroup, positionGroup, readValue, updateValue } from './editor'
 import {
   brand,
   dimensions,
@@ -146,6 +146,19 @@ function visible(field: Field) {
   const key = field.key
   if (!can(key)) return false
   if (mode.value === 'screen') return key.startsWith('content.')
+  if (key === 'header.placement')
+    return (
+      ['sidebar', 'mixed'].includes(mode.value) &&
+      props.config.header?.enabled !== false &&
+      props.config.sidebar?.enabled !== false
+    )
+  if (key === 'sidebar.detached' && props.config.sidebar?.enabled === false) return false
+  if (
+    key === 'brand.position' &&
+    props.config.header?.placement === 'full' &&
+    ['mixed', 'sidebar'].includes(mode.value)
+  )
+    return props.config.header.enabled !== false && props.config.sidebar?.enabled !== false
   if (key.startsWith('sidebar.')) return ['sidebar', 'mixed'].includes(mode.value)
   if (key === 'breadcrumb.enabled') return mode.value === 'sidebar'
   if (key === 'content.maxCache') return !!props.config.content?.keepAlive
@@ -196,7 +209,10 @@ function linkable(key: string) {
 function editField(field: Field, value: unknown) {
   if (linkable(field.key) && !unlinked.value.has(linkId(field.key)))
     replace(positionGroup(props.config, field.key, value))
-  else change(field, value)
+  else if (field.key === 'header.placement' && props.config.brand?.position !== false) {
+    const config = updateValue(props.config, field.key, value)
+    replace(updateValue(config, 'brand.position', value === 'full' ? 'start' : 'sidebar'))
+  } else change(field, value)
 }
 /** 恢复联动时立即按当前侧的值同步。 */
 function toggleLink(field: Field) {
@@ -239,7 +255,17 @@ const groups = computed(() => {
     {
       title: '系统标识',
       fields: brand.flatMap((f) =>
-        f.key === 'brand.position' && typeof get(f.key) === 'number' ? [f, positionField] : [f],
+        f.key === 'brand.position' && ['mixed', 'sidebar'].includes(mode.value)
+          ? [
+              {
+                ...f,
+                choices: { start: '顶栏左侧', sidebar: '侧栏顶部' },
+                help: '通栏顶栏下可将系统标题移到侧栏顶部。',
+              },
+            ]
+          : f.key === 'brand.position' && typeof get(f.key) === 'number'
+            ? [f, positionField]
+            : [f],
       ),
     },
   ]

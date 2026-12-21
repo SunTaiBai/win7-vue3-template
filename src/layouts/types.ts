@@ -239,9 +239,14 @@ export interface LayoutConfig {
     overrides?: Record<string, ItemStyle>
   }
   /** 顶部栏的高度、显示和背景。 */
-  header?: Region
+  header?: Region & {
+    /** 侧边和混合导航可让顶栏横跨整个窗口。 */
+    placement?: 'inset' | 'full'
+  }
   /** 侧栏显示与折叠尺寸。 */
   sidebar?: Region & {
+    /** 分离式采用独立圆角和留白，可由外观字段逐项覆盖。 */
+    detached?: boolean
     /** 展开宽度，单位为像素。 */
     width?: number
     /** 折叠宽度，单位为像素。 */

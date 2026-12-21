@@ -112,7 +112,32 @@ export function appearanceGroups(config: LayoutConfig, can: (path: string) => bo
       visible: side,
       fields: fields('sidebar', [
         ...surface,
-        px('padding', '左右留白', '展开时菜单与侧栏边缘之间的距离。', 36),
+        {
+          key: 'margin',
+          kind: 'edges',
+          label: '外间距',
+          help: '侧栏与顶部、内容区、底部和左侧的距离。',
+        },
+        toggle('linkWorkspace', '联动工作区', '同步工作区上下及右侧留白，使标签页和侧栏对齐。'),
+        { key: 'padding', kind: 'edges', label: '内边距', help: '菜单列表到侧栏四边的距离。' },
+        {
+          key: 'radius',
+          kind: 'edges',
+          label: '侧栏圆角',
+          help: '按左上、右上、右下、左下调整圆角。',
+        },
+        px('collapsedPadding', '折叠留白', '折叠为图标时的水平留白。', 24),
+        select('borderSide', '边框位置', '显示右侧分隔线或完整边框。', {
+          right: '仅右侧',
+          all: '四周',
+        }),
+        color('borderColor', '边框颜色'),
+        px('borderWidth', '边框宽度', '设置边框粗细。', 8),
+        select('shadowSize', '投影强度', '控制边缘投影范围。', {
+          small: '轻微',
+          medium: '普通',
+          large: '明显',
+        }),
       ]),
     },
     { title: '顶部栏', visible: header, fields: fields('header', surface) },

@@ -76,8 +76,11 @@ export function resolveLayout(config: LayoutConfig = {}) {
   const mode = config.mode ?? 'sidebar'
   const result = mergeLayoutConfig(defaults, modes[mode], config)
   if (mode !== 'industrial') normalizeAppearance(result)
-  if (mode === 'mixed' && result.brand && result.brand.position !== false)
-    result.brand.position = 'sidebar'
+  if ((mode === 'mixed' || mode === 'sidebar') && result.brand && result.brand.position !== false) {
+    if (result.header?.placement === 'full')
+      result.brand.position = config.brand?.position ?? 'start'
+    else if (mode === 'mixed') result.brand.position = 'sidebar'
+  }
   if (mode === 'screen') {
     result.header = { enabled: false }
     result.tabbar = { enabled: false }

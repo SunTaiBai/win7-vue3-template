@@ -11,6 +11,7 @@ import { themeTokensKey } from '@/core/theme/scope'
 
 import { resolveStyle } from '../styles/resolve'
 import { appearanceGroups, names } from './appearance'
+import EdgeInput from './EdgeInput.vue'
 import { readValue, updateValue } from './editor'
 import SettingField from './SettingField.vue'
 
@@ -50,9 +51,13 @@ const groups = computed(() =>
     return {
       ...group,
       selected,
-      controls: [...group.fields, ...(selected?.fields ?? [])].filter(
-        (f) => f.key !== 'appearance.tabs.radius' || style.value?.tabs.style !== 'line',
-      ),
+      controls: [...group.fields, ...(selected?.fields ?? [])].filter((f) => {
+        if (f.key === 'appearance.tabs.radius') return style.value?.tabs.style !== 'line'
+        if (f.key.startsWith('appearance.sidebar.border') && f.key !== 'appearance.sidebar.border')
+          return style.value?.sidebar.border
+        if (f.key === 'appearance.sidebar.shadowSize') return style.value?.sidebar.shadow
+        return true
+      }),
     }
   }),
 )
@@ -170,10 +175,17 @@ function value(field: Field) {
           @change="edit(target(f), $event)"
         >
           <template
-            v-if="f.kind === 'color'"
+            v-if="f.kind === 'color' || f.kind === 'edges'"
             #control
           >
+            <EdgeInput
+              v-if="f.kind === 'edges'"
+              :field="f"
+              :value="value(f)"
+              @change="edit(target(f), $event)"
+            />
             <ThemeColorInput
+              v-else
               :label="f.label"
               :value="String(value(f))"
               @update:value="edit(target(f), $event)"

@@ -12,7 +12,7 @@ export interface Field {
   /** 问号提示中展示的用途与限制。 */
   help: string
   /** 决定控件类型及输入值转换方式。 */
-  kind: 'switch' | 'number' | 'length' | 'text' | 'color' | 'select'
+  kind: 'switch' | 'number' | 'length' | 'text' | 'color' | 'select' | 'edges'
   /** 允许的最小数值。 */
   min?: number
   /** 允许的最大数值。 */
@@ -106,6 +106,19 @@ export const modeHints: Record<LayoutMode, string> = {
 }
 /** 各布局区域的显示开关。 */
 export const visibility = [
+  select(
+    'header.placement',
+    '顶栏位置',
+    '通栏顶栏横跨窗口，侧栏从顶栏下方开始。',
+    { inset: '侧栏右侧', full: '顶部通栏' },
+    'inset',
+  ),
+  toggle(
+    'sidebar.detached',
+    '分离式侧栏',
+    '为侧栏增加留白、圆角与阴影，外观中的单项设置优先。',
+    false,
+  ),
   toggle('header.enabled', '顶部栏', '显示页面上方的导航区域。隐藏后设置按钮移至右侧。'),
   toggle('sidebar.enabled', '侧边栏', '显示左侧菜单，窄屏下使用抽屉。'),
   toggle('sidebar.collapsed', '默认折叠', '进入页面时仅显示菜单图标。', false),
