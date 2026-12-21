@@ -3,13 +3,14 @@
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed, defineAsyncComponent, inject, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, provide, ref, shallowRef, watch } from 'vue'
 
 import { editorHostKey } from './preferences/bridge'
 import SettingsTrigger from './preferences/SettingsTrigger.vue'
 import { usePreferences } from './preferences/usePreferences'
 import { type LayoutProject, modeConfig, modeTheme } from './project'
 import RouterLayout from './RouterLayout.vue'
+import { menuPreviewKey } from './styles/menu'
 
 import type { Preferences } from './preferences/access'
 import type { LayoutConfig, LayoutMenuItem } from './types'
@@ -29,6 +30,8 @@ const props = withDefaults(
   }>(),
   { preferences: undefined, config: undefined, menus: undefined, project: undefined },
 )
+/** 每个布局实例的状态预览独立，抽屉关闭时释放。 */
+provide(menuPreviewKey, shallowRef())
 /** 路由布局提供实际菜单和选择目标。 */
 const host = ref<InstanceType<typeof RouterLayout>>()
 const base = computed(() => (props.project ? modeConfig(props.project) : props.config))

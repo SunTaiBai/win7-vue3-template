@@ -272,6 +272,9 @@ watch(
 /** 从业务页面选取的普通外观分组。 */
 const pickedGroup = ref('')
 const pickedState = ref<string>()
+const pickedItem = ref<string>()
+/** 允许从文档重复定位同一字段，即使用户中途已手动切换对象。 */
+const focusVersion = ref(0)
 watch(tab, (name) => {
   if (name !== '外观') pickedGroup.value = ''
   body.value?.scrollTo(0, 0)
@@ -284,7 +287,8 @@ function background(name: string) {
 /** 从页面选取区域，并在退出时恢复编辑状态。 */
 const { picking, finish } = usePicker(
   () => props.target,
-  (area, state) => {
+  (area, state, menuKey) => {
+    pickedItem.value = menuKey
     pickedState.value = state
     if (area) {
       if (area === '系统标题' && industrial.value) tab.value = '标题'
@@ -313,7 +317,11 @@ function pick() {
   picking.value = true
 }
 watch(show, (v) => {
-  if (!v) pickedGroup.value = ''
+  if (!v) {
+    pickedGroup.value = ''
+    pickedItem.value = undefined
+    pickedState.value = undefined
+  }
   if (v && picking.value) finish()
 })
 /** 只在宿主发出请求时定位字段，等异步抽屉和外观面板实际挂载后高亮。 */
@@ -333,6 +341,8 @@ if (editor)
       if (industrial.value && area) background(area[0])
       else if (key.startsWith('appearance.')) {
         tab.value = '外观'
+        focusVersion.value++
+        pickedItem.value = undefined
         for (const group of appearanceGroups(props.config, can)) {
           const state = group.states.find((s) => s.fields.some((f) => f.key === key))
           if (state || group.fields.some((f) => f.key === key)) {
@@ -609,8 +619,12 @@ if (editor)
         </template>
         <AppearancePanel
           v-if="tab === '外观' && showAppearance"
-          :key="pickedGroup + String(pickedState)"
+          :key="pickedGroup + String(pickedState) + focusVersion"
           :initial-group="pickedGroup"
+          :layout-root="target"
+          :visible="show"
+          :picked-item="pickedItem"
+          :drawer-width="Math.min(width, drawerWidth)"
           :pickable="policy.full"
           :initial-state="pickedState"
           :config="config"

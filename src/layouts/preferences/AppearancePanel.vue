@@ -22,12 +22,21 @@ import {
 import { visibleStyle } from './controls'
 import EdgeInput from './EdgeInput.vue'
 import { readValue, updateValue } from './editor'
+import MenuStatePreview from './MenuStatePreview.vue'
 import SettingField from './SettingField.vue'
 
 import type { LayoutConfig, Paint } from '../types'
 import type { Field } from './fields'
 
 const props = defineProps<{
+  /** 查找当前布局中可见的预览目标。 */
+  layoutRoot?: HTMLElement
+  /** 关闭面板时立即结束预览。 */
+  visible: boolean
+  /** 预览优先选择刚拾取的菜单项。 */
+  pickedItem?: string
+  /** 排除被抽屉覆盖的区域。 */
+  drawerWidth: number
   /** 完整编辑权限允许从页面选取配置对象。 */
   pickable?: boolean
   /** 从页面选取区域时首次打开该对象。 */
@@ -52,6 +61,14 @@ const scheme = computed(() => (tokens?.value.dark ? 'dark' : 'light'))
 /** 控件回显与实际布局共用同一个解析器。 */
 const style = computed(() => resolveStyle(props.config, tokens?.value))
 const scoped = ref(false)
+const previewing = ref(!!props.pickedItem)
+/** 只有主动选择交互态或拾取菜单时才临时改变页面外观。 */
+function selectState(label: string) {
+  if (!group.value) return
+  states[group.value.title] = label
+  previewing.value = !!group.value.menuArea
+}
+
 const states = reactive<Record<string, string>>({})
 if (props.initialGroup && props.initialState) states[props.initialGroup] = props.initialState
 /** 限定当前编辑路径，不因切换编辑范围而改变全局主题。 */
@@ -79,6 +96,9 @@ const selected = computed(() => {
   const g = group.value
   return g?.states.find((s) => s.label === states[g.title]) ?? g?.states[0]
 })
+watch([() => group.value?.title, () => props.config.mode], () => {
+  previewing.value = false
+})
 /** 基础属性与交互态分开渲染，每个小节有明确的边界。 */
 const sections = computed(() => {
   const g = group.value
@@ -98,8 +118,18 @@ watch([() => group.value?.title, () => selected.value?.key, single], () => {
 })
 /** 链接仅在本次编辑中有效，按模式、主题、区域和字段隔离。 */
 const links = reactive(new Set<string>())
+/** 仅为当前交互态生成一次可联动的授权路径。 */
+const peers = computed(
+  () =>
+    new Map(
+      selected.value?.fields.map((field) => {
+        const key = target(field)
+        return [key, statePeers(key, props.can)] as const
+      }),
+    ),
+)
 function linkId(key: string) {
-  const first = statePeers(key, props.can)[0]
+  const first = peers.value.get(key)?.[0]
   return first ? `${props.config.mode}.${first}` : ''
 }
 /** 连接时立即以当前状态为准，解除后保留各状态的最后一次修改。 */
@@ -118,7 +148,11 @@ function edit(key: string, value?: unknown) {
   )
     emit(
       'change',
-      updateValue(props.config, links.has(linkId(key)) ? statePeers(key, props.can) : key, value),
+      updateValue(
+        props.config,
+        links.has(linkId(key)) ? (peers.value.get(key) ?? key) : key,
+        value,
+      ),
     )
 }
 /** 通用与明暗覆盖分别写入独立路径。 */
@@ -271,6 +305,9 @@ function description(field: Field) {
         v-for="section in sections"
         :key="group.title + section.title"
         :open="section.interactive || !selected || !group.menuArea"
+        @toggle="
+          section.interactive && !($event.target as HTMLDetailsElement).open && (previewing = false)
+        "
       >
         <summary>
           {{ section.title }}
@@ -292,17 +329,34 @@ function description(field: Field) {
               :key="state.key"
               type="button"
               :aria-pressed="selected.key === state.key"
-              @click="states[group.title] = state.label"
+              @click="selectState(state.label)"
             >
               {{ state.label }}
             </button>
           </div>
-          <p class="hint">
-            当前编辑{{ group.menuArea ? '菜单项' : '标签' }}的{{ selected.label }}样式。
-            <template v-if="section.fields.some((f) => linkId(target(f)))">
-              点击链条同步同一属性。
-            </template>
-          </p>
+          <div class="state-hint">
+            <span v-if="section.fields.some((f) => linkId(target(f)))">点击链条同步同一属性</span>
+            <span v-else>仅修改当前状态</span>
+            <button
+              v-if="group.menuArea"
+              type="button"
+              :aria-pressed="previewing"
+              @click="previewing = !previewing"
+            >
+              {{ previewing ? '结束预览' : '预览此状态' }}
+            </button>
+          </div>
+          <MenuStatePreview
+            v-if="visible && previewing && group.menuArea"
+            :scope="group.menuArea"
+            :state="selected.key"
+            :label="selected.label"
+            :root="layoutRoot"
+            :picked="pickedItem"
+            :drawer-width="drawerWidth"
+            :config="config"
+            :appearance="style"
+          />
         </template>
         <template
           v-for="f in section.fields"
@@ -572,6 +626,18 @@ function description(field: Field) {
   border-color: rgb(var(--color-primary) / 60%);
   font-weight: 600;
 }
+.state-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 8px;
+  font-size: 12px;
+  color: rgb(var(--color-secondary));
+}
+.state-hint button {
+  color: var(--accent);
+  padding: 2px 4px;
+}
 .scope-label {
   font-size: 13px;
   font-weight: 500;
@@ -617,5 +683,23 @@ summary svg {
 }
 .reset:hover {
   background: var(--muted);
+}
+@container (max-width: 370px) {
+  .appearance {
+    --control-width: 50%;
+  }
+  .appearance :deep(.field) {
+    padding-inline: 3px;
+    gap: 3px;
+  }
+  .appearance :deep(.field > span) {
+    font-size: 12px;
+  }
+  .appearance .reset {
+    padding: 2px;
+  }
+  .appearance :deep(.field-actions) {
+    gap: 0;
+  }
 }
 </style>

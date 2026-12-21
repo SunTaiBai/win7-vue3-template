@@ -12,7 +12,7 @@ import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
 import MenuIcon from './MenuIcon.vue'
 import { trail } from './navigation'
-import { itemStyle, layoutStyleKey } from './styles/menu'
+import { itemStyle, layoutStyleKey, menuPreviewKey } from './styles/menu'
 import { hasImage } from './styles/paint'
 import { cssVariables } from './styles/resolve'
 
@@ -51,6 +51,9 @@ defineSlots<{
   }) => unknown
 }>()
 const layout = inject(layoutStyleKey, undefined)
+const preview = inject(menuPreviewKey, undefined)
+/** 仅在启用编辑器的宿主下为拾取和预览提供菜单键。 */
+const previewEnabled = !!preview
 const industrial = computed(() => (layout ? !layout.value : undefined))
 const area = computed(() =>
   props.flyout ? 'popupMenu' : props.horizontal ? 'topMenu' : 'sideMenu',
@@ -129,13 +132,19 @@ const shapes = {
 function appearance(m: LayoutMenuItem) {
   const item = itemStyle(props.menu, props.depth ?? 1, m.key, !!props.flyout, skin.value)
   const active = current.value === m.key
-  const status = m.disabled
-    ? 'disabled'
-    : active
-      ? 'active'
-      : hover.value === m.key || focus.value === m.key
-        ? 'hover'
-        : 'normal'
+  const simulated =
+    skin.value && preview?.value?.area === area.value && preview.value.key === m.key
+      ? preview.value.state
+      : undefined
+  const status =
+    simulated ??
+    (m.disabled
+      ? 'disabled'
+      : active
+        ? 'active'
+        : hover.value === m.key || focus.value === m.key
+          ? 'hover'
+          : 'normal')
   const state = status === 'normal' ? undefined : item[status]
   const background = state?.background ?? item.background
   const paint = background ?? skin.value?.[status].background
@@ -220,6 +229,7 @@ const rows = computed(() => props.menus.map(appearance))
         type="button"
         :disabled="m.disabled"
         :data-state="skin && status"
+        :data-menu-key="skin && previewEnabled ? m.key : undefined"
         :style="style"
         :title="m.title"
         :class="{ 'jsj-current': active, 'jsj-mini': collapsed, 'jsj-image-menu': imageMenu }"
@@ -227,7 +237,9 @@ const rows = computed(() => props.menus.map(appearance))
         :aria-current="m.key === activeKey ? 'page' : undefined"
         @mouseenter="hover = m.key"
         @mouseleave="hover = ''"
-        @focus="focus = m.key"
+        @focus="
+          focus = !skin || ($event.target as HTMLElement).matches(':focus-visible') ? m.key : ''
+        "
         @blur="focus = ''"
         @click="select(m, $event)"
       >
@@ -461,31 +473,33 @@ button > svg {
 .jsj-plain button > svg {
   transition: transform calc(var(--jsj-menu-time) * 1.67) ease;
 }
-.jsj-plain button:not(:disabled):hover .jsj-glyph {
+.jsj-plain button[data-state='hover'] .jsj-glyph {
   transform: scale(1.2);
 }
-.jsj-plain button:enabled:is(:hover, :focus-visible) {
+.jsj-plain button[data-state='hover'] {
   background-color: var(--_jsj-menu-hover-background);
   color: var(--_jsj-menu-hover-color);
   opacity: var(--_jsj-menu-hover-opacity);
 }
-.jsj-plain button.jsj-current:enabled {
+.jsj-plain button[data-state='active'] {
   background-color: var(--_jsj-menu-active-background);
   color: var(--_jsj-menu-active-color);
   opacity: var(--_jsj-menu-active-opacity);
 }
-.jsj-plain button:disabled {
+.jsj-plain button[data-state='disabled'] {
   color: var(--_jsj-menu-disabled-color);
   background-color: var(--_jsj-menu-disabled-background);
   opacity: var(--_jsj-menu-disabled-opacity);
 }
-.jsj-plain[data-indicator='left'] > div > button.jsj-current:enabled:not([aria-expanded]) {
+.jsj-plain[data-indicator='left'] > div > button[data-state='active']:not([aria-expanded]) {
   --item-indicator: inset 3px 0 currentColor;
 }
-.jsj-plain[data-indicator='bottom'] > div > button.jsj-current:enabled {
+.jsj-plain[data-indicator='bottom'] > div > button[data-state='active'] {
   --item-indicator: inset 0 -2px currentColor;
 }
-.jsj-plain:not(.jsj-row) > div > button.jsj-current[aria-expanded]:not(.jsj-mini):not(:hover) {
+.jsj-plain:not(.jsj-row)
+  > div
+  > button[data-state='active'][aria-expanded]:not(.jsj-mini):not(:hover) {
   background: transparent;
 }
 .jsj-plain button:focus-visible {

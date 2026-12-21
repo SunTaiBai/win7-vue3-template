@@ -19,7 +19,7 @@ const targets: Record<string, string> = {
 /** 在指定布局内捕获指针操作，支持按 Esc 取消。 */
 export function usePicker(
   root: () => HTMLElement | undefined,
-  done: (area?: string, state?: string) => void,
+  done: (area?: string, state?: string, menuKey?: string) => void,
 ) {
   /** 仅在拾取期间拦截布局内的点击事件。 */
   const picking = ref(false)
@@ -32,10 +32,10 @@ export function usePicker(
     el?.classList.add('lab-picked')
   }
   /** 退出拾取并回传区域名，取消时不传名称。 */
-  function finish(area?: string, state?: string) {
+  function finish(area?: string, state?: string, menuKey?: string) {
     picking.value = false
     mark()
-    done(area, state)
+    done(area, state, menuKey)
   }
   /** 移动时高亮命中区域，点击时拦截原操作并确认。 */
   function handle(event: MouseEvent) {
@@ -69,6 +69,7 @@ export function usePicker(
               : state === 'hover'
                 ? '悬停'
                 : '普通',
+          el.dataset.menuKey,
         )
       } else mark(el)
       break
