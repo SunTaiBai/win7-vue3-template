@@ -3,7 +3,7 @@
  * @author SGJ
  */
 import { menuGroups } from '../navigation'
-import { readValue, updateValue } from './editor'
+import { readValue, updateValues } from './editor'
 import { regions } from './fields'
 
 import type { Layer, LayoutConfig, LayoutMenuItem } from '../types'
@@ -34,14 +34,15 @@ export function updateLayer(
   key: string,
   value: unknown,
 ) {
-  let result = config
-  for (const path of paths) {
-    const layers = layersAt(config, path).slice()
-    while (layers.length <= index) layers.push({})
-    layers[index] = { ...layers[index], [key]: value }
-    result = updateValue(result, path ? `${path}.background` : 'background', layers)
-  }
-  return result
+  return updateValues(
+    config,
+    paths.map((path) => {
+      const layers = layersAt(config, path).slice()
+      while (layers.length <= index) layers.push({})
+      layers[index] = { ...layers[index], [key]: value }
+      return [path ? `${path}.background` : 'background', layers]
+    }),
+  )
 }
 /** 结合模式、菜单分组与最大化状态筛选实际可见区域。 */
 export function visibleRegions(config: LayoutConfig, menus: LayoutMenuItem[], maximized = false) {

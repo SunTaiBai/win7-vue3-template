@@ -16,8 +16,16 @@ export function updateValue(
   path: string | readonly string[],
   value: unknown,
 ): LayoutConfig {
+  const paths = typeof path === 'string' ? [path] : path
+  return updateValues(
+    source,
+    paths.map((key) => [key, value]),
+  )
+}
+/** 多目标一次复制。镜像偏移或独立图层可以给不同路径写入不同值。 */
+export function updateValues(source: LayoutConfig, changes: [string, unknown][]): LayoutConfig {
   const config = mergeLayoutConfig(source)
-  for (const key of typeof path === 'string' ? [path] : path) {
+  for (const [key, value] of changes) {
     const keys = key.split('.')
     let target = config as Record<string, unknown>
     for (const [index, k] of keys.entries()) {
@@ -50,5 +58,8 @@ export function positionGroup(config: LayoutConfig, key: string, value: unknown)
     else if (typeof value === 'string')
       mirrored = value.startsWith('-') ? value.slice(1) : `-${value}`
   }
-  return updateValue(updateValue(config, key, value), opposite, mirrored)
+  return updateValues(config, [
+    [key, value],
+    [opposite, mirrored],
+  ])
 }

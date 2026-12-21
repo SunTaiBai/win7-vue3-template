@@ -77,11 +77,16 @@ watch(layers, (list) => {
 })
 /** 只将指定属性写入当前目标或已联动的目标。 */
 function edit(key: string, value: unknown, appearance = false) {
-  const paths = links.value.has((appearance ? 'state:' : 'layer:') + key)
-    ? peers.value
-    : [path.value]
+  const paths =
+    peers.value.length && links.value.has((appearance ? 'state:' : 'layer:') + key)
+      ? peers.value
+      : [path.value]
   const next = appearance
-    ? paths.reduce((result, target) => updateValue(result, `${target}.${key}`, value), props.config)
+    ? updateValue(
+        props.config,
+        paths.map((target) => `${target}.${key}`),
+        value,
+      )
     : updateLayer(props.config, paths, index.value, key, value)
   emit('change', next)
 }
