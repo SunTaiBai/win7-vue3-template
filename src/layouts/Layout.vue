@@ -15,7 +15,7 @@ import LayoutMenu from './LayoutMenu.vue'
 import LayoutNavigation from './LayoutNavigation.vue'
 import MenuIcon from './MenuIcon.vue'
 import { resolveLayout } from './modes'
-import { trail } from './navigation'
+import { firstLeaf, trail } from './navigation'
 import { type LayoutTheme, modeTheme } from './project'
 import { layoutStyleKey } from './styles/menu'
 import { resolveStyle, styleVariables } from './styles/resolve'
@@ -72,24 +72,32 @@ if (enterScope) {
 const menus = computed(() => props.menus ?? [])
 /** 从顶层到当前菜单的完整路径。 */
 const path = computed(() => trail(menus.value, props.activeKey))
-/** 混合导航将顶层与子级分开显示。 */
-const mixed = computed(() => c.value.mode === 'mixed')
-/** 混合模式仅保留一级入口，其余模式保留完整树。 */
-const top = computed(() =>
-  mixed.value
-    ? menus.value.map(({ key, title, icon, disabled }) => ({ key, title, icon, disabled }))
-    : menus.value,
-)
-/** 混合模式展示当前分支，其他模式使用完整菜单。 */
-const side = computed(() => {
-  if (!mixed.value) return menus.value
-  const root = path.value[0]
-  return root?.children?.length ? root.children : root ? [root] : []
-})
 /** 仅在侧边或混合模式且未禁用时渲染侧栏。 */
+const mixed = computed(() => c.value.mode === 'mixed')
 const hasSide = computed(
   () => c.value.sidebar?.enabled !== false && (mixed.value || c.value.mode === 'sidebar'),
 )
+/** 两个导航区同时存在时才拆分层级，隐藏其一后保留完整菜单树。 */
+const split = computed(() => mixed.value && hasSide.value && c.value.header?.enabled !== false)
+/** 拆分时为一级入口找到实际目标，无可用叶子的目录显示为禁用。 */
+const destinations = computed(() => new Map(menus.value.map((m) => [m.key, firstLeaf(m)?.key])))
+const top = computed(() =>
+  split.value
+    ? menus.value.map(({ key, title, icon }) => ({
+        key,
+        title,
+        icon,
+        disabled: destinations.value.get(key) === undefined,
+      }))
+    : menus.value,
+)
+/** 隐藏顶部导航时侧边栏接管所有层级。 */
+const side = computed(() => {
+  if (!split.value) return menus.value
+  const root = path.value[0]
+  if (root?.disabled) return [root]
+  return root?.children?.length ? root.children : root ? [root] : []
+})
 /** 窄屏时侧栏改为抽屉。 */
 const isSmall = useMediaQuery('(max-width: 760px)')
 /** 遵循系统减少动态效果的偏好。 */
@@ -115,6 +123,26 @@ watch(
 /** 分别记录移动端抽屉和桌面端折叠状态。 */
 const drawer = ref(false),
   folded = ref(false)
+/** 窄屏打开后直接进入菜单，关闭后回到触发按钮。 */
+const rail = ref<HTMLElement>()
+const trigger = ref<HTMLButtonElement>()
+watch([isSmall, hasSide, () => c.value.mode, () => props.maximized, () => props.activeKey], () => {
+  drawer.value = false
+})
+watch(
+  drawer,
+  (open) => {
+    if (!open) {
+      trigger.value?.focus({ preventScroll: true })
+      return
+    }
+    const target =
+      rail.value?.querySelector<HTMLElement>('button[aria-current="page"]:enabled') ??
+      rail.value?.querySelector<HTMLElement>('button:enabled, a[href]')
+    ;(target ?? rail.value)?.focus()
+  },
+  { flush: 'post' },
+)
 /** 侧栏是否固定展开行为。 */
 const pinned = ref(true)
 /** 窄屏切换抽屉，桌面端固定侧栏并切换折叠。 */
@@ -168,12 +196,10 @@ function choose(key: string) {
   drawer.value = false
   emit('select', key)
 }
-/** 混合模式沿当前分支查找首个可用叶子菜单。 */
+/** 混合导航通过一级入口跳转，完整导航由菜单组件提供叶子键。 */
 function chooseTop(key: string) {
-  if (!mixed.value) return choose(key)
-  let target = menus.value.find((m) => m.key === key)
-  while (target?.children?.length) target = target.children.find((m) => !m.disabled)
-  if (target) choose(target.key)
+  const target = split.value ? destinations.value.get(key) : key
+  if (target !== undefined) choose(target)
 }
 </script>
 <template>
@@ -204,6 +230,9 @@ function chooseTop(key: string) {
     />
     <aside
       v-if="hasSide && (!isSmall || drawer)"
+      ref="rail"
+      :tabindex="isSmall ? -1 : undefined"
+      :aria-label="isSmall ? '导航菜单' : undefined"
       :class="{ 'jsj-drawer': isSmall }"
       :data-collapsed="collapsed"
       :data-fold-paint="appearance?.sidebar.collapsedMode"
@@ -240,7 +269,7 @@ function chooseTop(key: string) {
           <LayoutMenu
             :menus="side"
             :active-key="activeKey"
-            :depth="mixed && path[0]?.children?.length ? 2 : 1"
+            :depth="split && path[0]?.children?.length && !path[0].disabled ? 2 : 1"
             :menu="c.menu"
             :collapsed="collapsed"
             @select="choose"
@@ -294,6 +323,7 @@ function chooseTop(key: string) {
     </aside>
     <header
       v-if="c.header?.enabled !== false || (hasSide && isSmall)"
+      :inert="drawer"
       :style="{
         height: headerHeight,
         '--crumb-color':
@@ -319,6 +349,7 @@ function chooseTop(key: string) {
         </LayoutBrand>
         <button
           v-if="hasSide"
+          ref="trigger"
           type="button"
           class="jsj-toggle"
           aria-label="切换菜单"
@@ -370,9 +401,9 @@ function chooseTop(key: string) {
           </div>
         </template>
         <LayoutNavigation
-          v-else
+          v-else-if="c.header?.enabled !== false"
           :menus="top"
-          :active-key="mixed ? path[0]?.key : activeKey"
+          :active-key="split ? path[0]?.key : activeKey"
           :menu="c.menu"
           :navigation="c.navigation"
           :brand="sideBrand || fullBrand ? undefined : c.brand"
@@ -391,7 +422,10 @@ function chooseTop(key: string) {
         <slot name="toolbar" />
       </slot>
     </header>
-    <div class="jsj-body">
+    <div
+      class="jsj-body"
+      :inert="drawer"
+    >
       <div
         v-if="c.tabbar?.enabled !== false && $slots.tabs"
         class="jsj-tabs"
@@ -434,6 +468,7 @@ function chooseTop(key: string) {
   position: relative;
   isolation: isolate;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: rgb(var(--color-background, 245 246 249));
   color: rgb(var(--color-foreground, 30 41 59));

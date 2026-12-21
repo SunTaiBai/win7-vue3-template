@@ -3,7 +3,8 @@
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import { computed, ref, watch } from 'vue'
 
 import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
@@ -38,6 +39,36 @@ const layout = computed(() => menuGroups(props.menus, nav.value, props.brand))
 const position = computed(() => layout.value.position)
 /** 是否为居中标题单独预留空间。 */
 const centered = computed(() => layout.value.centered)
+/** 自动分组按组滚动，自定义编排按整条导航滚动。 */
+const navigationBar = ref<HTMLElement>()
+function scrollArea(target: Element) {
+  const group = target.closest<HTMLElement>('.jsj-group')
+  const viewport = group && group.scrollWidth > group.clientWidth ? group : navigationBar.value
+  return viewport && viewport.scrollWidth > viewport.clientWidth ? viewport : undefined
+}
+/** 窄屏、路由回退或从标签页切换时，保持当前菜单可见。 */
+function revealCurrent() {
+  const button = navigationBar.value?.querySelector<HTMLElement>('.jsj-row > div > .jsj-current')
+  const viewport = button && scrollArea(button)
+  if (!button || !viewport) return
+  const item = button.getBoundingClientRect()
+  const box = viewport.getBoundingClientRect()
+  if (item.left < box.left || item.right > box.right)
+    viewport.scrollLeft += (item.left + item.right - box.left - box.right) / 2
+}
+useResizeObserver(navigationBar, revealCurrent)
+watch([() => props.activeKey, () => props.menus], revealCurrent, { flush: 'post' })
+
+/** 横向导航溢出时允许鼠标滚轮浏览，保留触控板横滑与浏览器缩放。 */
+function wheel(event: WheelEvent) {
+  if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return
+  const target = event.target as Element
+  if (target.closest('.jsj-flyout')) return
+  const viewport = scrollArea(target)
+  if (!viewport) return
+  viewport.scrollLeft += event.deltaY
+  event.preventDefault()
+}
 /** 分别计算左右组的对齐、偏移和背景镜像。 */
 const groups = computed(() => {
   const n = nav.value
@@ -69,12 +100,14 @@ const groups = computed(() => {
 </script>
 <template>
   <nav
+    ref="navigationBar"
     class="jsj-navigation"
     :class="{ 'jsj-centered': centered, 'jsj-flow': typeof position === 'number' || !!nav.items }"
     :style="{
       '--jsj-gap': lengthCss(Math.max(0, nav.gap ?? 6)),
       '--jsj-overlap': lengthCss(Math.min(0, nav.gap ?? 0)),
     }"
+    @wheel="wheel"
   >
     <LayoutBackground :background="nav.background" />
     <template v-if="nav.items">

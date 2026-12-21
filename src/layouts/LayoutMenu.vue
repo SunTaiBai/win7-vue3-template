@@ -89,9 +89,21 @@ function place() {
     top: `${Math.max(0, Math.min(window.innerHeight - el.offsetHeight, props.horizontal ? r.bottom : r.top))}px`,
   }
 }
-onClickOutside(root, close)
-useEventListener('resize', place)
-useEventListener('scroll', place, { capture: true })
+/** 只有已打开的浮层需要监听全局事件，避免每级菜单都响应页面滚动。 */
+watch(
+  () => floating.value && opened.value.length > 0,
+  (visible, _, cleanup) => {
+    if (!visible) return
+    const outside = onClickOutside(root, close)
+    const resize = useEventListener('resize', place)
+    const scroll = useEventListener('scroll', place, { capture: true })
+    cleanup(() => {
+      outside()
+      resize()
+      scroll()
+    })
+  },
+)
 watch(
   [current, floating],
   ([key]) => {
@@ -117,8 +129,10 @@ function choose(key: string) {
   emit('select', key)
 }
 /** 关闭展开项并把焦点送回触发按钮。 */
-function escape() {
-  opened.value = []
+function escape(event: KeyboardEvent) {
+  if (!floating.value || !opened.value.length) return
+  event.stopPropagation()
+  close()
   trigger.value?.focus()
 }
 /** 内置菜单轮廓对应的 CSS 裁剪路径。 */
@@ -233,7 +247,7 @@ const rows = computed(() => props.menus.map(appearance))
         :style="style"
         :title="m.title"
         :class="{ 'jsj-current': active, 'jsj-mini': collapsed, 'jsj-image-menu': imageMenu }"
-        :aria-expanded="m.children?.length ? opened.includes(m.key) : undefined"
+        :aria-expanded="m.children?.length ? !m.disabled && opened.includes(m.key) : undefined"
         :aria-current="m.key === activeKey ? 'page' : undefined"
         @mouseenter="hover = m.key"
         @mouseleave="hover = ''"
@@ -284,7 +298,7 @@ const rows = computed(() => props.menus.map(appearance))
       </button>
       <Transition :name="floating ? 'fly' : 'unfold'">
         <div
-          v-if="m.children?.length && opened.includes(m.key)"
+          v-if="m.children?.length && !m.disabled && opened.includes(m.key)"
           :ref="
             (el) => {
               if (el) popup = el as HTMLElement
@@ -396,7 +410,8 @@ button > svg {
 .jsj-flyout {
   position: fixed;
   z-index: 100;
-  min-width: 180px;
+  min-width: min(180px, 100vw);
+  max-width: 100vw;
   max-height: 80vh;
   overflow: auto;
   border-radius: 8px;

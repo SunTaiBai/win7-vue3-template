@@ -3,6 +3,17 @@
  * @author SGJ
  */
 import type { Brand, ElementSpec, ItemStyle, LayoutMenuItem, Navigation } from './types'
+/** 逐层查找首个可进入的页面，跳过禁用目录和没有可用页面的分支。 */
+export function firstLeaf(item: LayoutMenuItem): LayoutMenuItem | undefined {
+  if (item.disabled) return
+  if (!item.children?.length) return item
+  for (const child of item.children) {
+    const leaf = firstLeaf(child)
+    if (leaf) return leaf
+  }
+  return undefined
+}
+
 /** 按显式分组、标题序号或分割规则拆分菜单，未指定时平分。 */
 export function splitMenus(
   menus: LayoutMenuItem[],

@@ -10,7 +10,7 @@ import test from 'node:test'
 
 import { mergeLayoutConfig } from '@/layouts/config'
 import { resolveLayout } from '@/layouts/modes'
-import { hasMenuImage, splitMenus, trail } from '@/layouts/navigation'
+import { firstLeaf, hasMenuImage, splitMenus, trail } from '@/layouts/navigation'
 import { access, displayConfig } from '@/layouts/preferences/access'
 import {
   layersAt,
@@ -151,6 +151,14 @@ void test('导入配置补全默认值，拒绝不支持的模式和无效分组
 })
 
 const menus = ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => ({ key, title: key }))
+void test('混合导航跳过禁用分支和只有禁用叶子的目录，保留后续页面入口', () => {
+  const blocked = { key: 'locked', title: '锁定', disabled: true, children: menus }
+  const empty = { key: 'empty', title: '无可用页面', children: [blocked] }
+  const root = { key: 'root', title: '设备', children: [blocked, empty, ...menus] }
+  assert.equal(firstLeaf(root), menus[0])
+  assert.equal(firstLeaf(empty), undefined)
+  assert.equal(firstLeaf(blocked), undefined)
+})
 void test('工业模式的图片轮廓、负间距和可见区域', () => {
   const c = resolveLayout({
     mode: 'industrial',
