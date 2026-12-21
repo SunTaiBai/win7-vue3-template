@@ -73,6 +73,7 @@ export default defineConfig({
         items: [
           { text: 'Layout 组件 API', link: '/layout/api' },
           { text: '布局配置 API', link: '/layout/config' },
+          { text: '主题 API', link: '/theme/api' },
           { text: '离线图标', link: '/icons' },
         ],
       },
@@ -105,8 +106,10 @@ export default defineConfig({
       {
         text: '主题',
         items: [
-          { text: '主题配置速查', link: '/theme-guide' },
-          { text: '主题开发与扩展', link: '/theme' },
+          { text: '调试与发布', link: '/theme-guide' },
+          { text: '主题实验室', link: '/theme/lab' },
+          { text: '配置与主题 API', link: '/theme/api' },
+          { text: '页面接入与扩展', link: '/theme' },
         ],
       },
       {

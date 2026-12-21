@@ -13,8 +13,8 @@ hero:
       text: 对比页面布局
       link: /layout
     - theme: alt
-      text: 查看主题配置
-      link: /theme-guide
+      text: 打开主题实验室
+      link: /theme/lab
 
 features:
   - title: 页面布局
@@ -23,9 +23,9 @@ features:
   - title: 拖拽工作台
     details: 注册可停靠的面板，设置初始布局，保存和恢复用户的工作区。
     link: /dock-layout
-  - title: 主题开发
-    details: 了解主题在首屏和运行时如何生效，为业务组件接入颜色与交互样式。
-    link: /theme
+  - title: 主题调试与发布
+    details: 试调表单边框和渐变，导出默认值，查找配置字段与主题 API。
+    link: /theme-guide
   - title: 基础架构
     details: 查找应用启动入口、目录职责、路径别名与工程检查规则。
     link: /architecture
