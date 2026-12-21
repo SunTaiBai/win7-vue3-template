@@ -352,6 +352,8 @@ if (editor)
       function find() {
         const el = body.value?.querySelector<HTMLElement>(`[data-field="${CSS.escape(key)}"]`)
         if (!el) return
+        const section = el.closest('details')
+        if (section) section.open = true
         observer.disconnect()
         el.scrollIntoView({ block: 'center' })
         el.animate(
@@ -609,9 +611,11 @@ if (editor)
           v-if="tab === '外观' && showAppearance"
           :key="pickedGroup + String(pickedState)"
           :initial-group="pickedGroup"
+          :pickable="policy.full"
           :initial-state="pickedState"
           :config="config"
           :can="can"
+          @pick="pick"
           @change="replace"
         />
         <BackgroundPanel

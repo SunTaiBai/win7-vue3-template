@@ -3,7 +3,7 @@
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed, defineAsyncComponent, inject, onMounted, reactive, ref } from 'vue'
+import { computed, defineAsyncComponent, inject, onMounted, reactive, ref, watch } from 'vue'
 
 import HelpTip from '@/components/HelpTip.vue'
 import ThemeColorInput from '@/components/theme/ThemeColorInput.vue'
@@ -11,7 +11,7 @@ import { themeTokensKey } from '@/core/theme/scope'
 
 import { isPaint, paintLayers } from '../styles/paint'
 import { resolveStyle } from '../styles/resolve'
-import { appearanceGroups, menuAreas, names } from './appearance'
+import { appearanceGroups, appearanceTargets, baseSections, menuAreas, names } from './appearance'
 import { visibleStyle } from './controls'
 import EdgeInput from './EdgeInput.vue'
 import { readValue, updateValue } from './editor'
@@ -21,7 +21,9 @@ import type { LayoutConfig, Paint } from '../types'
 import type { Field } from './fields'
 
 const props = defineProps<{
-  /** 从页面选取区域时首次展开该分组。 */
+  /** 完整编辑权限允许从页面选取配置对象。 */
+  pickable?: boolean
+  /** 从页面选取区域时首次打开该对象。 */
   initialGroup?: string
   /** 从页面拾取时锁定当前按钮状态。 */
   initialState?: string
@@ -30,13 +32,13 @@ const props = defineProps<{
   /** 字段级授权。 */
   can: (path: string) => boolean
 }>()
-const emit = defineEmits<{ change: [config: LayoutConfig] }>()
+const emit = defineEmits<{ change: [config: LayoutConfig]; pick: [] }>()
 const FillPanel = defineAsyncComponent(() => import('./FillPanel.vue'))
 const expanded = ref('')
 const panel = ref<HTMLElement>()
 onMounted(() => {
   if (props.initialGroup)
-    panel.value?.querySelector('details[open]')?.scrollIntoView({ block: 'nearest' })
+    panel.value?.querySelector('.object-title')?.scrollIntoView({ block: 'start' })
 })
 const tokens = inject(themeTokensKey, undefined)
 const scheme = computed(() => (tokens?.value.dark ? 'dark' : 'light'))
@@ -53,25 +55,40 @@ const common = computed(() => appearanceGroups(props.config, props.can))
 const specific = computed(() => appearanceGroups(props.config, (key) => props.can(path(key))))
 const single = computed(() => (scoped.value ? specific.value.length > 0 : !common.value.length))
 const available = computed(() => (single.value ? specific.value : common.value))
-const menus = computed(() => available.value.filter((g) => g.menuArea))
-const picked = ref(props.initialGroup)
-const menuGroup = computed(
-  () => menus.value.find((g) => g.title === picked.value) ?? menus.value[0],
+/** 对象、菜单范围和交互状态分别选择，切换范围时保留各自上次编辑的位置。 */
+const objects = computed(() => appearanceTargets(available.value))
+const picked = ref(props.initialGroup || '菜单')
+const menuScope = ref(props.initialGroup)
+const object = computed(
+  () =>
+    objects.value.find(
+      (o) => o.title === picked.value || o.options.some((g) => g.title === picked.value),
+    ) ?? objects.value[0],
 )
-const groups = computed(() =>
-  available.value
-    .filter((g) => !g.menuArea || g === menuGroup.value)
-    .map((group) => {
-      const selected = group.states.find((s) => s.label === states[group.title]) ?? group.states[0]
-      return {
-        ...group,
-        selected,
-        controls: [...group.fields, ...(selected?.fields ?? [])].filter((f) =>
-          visibleStyle(f, style.value, group.menuArea),
-        ),
-      }
-    }),
+const group = computed(
+  () => object.value?.options.find((g) => g.title === menuScope.value) ?? object.value?.options[0],
 )
+const selected = computed(() => {
+  const g = group.value
+  return g?.states.find((s) => s.label === states[g.title]) ?? g?.states[0]
+})
+/** 基础属性与交互态分开渲染，每个小节有明确的边界。 */
+const sections = computed(() => {
+  const g = group.value
+  if (!g) return []
+  const visible = (f: Field) => visibleStyle(f, style.value, g.menuArea)
+  const base = baseSections(g, g.fields.filter(visible)).map((s) => ({ ...s, interactive: false }))
+  if (selected.value)
+    base.push({
+      title: g.menuArea ? '菜单项交互状态' : '标签交互状态',
+      fields: selected.value.fields.filter(visible),
+      interactive: true,
+    })
+  return base
+})
+watch([() => group.value?.title, () => selected.value?.key, single], () => {
+  expanded.value = ''
+})
 /** 只有获得授权的目标字段可写，重置单项时恢复继承。 */
 function edit(key: string, value?: unknown) {
   if (
@@ -159,164 +176,203 @@ function description(field: Field) {
         仅{{ scheme === 'dark' ? '深色' : '浅色' }}
       </button>
     </div>
-    <p
-      v-if="groups.length"
-      class="hint"
-    >
-      {{ single ? '仅在当前明暗模式下生效。' : '浅色与深色共用，单独设置的明暗值优先。' }}
-    </p>
-    <details
-      v-for="(group, index) in groups"
-      :key="group.menuArea ? 'menus' : group.title"
-      :open="
-        initialGroup
-          ? group.menuArea
-            ? initialGroup.endsWith('菜单')
-            : initialGroup === group.title
-          : index === 0
-      "
-    >
-      <summary>
-        {{ group.menuArea ? '菜单' : group.title }}
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          stroke="currentColor"
-          fill="none"
-        >
-          <path d="m4 6 4 4 4-4" />
-        </svg>
-      </summary>
-      <template v-if="group.menuArea">
-        <div
-          v-if="menus.length > 1"
-          class="segments"
-        >
-          <button
-            v-for="option in menus"
-            :key="option.title"
-            :aria-pressed="option.title === group.title"
-            @click="picked = option.title"
-          >
-            {{ menuAreas[option.menuArea!] }}
-          </button>
-        </div>
-        <p
-          v-if="group.menuArea !== 'menu'"
-          class="hint"
-        >
-          未单独设置的字段跟随公共菜单，点还原恢复继承。
-        </p>
-      </template>
-      <template
-        v-for="f in group.controls"
-        :key="f.key"
+    <template v-if="object && group">
+      <p
+        v-if="single"
+        class="hint"
       >
+        仅修改当前{{ scheme === 'dark' ? '深色' : '浅色' }}主题的外观。
+      </p>
+      <div class="object-title">
+        <h3>编辑对象</h3>
+        <button
+          v-if="pickable"
+          type="button"
+          class="pick"
+          @click="emit('pick')"
+        >
+          <svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m1-11 11 4-5 2-2 5Z" /></svg>
+          页面拾取
+        </button>
+      </div>
+      <div
+        class="objects"
+        role="group"
+        aria-label="编辑对象"
+      >
+        <button
+          v-for="o in objects"
+          :key="o.title"
+          type="button"
+          :aria-pressed="o === object"
+          @click="picked = o.title"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+          >
+            <path :d="o.icon" />
+          </svg>
+          {{ o.label }}
+        </button>
+      </div>
+      <div
+        v-if="group.menuArea && object.options.length > 1"
+        class="scope"
+      >
+        <div class="scope-label">菜单作用范围</div>
         <div
-          v-if="f === group.selected?.fields[0]"
           class="segments"
+          role="group"
+          aria-label="菜单作用范围"
         >
           <button
-            v-for="state in group.states"
-            :key="state.label"
-            :aria-pressed="group.selected?.label === state.label"
-            @click="states[group.title] = state.label"
+            v-for="option in object.options"
+            :key="option.title"
+            type="button"
+            :aria-pressed="option === group"
+            @click="menuScope = option.title"
           >
-            {{ state.label }}
+            {{ option.menuArea && menuAreas[option.menuArea] }}
           </button>
         </div>
-        <SettingField
-          :field="f"
-          :value="value(f)"
-          @change="edit(target(f), $event)"
-        >
-          <template
-            v-if="f.kind === 'color' || f.kind === 'edges' || f.kind === 'paint'"
-            #control
+      </div>
+      <p
+        v-if="group.menuArea && group.menuArea !== 'menu'"
+        class="hint"
+      >
+        未设置的属性继承公共菜单，点还原可恢复继承。
+      </p>
+      <details
+        v-for="section in sections"
+        :key="group.title + section.title"
+        :open="section.interactive || !selected || !group.menuArea"
+      >
+        <summary>
+          {{ section.title }}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
           >
-            <EdgeInput
-              v-if="f.kind === 'edges'"
-              :field="f"
-              :value="value(f)"
-              @change="edit(target(f), $event)"
-            />
-            <div
-              v-else-if="f.kind === 'paint'"
-              class="fill"
-            >
-              <ThemeColorInput
-                v-if="typeof paint(f) === 'string' || !can(target(f))"
-                :label="f.label"
-                :value="typeof paint(f) === 'string' ? String(paint(f)) : 'transparent'"
-                @update:value="edit(target(f), $event)"
-              />
-              <button
-                v-else
-                class="fill-name"
-                @click="expanded = expanded === target(f) ? '' : target(f)"
-              >
-                {{ description(f) }}
-              </button>
-              <button
-                v-if="can(target(f))"
-                class="paint-toggle"
-                :aria-expanded="expanded === target(f)"
-                :aria-label="f.label + '图层'"
-                title="设置图片、渐变和图层"
-                @click="expanded = expanded === target(f) ? '' : target(f)"
-              >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                >
-                  <path d="M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5" />
-                </svg>
-              </button>
-            </div>
-            <ThemeColorInput
-              v-else
-              :label="f.label"
-              :value="String(value(f))"
-              @update:value="edit(target(f), $event)"
-            />
-          </template>
-          <template
-            v-if="readValue(config, target(f)) !== undefined"
-            #action
+            <path d="m4 6 4 4 4-4" />
+          </svg>
+        </summary>
+        <template v-if="section.interactive && selected">
+          <div
+            class="segments"
+            role="group"
+            :aria-label="section.title"
           >
             <button
+              v-for="state in group.states"
+              :key="state.key"
               type="button"
-              class="reset"
-              :aria-label="'还原' + f.label"
-              title="清除此项覆盖"
-              @click="edit(target(f))"
+              :aria-pressed="selected.key === state.key"
+              @click="states[group.title] = state.label"
             >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-              >
-                <path d="M3 7a5 5 0 1 1 1 4M3 2v5h5" />
-              </svg>
+              {{ state.label }}
             </button>
-          </template>
-        </SettingField>
-        <FillPanel
-          v-if="f.kind === 'paint' && can(target(f)) && expanded === target(f)"
-          :key="target(f)"
-          :value="paint(f)"
-          @change="edit(target(f), $event)"
-        />
-      </template>
-    </details>
+          </div>
+          <p class="hint">
+            仅修改{{ group.menuArea ? '菜单项' : '标签' }}的{{ selected.label }}样式。
+          </p>
+        </template>
+        <template
+          v-for="f in section.fields"
+          :key="f.key"
+        >
+          <SettingField
+            :field="f"
+            :value="value(f)"
+            @change="edit(target(f), $event)"
+          >
+            <template
+              v-if="f.kind === 'color' || f.kind === 'edges' || f.kind === 'paint'"
+              #control
+            >
+              <EdgeInput
+                v-if="f.kind === 'edges'"
+                :field="f"
+                :value="value(f)"
+                @change="edit(target(f), $event)"
+              />
+              <div
+                v-else-if="f.kind === 'paint'"
+                class="fill"
+              >
+                <ThemeColorInput
+                  v-if="typeof paint(f) === 'string' || !can(target(f))"
+                  :label="f.label"
+                  :value="typeof paint(f) === 'string' ? String(paint(f)) : 'transparent'"
+                  @update:value="edit(target(f), $event)"
+                />
+                <button
+                  v-else
+                  class="fill-name"
+                  @click="expanded = expanded === target(f) ? '' : target(f)"
+                >
+                  {{ description(f) }}
+                </button>
+                <button
+                  v-if="can(target(f))"
+                  class="paint-toggle"
+                  :aria-expanded="expanded === target(f)"
+                  :aria-label="f.label + '图层'"
+                  title="设置图片、渐变和图层"
+                  @click="expanded = expanded === target(f) ? '' : target(f)"
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                  >
+                    <path d="M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5" />
+                  </svg>
+                </button>
+              </div>
+              <ThemeColorInput
+                v-else
+                :label="f.label"
+                :value="String(value(f))"
+                @update:value="edit(target(f), $event)"
+              />
+            </template>
+            <template
+              v-if="readValue(config, target(f)) !== undefined"
+              #action
+            >
+              <button
+                type="button"
+                class="reset"
+                :aria-label="'还原' + f.label"
+                title="清除此项覆盖"
+                @click="edit(target(f))"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path d="M3 7a5 5 0 1 1 1 4M3 2v5h5" />
+                </svg>
+              </button>
+            </template>
+          </SettingField>
+          <FillPanel
+            v-if="f.kind === 'paint' && can(target(f)) && expanded === target(f)"
+            :key="target(f)"
+            :value="paint(f)"
+            @change="edit(target(f), $event)"
+          />
+        </template>
+      </details>
+    </template>
   </div>
 </template>
 <style scoped>
@@ -432,6 +488,62 @@ function description(field: Field) {
   background: rgb(var(--color-primary));
   border-radius: 5px 5px 0 0;
 }
+.object-title,
+.pick,
+.objects button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.object-title {
+  justify-content: space-between;
+  scroll-margin-top: 8px;
+}
+.object-title .pick {
+  font-size: 13px;
+  color: var(--accent);
+  padding: 4px 0;
+}
+.appearance svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.objects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(30%, 112px), 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.objects button {
+  justify-content: center;
+  min-height: 34px;
+  font-size: 13px;
+  border: 1px solid rgb(var(--color-foreground) / 12%);
+  border-radius: 7px;
+  color: rgb(var(--color-secondary));
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.objects button:hover,
+.objects button[aria-pressed='true'] {
+  background: rgb(var(--color-primary) / 7%);
+  color: var(--accent);
+}
+.objects button[aria-pressed='true'] {
+  border-color: rgb(var(--color-primary) / 60%);
+  font-weight: 600;
+}
+.scope-label {
+  font-size: 13px;
+  font-weight: 500;
+}
 .segments {
   margin: 6px 0 10px;
 }
@@ -460,6 +572,7 @@ summary::before {
 }
 summary svg {
   margin-left: auto;
+  transition: transform 0.16s;
   transform: rotate(-90deg);
 }
 [open] summary svg {

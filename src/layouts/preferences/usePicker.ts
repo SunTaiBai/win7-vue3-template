@@ -8,6 +8,7 @@ import { onScopeDispose, ref } from 'vue'
 const targets: Record<string, string> = {
   '.jsj-brand': '系统标题',
   '.jsj-menu button': '菜单项',
+  '.jsj-flyout': '弹出菜单容器',
   '.jsj-tabs': '标签页',
   '.jsj-layout > aside': '侧边栏',
   '.jsj-layout > header': '顶部导航',
@@ -46,7 +47,10 @@ export function usePicker(
       if (event.type === 'click') {
         event.preventDefault()
         event.stopImmediatePropagation()
-        const zone = el.closest<HTMLElement>('[data-menu-area]')?.dataset.menuArea
+        const zone =
+          label === '菜单项'
+            ? el.closest<HTMLElement>('[data-menu-area]')?.dataset.menuArea
+            : undefined
         const name =
           zone === 'topMenu'
             ? '顶部菜单'

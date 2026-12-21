@@ -8,7 +8,7 @@ import test from 'node:test'
 import { colorCss } from '@/core/theme/colorReference'
 import { resolveLayout } from '@/layouts/modes'
 import { access, displayConfig } from '@/layouts/preferences/access'
-import { appearanceGroups } from '@/layouts/preferences/appearance'
+import { appearanceGroups, appearanceTargets, baseSections } from '@/layouts/preferences/appearance'
 import { readImport, updateValue } from '@/layouts/preferences/editor'
 import { itemStyle } from '@/layouts/styles/menu'
 import { gradientCss, hasImage, isPaint, layerImage } from '@/layouts/styles/paint'
@@ -314,4 +314,43 @@ void test('清透和品牌预设使用主题色，顶栏文字不影响弹出菜
       `var(--jsj-header-background, ${colorCss('primary')})`,
     )
   }
+})
+
+void test('外观只展示当前可用对象，菜单交互状态和容器背景各自独立', () => {
+  const objects = appearanceTargets(appearanceGroups(resolveLayout({ mode: 'mixed' }), () => true))
+  const menus = objects.find((o) => o.title === '菜单')?.options
+  assert.deepEqual(
+    menus?.map((g) => g.menuArea),
+    ['menu', 'topMenu', 'sideMenu', 'popupMenu'],
+  )
+  for (const g of menus ?? []) {
+    assert.deepEqual(
+      g.states.map((s) => s.key),
+      ['normal', 'hover', 'active', 'disabled'],
+    )
+    for (const state of g.states)
+      assert.ok(
+        state.fields.every((f) => f.key.startsWith(`appearance.${g.menuArea}.${state.key}.`)),
+      )
+  }
+  for (const obj of objects.filter((o) => o.title !== '菜单' && o.title !== '标签页')) {
+    assert.equal(obj.options[0]?.states.length, 0)
+  }
+  const side = objects.find((o) => o.title === '侧边栏')?.options[0]
+  assert.ok(side)
+  const paths = baseSections(side, side.fields).flatMap((section) =>
+    section.fields.map((f) => f.key),
+  )
+  assert.deepEqual(paths.sort(), side.fields.map((f) => f.key).sort())
+  const allowed = appearanceTargets(
+    appearanceGroups(
+      resolveLayout({ mode: 'horizontal' }),
+      access({ allow: ['appearance.topMenu.hover.background', 'appearance.sidebar'] }).can,
+    ),
+  )
+  assert.deepEqual(
+    allowed.map((t) => t.label),
+    ['菜单项'],
+  )
+  assert.equal(allowed[0]?.options[0]?.menuArea, 'topMenu')
 })

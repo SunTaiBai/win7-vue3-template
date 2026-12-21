@@ -55,10 +55,11 @@ const states = { normal: '普通', hover: '悬停', active: '选中', disabled: 
 
 /** 菜单支持四种状态，标签普通外观由标签栏本身控制。 */
 function stateFields(area: 'menu' | MenuArea | 'tabs') {
-  return Object.entries(states)
-    .filter(([key]) => area !== 'tabs' || key === 'hover' || key === 'active')
-    .map(([key, label]) => ({
-      label,
+  return (Object.keys(states) as (keyof typeof states)[])
+    .filter((key) => area !== 'tabs' || key === 'hover' || key === 'active')
+    .map((key) => ({
+      key,
+      label: states[key],
       fields: fields(`${area}.${key}`, [
         text,
         area === 'tabs' ? color('background', '背景颜色') : background,
@@ -256,4 +257,52 @@ export function appearanceGroups(config: LayoutConfig, can: (path: string) => bo
           .filter((state) => state.fields.length) ?? [],
     }))
     .filter((group) => group.fields.length || group.states.length)
+}
+
+/** 编辑对象与实际字段组分开，四类菜单共享一个入口。 */
+export type AppearanceGroup = ReturnType<typeof appearanceGroups>[number]
+const targets = [
+  ['整体背景', '整体布局', 'M3 4h18v16H3z M3 9h18M9 9v11'],
+  ['顶部栏', '顶部栏', 'M3 4h18v16H3z M3 10h18M7 7h5'],
+  ['侧边栏', '侧边栏', 'M3 4h18v16H3zM10 4v16M6 8h1m-1 4h1'],
+  ['标题背景', '系统标题', 'M5 7V4h14v3M12 4v16M8 20h8'],
+  ['菜单', '菜单项', 'M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10'],
+  ['弹出菜单容器', '弹出容器', 'M4 4h16v5H4zM4 12h16v8H4zM8 16h4'],
+  ['标签页', '标签页', 'M3 9V4h8l2 5h8v11H3zM3 9h10M16 5h4'],
+  ['内容区域', '内容区', 'M3 4h18v16H3zM7 9h10M7 13h7'],
+  ['页脚', '页脚', 'M3 4h18v16H3zM3 14h18M10 17h4'],
+  ['动画', '动画', 'M13 4l8 8-8 8M5 4l8 8-8 8'],
+] as const
+
+/** 按权限和区域显隐过滤对象，菜单下仅保留开放的范围。 */
+export function appearanceTargets(groups: AppearanceGroup[]) {
+  return targets.flatMap(([title, label, icon]) => {
+    const options = groups.filter((group) =>
+      group.menuArea ? title === '菜单' : group.title === title,
+    )
+    return options.length ? [{ title, label, icon, options }] : []
+  })
+}
+
+/** 侧边栏按用途划分小节，未授权或隐藏的控件不会留下空标题。 */
+export function baseSections(group: AppearanceGroup, fields: Field[]) {
+  if (group.title !== '侧边栏')
+    return fields.length
+      ? [{ title: group.menuArea || group.states.length ? '基础样式' : group.title, fields }]
+      : []
+  const sections = [
+    { title: '背景与文字', names: ['background', 'color'] },
+    { title: '间距与圆角', names: ['margin', 'linkWorkspace', 'padding', 'radius'] },
+    {
+      title: '边框与阴影',
+      names: ['border', 'borderSide', 'borderColor', 'borderWidth', 'shadow', 'shadowSize'],
+    },
+    { title: '折叠样式', names: ['collapsedMode', 'collapsedBackground', 'collapsedPadding'] },
+  ]
+  return sections
+    .map(({ title, names }) => ({
+      title,
+      fields: names.flatMap((name) => fields.filter((f) => f.key === `appearance.sidebar.${name}`)),
+    }))
+    .filter((section) => section.fields.length)
 }
