@@ -9,6 +9,7 @@ import { withBase } from 'vitepress'
 
 import { downloadFile } from '../../../src/layouts/preferences/editor/transfer'
 import { modeNames } from '../../../src/layouts/preferences/fields/definitions'
+import PreviewFrame from './PreviewFrame.vue'
 import { route, shell } from './samples'
 import { useStudio } from './useStudio'
 
@@ -54,7 +55,6 @@ const stage = ref<HTMLElement>()
 const root = ref<HTMLElement>()
 const input = ref<HTMLInputElement>()
 const source = ref<HTMLTextAreaElement>()
-const active = ref(false)
 const device = ref(0)
 const width = ref(0)
 const wide = ref(false)
@@ -78,7 +78,6 @@ const sizes = computed(() => {
 let observer: ResizeObserver
 let timer: ReturnType<typeof setTimeout>
 onMounted(() => {
-  active.value = true
   if (window.innerWidth < 640) device.value = 2
   observer = new ResizeObserver(([entry]) => {
     width.value = entry?.contentRect.width ?? 0
@@ -254,24 +253,18 @@ function settings() {
           class="stage"
           :style="{ height: sizes.height ? sizes.height + 'px' : '360px' }"
         >
-          <iframe
-            v-if="active"
+          <PreviewFrame
             ref="frame"
             title="实际布局预览"
-            loading="lazy"
+            label="布局预览"
+            :ready="ready"
             :src="withBase('/layout-preview/index.html')"
-            :style="{
+            :frame-style="{
               width: sizes.w + 'px',
               height: sizes.h + 'px',
               transform: 'translateX(-50%) scale(' + sizes.scale + ')',
             }"
-          ></iframe>
-          <div
-            v-if="!ready"
-            class="pending"
-          >
-            正在载入布局…
-          </div>
+          />
         </div>
         <div class="foot">
           <label>

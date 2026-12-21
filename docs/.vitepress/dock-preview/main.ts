@@ -61,3 +61,4 @@ window.addEventListener('message', ({ source, origin, data }) => {
   }
 })
 app.mount('#app')
+document.documentElement.setAttribute('data-preview-ready', '')

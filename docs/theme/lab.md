@@ -7,6 +7,7 @@ description: 在文档中试调真实组件，复制默认主题或导出高级�
 
 <script setup>
 import { withBase } from 'vitepress'
+import PreviewFrame from '../.vitepress/components/PreviewFrame.vue'
 </script>
 
 <main class="theme-lab">
@@ -16,7 +17,7 @@ import { withBase } from 'vitepress'
     <a href="../theme-guide.html" target="_blank" rel="noopener">调试与发布 ↗</a>
     <a href="./api.html" target="_blank" rel="noopener">主题 API ↗</a>
   </div>
-  <iframe title="交互式主题调试" :src="withBase('/theme-preview/index.html')"></iframe>
+  <PreviewFrame class="lab-preview" title="交互式主题调试" label="主题实验室" :src="withBase('/theme-preview/index.html')" />
 </main>
 
 <style scoped>
@@ -39,7 +40,7 @@ import { withBase } from 'vitepress'
 h1 { font-size: 18px; font-weight: 600; }
 p { flex: 1 1 350px; color: var(--vp-c-text-2); }
 a { color: var(--vp-c-brand-1); }
-iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+.lab-preview { flex: 1; }
 @media (max-width: 700px) {
   p { order: 1; font-size: 12px; }
   .lab-tools { gap: 4px 12px; padding-block: 8px; }

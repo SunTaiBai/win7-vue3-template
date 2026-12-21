@@ -13,7 +13,7 @@ import type { LayoutMenuItem, LayoutMode } from '../../../src/layouts/types'
 
 /** 嵌入示例和完整设计器各自维护独立会话。 */
 export function useStudio(initial: LayoutProject) {
-  const frame = ref<HTMLIFrameElement>()
+  const frame = ref<Pick<HTMLIFrameElement, 'contentWindow'>>()
   const menus = shallowRef<LayoutMenuItem[]>([])
   const project = shallowRef(initial)
   const design = ref(true)

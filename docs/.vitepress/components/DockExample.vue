@@ -3,13 +3,14 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 
 import { useData, withBase } from 'vitepress'
 
+import PreviewFrame from './PreviewFrame.vue'
+
 const props = defineProps<{ demo: string; title: string; height?: number }>()
 const url = computed(() => withBase(`/dock-preview/index.html?demo=${props.demo}`))
 const { isDark } = useData()
-const frame = ref<HTMLIFrameElement>()
+const frame = ref<InstanceType<typeof PreviewFrame>>()
 const stage = ref<HTMLElement>()
 const expanded = ref(false)
-const version = ref(0)
 const codeId = useId()
 const width = ref(0)
 // 正文较窄时保留分屏的操作空间，手机直接使用组件原生的紧凑模式。
@@ -45,19 +46,18 @@ watch(isDark, syncTheme)
       class="stage"
       :style="{ height: Math.round(height * scale) + 'px' }"
     >
-      <iframe
-        :key="version"
+      <PreviewFrame
         ref="frame"
         :title="title"
-        loading="lazy"
-        allowfullscreen
+        label="工作台示例"
+        lazy
         :src="url"
-        :style="{
+        :frame-style="{
           width: 100 / scale + '%',
           height: height + 'px',
           transform: 'scale(' + scale + ')',
         }"
-        @load="syncTheme"
+        @loaded="syncTheme"
       />
     </div>
     <div class="bar">
@@ -78,7 +78,7 @@ watch(isDark, syncTheme)
       <button
         type="button"
         title="重新加载当前示例，读取已保存的布局"
-        @click="version++"
+        @click="frame?.reload()"
       >
         <svg
           viewBox="0 0 24 24"
@@ -130,12 +130,6 @@ watch(isDark, syncTheme)
 .stage {
   overflow: hidden;
   background: var(--vp-c-bg-soft);
-}
-iframe {
-  display: block;
-  border: 0;
-  max-width: none;
-  transform-origin: top left;
 }
 .bar {
   display: flex;

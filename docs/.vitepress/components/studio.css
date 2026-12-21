@@ -151,23 +151,12 @@
   background-image: radial-gradient(var(--stroke) 1px, transparent 1px);
   background-size: 14px 14px;
 }
-.stage iframe {
+.stage :deep(iframe) {
   position: absolute;
   top: 0;
   left: 50%;
-  max-width: none;
-  border: 0;
   transform-origin: top center;
-  background: white;
   box-shadow: 0 2px 12px #13234814;
-}
-.pending {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--vp-c-text-2);
-  background: var(--tint);
 }
 .editor {
   display: flex;
