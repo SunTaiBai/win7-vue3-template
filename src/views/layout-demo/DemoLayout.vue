@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import './demo.css'
 
+import AppIcon from '@/components/icons/AppIcon.vue'
 import BasicLayout from '@/layouts/BasicLayout.vue'
 
 /** 演示页面初始布局，作为个人偏好的基础。 */
@@ -19,11 +20,9 @@ const preferences = { allow: 'all', storageKey: 'jsj:layout-lab:v2' } as const
       :preferences="preferences"
     >
       <template #sidebar-logo>
-        <img
-          src="/layers.svg"
-          width="28"
-          height="28"
-          alt=""
+        <AppIcon
+          name="ion:layers-outline"
+          :size="28"
         />
       </template>
     </BasicLayout>
