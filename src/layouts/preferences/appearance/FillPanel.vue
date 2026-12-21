@@ -10,12 +10,12 @@ import { NButton, NSelect } from 'naive-ui'
 import HelpTip from '@/components/HelpTip.vue'
 import ThemeColorInput from '@/components/theme/ThemeColorInput.vue'
 
-import { imageUrl } from '../art'
-import { isImage, paintLayers } from '../styles/paint'
-import { layerFields, number, toggle } from './fields'
-import SettingField from './SettingField.vue'
+import { imageUrl } from '../../art'
+import { isImage, paintLayers } from '../../styles/paint'
+import { layerFields, number, toggle } from '../fields/definitions'
+import SettingField from '../fields/SettingField.vue'
 
-import type { Layer, Paint } from '../types'
+import type { Layer, Paint } from '../../types'
 
 const props = defineProps<{ value: Paint }>()
 const emit = defineEmits<{ change: [value: Paint] }>()

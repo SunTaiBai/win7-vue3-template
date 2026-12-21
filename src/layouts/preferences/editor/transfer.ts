@@ -2,12 +2,12 @@
  * @file 抽屉和文档共用的项目快照与可直接替换的配置文件。
  * @author SGJ
  */
-import { resolveLayout } from '../config/modes'
-import { modeConfig, modeTheme } from '../project'
+import { resolveLayout } from '../../config/modes'
+import { modeConfig, modeTheme } from '../../project'
 
-import type { LayoutProject } from '../project'
-import type { LayoutConfig, LayoutMode } from '../types'
-import type { Draft } from './access'
+import type { LayoutProject } from '../../project'
+import type { LayoutConfig, LayoutMode } from '../../types'
+import type { Draft } from '../access'
 
 /** 比较可序列化的配置。数组作为完整图层处理，零值、false、空数组都能覆盖预设。 */
 function difference(source: object, original: object) {

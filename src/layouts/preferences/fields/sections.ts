@@ -2,15 +2,15 @@
  * @file 抽屉与字段文档共用的可见性规则，保留条件项对菜单树和实时外观的依赖。
  * @author SGJ
  */
-import { hasMenuImage, menuGroups } from '../navigation/menus'
-import { hasImage } from '../styles/paint'
-import { visibleRegions } from './background'
-import { readValue } from './editor'
+import { hasMenuImage, menuGroups } from '../../navigation/menus'
+import { hasImage } from '../../styles/paint'
+import { readValue } from '../editor/values'
+import { visibleRegions } from '../industrial/layers'
 
-import type { MenuArea } from '../styles/model'
-import type { resolveStyle } from '../styles/resolve'
-import type { LayoutConfig, LayoutMenuItem } from '../types'
-import type { Field } from './fields'
+import type { MenuArea } from '../../styles/model'
+import type { resolveStyle } from '../../styles/resolve'
+import type { LayoutConfig, LayoutMenuItem } from '../../types'
+import type { Field } from './definitions'
 
 type Style = ReturnType<typeof resolveStyle>
 

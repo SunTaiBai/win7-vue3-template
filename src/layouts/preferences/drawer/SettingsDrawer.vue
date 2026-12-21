@@ -11,11 +11,11 @@ import { NButton, NDrawer, NDropdown, NModal, NPopconfirm, NTooltip } from 'naiv
 import HelpTip from '@/components/HelpTip.vue'
 import { themeTokensKey } from '@/core/theme/scope'
 
-import { resolveStyle } from '../styles/resolve'
-import { appearanceGroups } from './appearance'
-import { editorHostKey } from './bridge'
-import { controls } from './controls'
-import { oppositeGroup, positionGroup, readValue, updateValue } from './editor'
+import { resolveStyle } from '../../styles/resolve'
+import { appearanceGroups } from '../appearance/groups'
+import { editorHostKey } from '../bridge'
+import { useEditor } from '../editor/useEditor'
+import { oppositeGroup, positionGroup, readValue, updateValue } from '../editor/values'
 import {
   brand,
   dimensions,
@@ -26,16 +26,16 @@ import {
   regions,
   typography,
   visibility,
-} from './fields'
+} from '../fields/definitions'
+import { controls } from '../fields/sections'
+import SettingField from '../fields/SettingField.vue'
 import LayoutModes from './LayoutModes.vue'
-import SettingField from './SettingField.vue'
-import { useEditor } from './useEditor'
 import { usePicker } from './usePicker'
 
-import type { LayoutProject } from '../project'
-import type { LayoutConfig, LayoutMenuItem } from '../types'
-import type { access, Draft } from './access'
-import type { Field } from './fields'
+import type { LayoutProject } from '../../project'
+import type { LayoutConfig, LayoutMenuItem } from '../../types'
+import type { access, Draft } from '../access'
+import type { Field } from '../fields/definitions'
 /** 设置面板依赖的布局快照、权限和页面上下文。 */
 const props = defineProps<{
   /** 限制从页面拾取区域时的查找范围。 */
@@ -65,9 +65,9 @@ const show = defineModel<boolean>('show', { required: true })
 /** 按需加载主题设置面板。 */
 const ThemePanel = defineAsyncComponent(() => import('@/components/ThemePanel.vue'))
 /** 仅在打开普通外观时加载编辑器和颜色选择器。 */
-const AppearancePanel = defineAsyncComponent(() => import('./AppearancePanel.vue'))
+const AppearancePanel = defineAsyncComponent(() => import('../appearance/AppearancePanel.vue'))
 /** 按需加载工业背景编辑器。 */
-const BackgroundPanel = defineAsyncComponent(() => import('./BackgroundPanel.vue'))
+const BackgroundPanel = defineAsyncComponent(() => import('../industrial/BackgroundPanel.vue'))
 /** 按需加载分辨率预览窗口。 */
 const SizePreview = defineAsyncComponent(() => import('./SizePreview.vue'))
 /** 用于限制抽屉宽度的视口宽度。 */
@@ -806,4 +806,4 @@ if (editor)
     </button>
   </Teleport>
 </template>
-<style scoped src="./settings.css"></style>
+<style scoped src="./SettingsDrawer.css"></style>

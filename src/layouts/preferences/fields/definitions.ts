@@ -2,7 +2,7 @@
  * @file 布局偏好字段的控件、范围、默认值及帮助文案。
  * @author SGJ
  */
-import type { LayoutMode } from '../types'
+import type { LayoutMode } from '../../types'
 /** 偏好面板用于生成单个控件的字段定义。 */
 export interface Field {
   /** 读写布局配置使用的点分路径。 */

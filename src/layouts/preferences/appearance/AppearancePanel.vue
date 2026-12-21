@@ -9,8 +9,12 @@ import HelpTip from '@/components/HelpTip.vue'
 import ThemeColorInput from '@/components/theme/ThemeColorInput.vue'
 import { themeTokensKey } from '@/core/theme/scope'
 
-import { isPaint, paintLayers } from '../styles/paint'
-import { resolveStyle } from '../styles/resolve'
+import { isPaint, paintLayers } from '../../styles/paint'
+import { resolveStyle } from '../../styles/resolve'
+import { readValue, updateValue } from '../editor/values'
+import { visibleStyle } from '../fields/sections'
+import SettingField from '../fields/SettingField.vue'
+import EdgeInput from './EdgeInput.vue'
 import {
   appearanceGroups,
   appearanceTargets,
@@ -18,15 +22,11 @@ import {
   menuAreas,
   names,
   statePeers,
-} from './appearance'
-import { visibleStyle } from './controls'
-import EdgeInput from './EdgeInput.vue'
-import { readValue, updateValue } from './editor'
+} from './groups'
 import MenuStatePreview from './MenuStatePreview.vue'
-import SettingField from './SettingField.vue'
 
-import type { LayoutConfig, Paint } from '../types'
-import type { Field } from './fields'
+import type { LayoutConfig, Paint } from '../../types'
+import type { Field } from '../fields/definitions'
 
 const props = defineProps<{
   /** 查找当前布局中可见的预览目标。 */

@@ -6,9 +6,8 @@
 import { computed, ref, watch } from 'vue'
 
 import { resolveLayout } from '../../../src/layouts/config/modes'
-import { appearanceGroups, names } from '../../../src/layouts/preferences/appearance'
-import { controls, visibleStyle } from '../../../src/layouts/preferences/controls'
-import { readValue } from '../../../src/layouts/preferences/editor'
+import { appearanceGroups, names } from '../../../src/layouts/preferences/appearance/groups'
+import { readValue } from '../../../src/layouts/preferences/editor/values'
 import {
   brand,
   dimensions,
@@ -22,7 +21,8 @@ import {
   select,
   typography,
   visibility,
-} from '../../../src/layouts/preferences/fields'
+} from '../../../src/layouts/preferences/fields/definitions'
+import { controls, visibleStyle } from '../../../src/layouts/preferences/fields/sections'
 import { modeConfig, modeTheme } from '../../../src/layouts/project'
 import { resolveStyle } from '../../../src/layouts/styles/resolve'
 

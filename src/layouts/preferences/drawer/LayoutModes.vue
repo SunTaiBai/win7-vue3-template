@@ -7,9 +7,9 @@ import { NTooltip } from 'naive-ui'
 
 import HelpTip from '@/components/HelpTip.vue'
 
-import { modeHints, modeNames } from './fields'
+import { modeHints, modeNames } from '../fields/definitions'
 
-import type { LayoutMode } from '../types'
+import type { LayoutMode } from '../../types'
 defineProps<{
   /** 允许用户选择的模式列表。 */
   modes: LayoutMode[]

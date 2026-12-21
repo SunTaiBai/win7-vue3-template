@@ -9,9 +9,9 @@ import { NColorPicker, NInput, NInputNumber, NSelect, NSwitch } from 'naive-ui'
 
 import HelpTip from '@/components/HelpTip.vue'
 
-import { editorHostKey } from './bridge'
+import { editorHostKey } from '../bridge'
 
-import type { Field } from './fields'
+import type { Field } from './definitions'
 /** 字段定义、实际值和联动状态。 */
 const props = defineProps<{
   /** 决定使用的控件及输入范围。 */

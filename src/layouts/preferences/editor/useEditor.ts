@@ -13,15 +13,15 @@ import {
   watch,
 } from 'vue'
 
+import { editorHostKey } from '../bridge'
 import { readBackup } from './backup'
-import { editorHostKey } from './bridge'
-import { updateValue } from './editor'
 import { downloadFile, layoutFile, snapshot } from './transfer'
+import { updateValue } from './values'
 
-import type { LayoutProject } from '../project'
-import type { LayoutConfig, LayoutMode } from '../types'
-import type { access, Draft } from './access'
-import type { Field } from './fields'
+import type { LayoutProject } from '../../project'
+import type { LayoutConfig, LayoutMode } from '../../types'
+import type { access, Draft } from '../access'
+import type { Field } from '../fields/definitions'
 /** 集中处理布局草稿变更，历史记录最多保留三十步。 */
 export function useEditor(
   props: {

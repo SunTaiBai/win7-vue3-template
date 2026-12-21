@@ -6,7 +6,7 @@
 import { computed, defineAsyncComponent, inject, provide, ref, shallowRef, watch } from 'vue'
 
 import { editorHostKey } from './preferences/bridge'
-import SettingsTrigger from './preferences/SettingsTrigger.vue'
+import SettingsTrigger from './preferences/drawer/SettingsTrigger.vue'
 import { usePreferences } from './preferences/usePreferences'
 import { type LayoutProject, modeConfig, modeTheme } from './project'
 import RouterLayout from './RouterLayout.vue'
@@ -37,7 +37,7 @@ const host = ref<InstanceType<typeof RouterLayout>>()
 const base = computed(() => (props.project ? modeConfig(props.project) : props.config))
 const options = computed(() => props.preferences ?? props.project?.preferences)
 /** 首次打开设置时加载抽屉。 */
-const SettingsDrawer = defineAsyncComponent(() => import('./preferences/SettingsDrawer.vue'))
+const SettingsDrawer = defineAsyncComponent(() => import('./preferences/drawer/SettingsDrawer.vue'))
 /** 草稿、最终配置、访问策略、保存结果与更新入口。 */
 const { draft, config, policy, saved, update } = usePreferences(
   () => base.value,

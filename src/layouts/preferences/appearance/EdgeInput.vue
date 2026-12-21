@@ -7,7 +7,7 @@ import { computed, ref, watch } from 'vue'
 
 import { NInputNumber } from 'naive-ui'
 
-import type { Field } from './fields'
+import type { Field } from '../fields/definitions'
 
 const props = defineProps<{ field: Field; value: unknown }>()
 const emit = defineEmits<{ change: [value: number[]] }>()

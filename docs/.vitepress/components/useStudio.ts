@@ -4,7 +4,7 @@
  */
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 
-import { layoutFile, snapshot } from '../../../src/layouts/preferences/transfer'
+import { layoutFile, snapshot } from '../../../src/layouts/preferences/editor/transfer'
 import { data as rules } from './layout.data'
 import { parseProject } from './validation'
 

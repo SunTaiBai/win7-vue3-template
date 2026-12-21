@@ -2,11 +2,11 @@
  * @file 普通布局外观控件的定义与区域可见性，编辑器按权限筛选完整路径。
  * @author SGJ
  */
-import { menu as geometry, number, select, toggle, typography } from './fields'
+import { menu as geometry, number, select, toggle, typography } from '../fields/definitions'
 
-import type { MenuArea, StylePreset } from '../styles/model'
-import type { LayoutConfig } from '../types'
-import type { Field } from './fields'
+import type { MenuArea, StylePreset } from '../../styles/model'
+import type { LayoutConfig } from '../../types'
+import type { Field } from '../fields/definitions'
 
 /** 预设缩略图的名称，实际差异由样式模块维护。 */
 export const names: Record<StylePreset, string> = {

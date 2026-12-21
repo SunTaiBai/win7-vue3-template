@@ -5,7 +5,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 
 import { access, displayConfig, type Draft, type Preferences } from './access'
-import { readSession } from './backup'
+import { readSession } from './editor/backup'
 
 import type { LayoutProject } from '../project'
 import type { LayoutConfig } from '../types'

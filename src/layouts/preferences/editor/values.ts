@@ -2,9 +2,9 @@
  * @file 布局字段路径读写和左右菜单组定位。
  * @author SGJ
  */
-import { merge, mergeLayoutConfig } from '../config'
+import { merge, mergeLayoutConfig } from '../../config'
 
-import type { LayoutConfig } from '@/layouts/types'
+import type { LayoutConfig } from '../../types'
 
 /** 沿点分路径读取配置，缺失时返回 undefined。 */
 export function readValue(source: object, key: string): unknown {

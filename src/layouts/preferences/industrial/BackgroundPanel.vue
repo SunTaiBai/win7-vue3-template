@@ -9,13 +9,13 @@ import { NButton, NSelect } from 'naive-ui'
 
 import HelpTip from '@/components/HelpTip.vue'
 
-import { imageUrl } from '../art'
-import { layersAt, sidePaths, statePaths, statusNames, updateLayer } from './background'
-import { readValue, updateValue } from './editor'
-import { layerFields, regions, statusFields } from './fields'
-import SettingField from './SettingField.vue'
+import { imageUrl } from '../../art'
+import { readValue, updateValue } from '../editor/values'
+import { layerFields, regions, statusFields } from '../fields/definitions'
+import SettingField from '../fields/SettingField.vue'
+import { layersAt, sidePaths, statePaths, statusNames, updateLayer } from './layers'
 
-import type { LayoutConfig } from '../types'
+import type { LayoutConfig } from '../../types'
 /** 背景编辑所需的布局快照与可操作范围。 */
 const props = defineProps<{
   /** 读取当前背景和菜单状态的配置。 */

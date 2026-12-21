@@ -2,11 +2,11 @@
  * @file 背景图层读写、状态联动与可见区域筛选。
  * @author SGJ
  */
-import { menuGroups } from '../navigation/menus'
-import { readValue, updateValues } from './editor'
-import { regions } from './fields'
+import { menuGroups } from '../../navigation/menus'
+import { readValue, updateValues } from '../editor/values'
+import { regions } from '../fields/definitions'
 
-import type { Layer, LayoutConfig, LayoutMenuItem } from '../types'
+import type { Layer, LayoutConfig, LayoutMenuItem } from '../../types'
 /** 菜单状态后缀，空字符串对应普通状态。 */
 export const states = ['', 'hover', 'active', 'disabled']
 /** 与状态后缀一一对应的显示名称。 */

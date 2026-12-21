@@ -56,9 +56,9 @@ export function preferencesFor(
 }
 ```
 
-**授权规则**见 [access.ts](../../src/layouts/preferences/access.ts) 和 [SettingsDrawer.vue](../../src/layouts/preferences/SettingsDrawer.vue)。
+**授权规则**见 [access.ts](../../src/layouts/preferences/access.ts) 和 [SettingsDrawer.vue](../../src/layouts/preferences/drawer/SettingsDrawer.vue)。
 
-- `allow` 按完整路径或父路径匹配。`brand.title` 仅开放标题，`brand` 覆盖标题组，`menu.item` 覆盖菜单项子字段。路径采用英文配置键，控件清单见 [fields.ts](../../src/layouts/preferences/fields.ts)。字段允许写入也要满足显示条件，例如打开缓存才显示缓存上限，侧栏宽度只在有侧栏的模式显示。
+- `allow` 按完整路径或父路径匹配。`brand.title` 仅开放标题，`brand` 覆盖标题组，`menu.item` 覆盖菜单项子字段。路径采用英文配置键，控件清单见 [字段定义](../../src/layouts/preferences/fields/definitions.ts)。字段允许写入也要满足显示条件，例如打开缓存才显示缓存上限，侧栏宽度只在有侧栏的模式显示。
 - `mode` 允许切换模式，`modes` 约束候选范围。只传 `modes` 不授予切换权。若允许切换且初始模式不在非空候选集合内，将回退到内置顺序中的首个可用项。固定模式时应直接设置 `config.mode` 并去掉 `mode` 授权。
 - 工业背景图层统一由 `background` 控制，只有工业布局显示背景面板。仅开放 `menu`、`brand` 或 `header.background` 都无法开放工业背景编辑。若希望修改工业菜单各状态的文字和透明度，需同时授权相应菜单字段，例如 `allow: ['background', 'menu.item']`。普通布局按 `appearance` 下的字段独立授权。
 - `allow: ['header.placement', 'sidebar.detached']` 仅开放顶栏位置和分离式侧栏。`appearance.sidebar.background.color` 仅允许调纯色，`appearance.sidebar.background` 开放整个背景编辑器。顶部菜单选中背景用 `appearance.topMenu.active.background`，仅深色时用 `appearance.dark.topMenu.active.background`。若只想开放部分字段，请避免同时授予其父路径。

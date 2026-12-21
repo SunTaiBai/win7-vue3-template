@@ -6,12 +6,12 @@
 import { useWindowSize } from '@vueuse/core'
 import { computed, inject, provide, shallowRef, watchEffect } from 'vue'
 
-import LayoutMenu from '../navigation/LayoutMenu.vue'
-import { layoutStyleKey, type MenuPreview, menuPreviewKey } from '../styles/menu'
-import { type resolveStyle, styleVariables } from '../styles/resolve'
+import LayoutMenu from '../../navigation/LayoutMenu.vue'
+import { layoutStyleKey, type MenuPreview, menuPreviewKey } from '../../styles/menu'
+import { type resolveStyle, styleVariables } from '../../styles/resolve'
 
-import type { MenuArea } from '../styles/model'
-import type { LayoutConfig } from '../types'
+import type { MenuArea } from '../../styles/model'
+import type { LayoutConfig } from '../../types'
 
 const props = defineProps<{
   /** 当前路由布局的根节点。 */

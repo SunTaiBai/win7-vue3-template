@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { modes } from '@/layouts/config/modes'
-import { snapshot } from '@/layouts/preferences/transfer'
+import { snapshot } from '@/layouts/preferences/editor/transfer'
 
 import loader from '../../docs/.vitepress/components/layout.data'
 import { parseProject } from '../../docs/.vitepress/components/validation'

@@ -2,14 +2,14 @@
  * @file 在写入草稿前检查布局备份，恢复会话时按模式隔离损坏的数据。
  * @author SGJ
  */
-import { record } from '../config'
-import { modes, resolveLayout } from '../config/modes'
-import { modeConfig } from '../project'
-import { gradientCss, isImage } from '../styles/paint'
+import { record } from '../../config'
+import { modes, resolveLayout } from '../../config/modes'
+import { modeConfig } from '../../project'
+import { gradientCss, isImage } from '../../styles/paint'
 
-import type { LayoutProject } from '../project'
-import type { ElementSpec, Layer, LayoutConfig, LayoutMode } from '../types'
-import type { Draft } from './access'
+import type { LayoutProject } from '../../project'
+import type { ElementSpec, Layer, LayoutConfig, LayoutMode } from '../../types'
+import type { Draft } from '../access'
 
 /** 解析一次即可供单模式、项目和会话使用。 */
 function parse(json: string) {

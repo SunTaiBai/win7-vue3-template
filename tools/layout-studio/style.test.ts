@@ -13,9 +13,9 @@ import {
   appearanceTargets,
   baseSections,
   statePeers,
-} from '@/layouts/preferences/appearance'
-import { readImport } from '@/layouts/preferences/backup'
-import { updateValue } from '@/layouts/preferences/editor'
+} from '@/layouts/preferences/appearance/groups'
+import { readImport } from '@/layouts/preferences/editor/backup'
+import { updateValue } from '@/layouts/preferences/editor/values'
 import { itemStyle } from '@/layouts/styles/menu'
 import { gradientCss, hasImage, isPaint, layerImage } from '@/layouts/styles/paint'
 import { resolveStyle, styleVariables } from '@/layouts/styles/resolve'

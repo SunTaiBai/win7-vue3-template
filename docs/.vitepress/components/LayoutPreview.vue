@@ -7,8 +7,8 @@ import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } fr
 
 import { withBase } from 'vitepress'
 
-import { modeNames } from '../../../src/layouts/preferences/fields'
-import { downloadFile } from '../../../src/layouts/preferences/transfer'
+import { downloadFile } from '../../../src/layouts/preferences/editor/transfer'
+import { modeNames } from '../../../src/layouts/preferences/fields/definitions'
 import { route, shell } from './samples'
 import { useStudio } from './useStudio'
 
