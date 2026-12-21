@@ -1,11 +1,44 @@
 import type { Rect } from './types'
 
+function overlaps(a: Rect, b: Rect) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+}
+
+// 只在松手时约束边界。拖动时保留负坐标，让相邻工作区各自裁出同一个窗口的一部分。
+export function floatPosition(frame: Rect, area: Rect, foreground?: Rect) {
+  if (!overlaps(frame, area) || (foreground && overlaps(area, foreground))) return
+  return { x: frame.x - area.x, y: frame.y - area.y }
+}
+
+function measureArea(stage: HTMLElement, win: Window) {
+  const rect = stage.getBoundingClientRect()
+  const border = Math.max(0, (win.outerWidth - win.innerWidth) / 2)
+  const top = Math.max(0, win.outerHeight - win.innerHeight - border)
+  return {
+    x: win.screenX + border + rect.left,
+    y: win.screenY + top + rect.top,
+    w: stage.clientWidth,
+    h: stage.clientHeight,
+    left: rect.left,
+    top: rect.top,
+    scrollX: stage.scrollLeft,
+    scrollY: stage.scrollTop,
+  }
+}
+
 // 接收窗口只展示一个不可交互的副本。业务组件始终只有一份，松手才通过 Teleport 换窗。
 function mirror(host: HTMLElement, plane: HTMLElement) {
   const copy = plane.ownerDocument.importNode(host, true)
   copy.classList.add('dk-mirror')
   copy.inert = true
   copy.setAttribute('aria-hidden', 'true')
+  // 主副屏可能使用不同的响应式字号，拖动期间两侧的标题和内容必须对齐。
+  const style = host.ownerDocument.defaultView?.getComputedStyle(host)
+  if (style) {
+    copy.style.fontSize = style.fontSize
+    copy.style.fontFamily = style.fontFamily
+    copy.style.setProperty('--dk-head', style.getPropertyValue('--dk-head'))
+  }
   copy.querySelectorAll('iframe, object, embed, script, audio, video').forEach((el) => el.remove())
   copy.querySelectorAll('[autofocus], [name]').forEach((el) => {
     el.removeAttribute('autofocus')
@@ -39,35 +72,44 @@ export function startFloatDrag(
   host.classList.add('dk-moving')
   const views = Array.from(canvases, ({ plane }) => {
     const doc = plane.ownerDocument
+    const win = doc.defaultView ?? window
+    const stage = plane.parentElement ?? plane
     let element = host.parentElement === plane ? host : undefined
-    let bounds = plane.getBoundingClientRect()
-    function measure() {
-      bounds = plane.getBoundingClientRect()
+    let area = measureArea(stage, win)
+    function measure(event: Event) {
+      if (event.type === 'scroll' && event.target !== stage && event.target !== doc) return
+      area = measureArea(stage, win)
     }
     function follow(event: DragEvent) {
-      for (const view of views) {
-        if (view.plane === plane) view.move(event.clientX - bounds.left, event.clientY - bounds.top)
-        else view.hide()
+      // 以当前浏览器提供的客户区坐标定位指针，同一屏幕坐标投影到所有相邻工作区。
+      const frame = {
+        x: area.x + event.clientX - area.left - grab.offsetX,
+        y: area.y + event.clientY - area.top - grab.offsetY,
+        w: box.w,
+        h: box.h,
       }
+      for (const view of views) view.draw(frame, view.plane === plane ? undefined : area)
     }
     doc.addEventListener('dragenter', follow, true)
     doc.addEventListener('dragover', follow, true)
     doc.addEventListener('scroll', measure, true)
-    doc.defaultView?.addEventListener('resize', measure)
+    win.addEventListener('resize', measure)
     return {
       plane,
-      move(x: number, y: number) {
+      draw(frame: Rect, foreground?: Rect) {
+        const position = floatPosition(frame, area, foreground)
+        if (!position && !element) return
         element ??= mirror(host, plane)
-        element.style.transform = `translate3d(${x - grab.offsetX - box.x}px, ${y - grab.offsetY - box.y}px, 0)`
-      },
-      hide() {
-        if (element) element.style.transform = 'translate3d(-200vw, -200vh, 0)'
+        const dx = position ? position.x + area.scrollX - box.x : -box.x - box.w - 64
+        const dy = position ? position.y + area.scrollY - box.y : 0
+        const transform = `translate3d(${dx}px, ${dy}px, 0)`
+        if (element.style.transform !== transform) element.style.transform = transform
       },
       dispose() {
         doc.removeEventListener('dragenter', follow, true)
         doc.removeEventListener('dragover', follow, true)
         doc.removeEventListener('scroll', measure, true)
-        doc.defaultView?.removeEventListener('resize', measure)
+        win.removeEventListener('resize', measure)
         if (element !== host) element?.remove()
       },
     }

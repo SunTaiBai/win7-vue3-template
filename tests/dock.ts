@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { floatPosition } from '@/components/DockLayout/floatDrag'
 import { arrange, centeredRect, fit, ratios, resize } from '@/components/DockLayout/geometry'
 import { usePersistence } from '@/components/DockLayout/persistence'
 import { catalog } from '@/components/DockLayout/registry'
@@ -231,6 +232,26 @@ void test('独立窗口没有停靠分区时，重新停靠会在本窗口重建
   )
   assert.equal(s.windows.length, 1)
   assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
+})
+void test('悬浮窗跨主副屏边界时保留抓取偏移，前缘和后缘可同时显示', () => {
+  const main = { x: 0, y: 80, w: 1000, h: 700 }
+  const right = { x: 1000, y: 120, w: 800, h: 550 }
+  const frame = { x: 820, y: 240, w: 420, h: 300 }
+  assert.deepEqual(floatPosition(frame, main), { x: 820, y: 160 })
+  assert.deepEqual(floatPosition(frame, right, main), { x: -180, y: 120 })
+  assert.deepEqual(floatPosition(frame, main, right), floatPosition(frame, main))
+  assert.deepEqual(floatPosition(frame, right, main), floatPosition(frame, right))
+  assert.equal(floatPosition({ ...frame, x: 1000 }, main, right), undefined)
+  assert.equal(floatPosition(frame, { ...main, x: 200 }, main), undefined)
+})
+void test('向左或向上跨屏时支持负屏幕坐标，窗口间隔不参与浮窗尺寸计算', () => {
+  const main = { x: 0, y: 0, w: 1000, h: 700 }
+  const left = { ...main, x: -1040 }
+  const top = { ...main, y: -760 }
+  const frame = { x: -100.5, y: -125.5, w: 320, h: 240 }
+  assert.deepEqual(floatPosition(frame, left, main), { x: 939.5, y: -125.5 })
+  assert.deepEqual(floatPosition(frame, top, main), { x: -100.5, y: 634.5 })
+  assert.deepEqual(floatPosition(frame, main, left), { x: -100.5, y: -125.5 })
 })
 void test('跨屏移动四分区浮窗时只改变外层位置，内容和分隔条在窗内不偏移', () => {
   const tree = four()
