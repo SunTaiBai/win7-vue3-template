@@ -1,25 +1,29 @@
 import { onBeforeUnmount, shallowReactive, watch } from 'vue'
 
-import { allTabs } from './tree'
+import { tabs } from './tree'
 
 import type { DockState } from './types'
 import type { ShallowRef } from 'vue'
 
-// 只从用户的点击事件创建窗口。窗口句柄不序列化，重新载入后仍可在原位置访问面板。
-export function usePopouts(state: ShallowRef<DockState>, notify: (message: string) => void) {
+// 窗口句柄仅在本次会话中有效。重新载入时，同一棵树由主工作台按悬浮组合接管。
+export function usePopouts(
+  state: ShallowRef<DockState>,
+  notify: (message: string) => void,
+  returnToDock: (id: string) => void,
+) {
   const targets = shallowReactive(new Map<string, HTMLElement>())
-  const stops = new Map<string, () => void>()
+  const stops = new Map<string, (restore?: boolean) => void>()
   function recall(id: string) {
-    stops.get(id)?.()
+    stops.get(id)?.(true)
   }
   function recallAll() {
     for (const stop of stops.values()) stop()
   }
-  function show(id: string, title: string) {
+  function show(id: string, title: string, floating = false) {
     const old = targets.get(id)?.ownerDocument.defaultView
     if (old && !old.closed) {
       old.focus()
-      return
+      return true
     }
     const popup = window.open('', '_blank', 'popup,width=900,height=600')
     if (!popup) {
@@ -36,9 +40,7 @@ export function usePopouts(state: ShallowRef<DockState>, notify: (message: strin
     app.id = 'app'
     app.style.height = '100vh'
     const host = doc.createElement('div')
-    host.className = 'dk-root'
-    host.style.overflow = 'auto'
-    host.style.background = 'var(--dk-paper)'
+    host.className = 'dk-root dk-popout'
     app.append(host)
     doc.body.append(app)
     const syncTheme = () => {
@@ -60,23 +62,31 @@ export function usePopouts(state: ShallowRef<DockState>, notify: (message: strin
     })
     styles.observe(document.head, { childList: true })
     const release = () => {
-      popup.removeEventListener('pagehide', release)
+      popup.removeEventListener('pagehide', close)
       theme.disconnect()
       styles.disconnect()
       stops.delete(id)
       targets.delete(id)
     }
-    stops.set(id, () => {
+    stops.set(id, (restore = false) => {
       release()
       if (!popup.closed) popup.close()
+      if (restore && !floating) returnToDock(id)
     })
-    popup.addEventListener('pagehide', release)
+    function close() {
+      release()
+      if (!floating) returnToDock(id)
+    }
+    popup.addEventListener('pagehide', close)
     targets.set(id, host)
+    return true
   }
   watch(state, (s) => {
     if (!stops.size) return
-    const alive = new Set(allTabs(s).map((t) => t.id))
-    for (const id of stops.keys()) if (!alive.has(id)) recall(id)
+    for (const [id, stop] of stops) {
+      const frame = s.windows.find((f) => f.id === id)
+      if (!frame || frame.parked || !tabs(frame.tree).length) stop()
+    }
   })
   window.addEventListener('pagehide', recallAll)
   onBeforeUnmount(() => {

@@ -1,7 +1,7 @@
-import { onBeforeUnmount, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 
 import { caption, clamp, fit, minimum, ratios, resize } from './geometry'
-import { allNodes, copy, locate, tabs } from './tree'
+import { allNodes, copy, locate, tabs, uid } from './tree'
 
 import type { DockController } from './controller'
 import type { Bar } from './geometry'
@@ -37,7 +37,7 @@ export function useGesture(
   surface: Surface,
   stage: Ref<HTMLElement | undefined>,
 ) {
-  const { state, area, locked, max, panels } = dock
+  const { state, area, locked, panels, transfer } = dock
   const drop = shallowRef<Drop>()
   let cancel: (() => void) | undefined
   onBeforeUnmount(() => cancel?.())
@@ -53,7 +53,8 @@ export function useGesture(
     update: (dx: number, dy: number, e: PointerEvent) => void,
     finish?: () => void,
   ) {
-    if (cancel || locked.value || max.value || start.button !== 0) return
+    if (cancel || locked.value || surface.value.expanded || start.button !== 0) return
+    const win = stage.value?.ownerDocument.defaultView ?? window
     const before = state.value
     let moved = false
     function move(e: PointerEvent) {
@@ -70,15 +71,15 @@ export function useGesture(
       e.preventDefault()
     }
     function end(accept = false) {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', abort)
-      window.removeEventListener('blur', abort)
-      window.removeEventListener('keydown', key)
+      win.removeEventListener('pointermove', move)
+      win.removeEventListener('pointerup', up)
+      win.removeEventListener('pointercancel', abort)
+      win.removeEventListener('blur', abort)
+      win.removeEventListener('keydown', key)
       cancel = undefined
       if (moved) {
-        window.addEventListener('click', suppress, true)
-        window.setTimeout(() => window.removeEventListener('click', suppress, true), 0)
+        win.addEventListener('click', suppress, true)
+        win.setTimeout(() => win.removeEventListener('click', suppress, true), 0)
         if (!accept) state.value = before
         else if (finish) finish()
         else dock.commit(state.value, before)
@@ -95,11 +96,11 @@ export function useGesture(
       if (e.key === 'Escape') abort()
     }
     cancel = abort
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', abort)
-    window.addEventListener('blur', abort)
-    window.addEventListener('keydown', key)
+    win.addEventListener('pointermove', move)
+    win.addEventListener('pointerup', up)
+    win.addEventListener('pointercancel', abort)
+    win.addEventListener('blur', abort)
+    win.addEventListener('keydown', key)
   }
   function divide(e: PointerEvent, bars: Bar[], layer: Layer) {
     if (bars.every((b) => b.disabled)) return
@@ -126,120 +127,194 @@ export function useGesture(
       state.value = next
     })
   }
-  function drag(e: PointerEvent, id: string) {
-    if (!dock.allowed(id, 'move') || !stage.value) return
+
+  const native = computed(() => dock.popouts.targets.size > 0)
+  const type = 'application/x-jsj-dock'
+  function startPoint(event: MouseEvent, id: string) {
+    const el = stage.value
+    if (!el || !dock.allowed(id, 'move')) return
     const { node, tab, frame } = locate(state.value, id)
     if (!node) return
-    const full = frame && frame.tree === node && (!tab || tabs(node).length === 1)
-    const start = full ? surface.value.layers.find((l) => l.frame?.id === frame.id)?.box : undefined
-    const rect = start ?? dock.rect(id)
-    const label = dock.selected(id).map(dock.title).join(' · ')
-    const canFloat = dock.allowed(id, 'float')
+    const { layers } = surface.value
+    const start =
+      frame && node === frame.tree && (!tab || tabs(node).length === 1)
+        ? layers.find((l) => l.frame === frame)?.box
+        : undefined
+    const bounds = el.getBoundingClientRect()
+    return {
+      id,
+      source: surface.value.id,
+      token: uid(),
+      offsetX: start ? event.clientX - bounds.left + el.scrollLeft - start.x : dock.rect(id).w / 2,
+      offsetY: start ? event.clientY - bounds.top + el.scrollTop - start.y : 16,
+    }
+  }
+  // 两种拖动方式共用目标命中逻辑。坐标总是相对接收窗口，不依赖屏幕位置或缩放比例。
+  function project(
+    event: MouseEvent,
+    source: NonNullable<typeof transfer.value>,
+  ): Drop | undefined {
     const el = stage.value
-    const from = el.getBoundingClientRect()
-    const { layers, rootBox } = surface.value
+    const { layers, rootBox, id: destination } = surface.value
+    const { id } = source
+    if (!el || !dock.allowed(id, 'move')) return
+    const canFloat = dock.allowed(id, 'float')
+    if (destination && !canFloat) return
+    const { node, tab, frame } = locate(state.value, id)
+    if (!node) return
+    const bounds = el.getBoundingClientRect()
+    const x = event.clientX - bounds.left + el.scrollLeft,
+      y = event.clientY - bounds.top + el.scrollTop
+    const label = dock.selected(id).map(dock.title).join(' · ')
+    function anchor(r: Rect, side: Position, target?: string): Drop {
+      return {
+        label,
+        box: half(r, side),
+        guide: target && target !== destination ? r : undefined,
+        anchor: { side, target },
+      }
+    }
+    const full = frame && frame.tree === node && (!tab || tabs(node).length === 1)
+    const start = full ? layers.find((l) => l.frame === frame)?.box : undefined
+    if (!event.altKey || destination) {
+      const hovered = el.ownerDocument
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest<HTMLElement>('[data-tab-id]')
+      if (hovered && el.contains(hovered) && tab && 'tabs' in node) {
+        const over = hovered.dataset.tabId
+        if (over && node.tabs.some((t) => t.id === over)) {
+          const r = hovered.getBoundingClientRect()
+          return {
+            box: {
+              x: r.left - bounds.left + el.scrollLeft,
+              y: r.top - bounds.top + el.scrollTop,
+              w: r.width,
+              h: r.height,
+            },
+            reorder: over,
+            label: '',
+          }
+        }
+      }
+      const outer = edge(rootBox, x, y, 20)
+      if (outer && inside(rootBox, x, y)) return anchor(rootBox, outer, destination || undefined)
+      for (const layer of [...layers].reverse()) {
+        if (full && layer.frame === frame) continue
+        if (!inside(layer.box, x, y)) continue
+        const p = layer.panes.find((p) => inside(p, x, y))
+        if (
+          !p ||
+          (p.group === node && (!tab || p.group.tabs.length === 1)) ||
+          (layer.frame && !canFloat)
+        )
+          break
+        const horizontal = x - p.x - p.w / 2,
+          vertical = y - p.y - p.h / 2
+        let side = edge(p, x, y, clamp(Math.min(p.w, p.h) * 0.18, 18, 54))
+        if (Math.abs(horizontal) < 17 && Math.abs(vertical) < 17) side = 'center'
+        else if (Math.abs(horizontal) < 17 && Math.abs(vertical) < 52)
+          side = vertical < 0 ? 'top' : 'bottom'
+        else if (Math.abs(vertical) < 17 && Math.abs(horizontal) < 52)
+          side = horizontal < 0 ? 'left' : 'right'
+        else if (y - p.y < 32 && x - p.x > 35 && p.x + p.w - x > 35) side = 'center'
+        if (side || destination || source.source !== destination)
+          return anchor(p, side ?? 'center', p.group.id)
+        const floating = preview()
+        if (floating) floating.guide = p
+        return floating
+      }
+    }
+    if (destination) return
+    if (!surface.value.root && source.source && !event.altKey) return anchor(rootBox, 'center')
+    return preview()
+    function preview(): Drop | undefined {
+      if (!canFloat) return
+      const rect = start ?? dock.rect(id)
+      const { w, h } = area.value
+      const box = fit({ x: x - source.offsetX, y: y - source.offsetY, w: rect.w, h: rect.h }, w, h)
+      for (const l of layers) {
+        if (l.frame === frame) continue
+        for (const p of l.panes) {
+          for (const target of [p.x, p.x + p.w - box.w])
+            if (Math.abs(box.x - target) < 6) box.x = target
+          for (const target of [p.y, p.y + p.h - box.h])
+            if (Math.abs(box.y - target) < 6) box.y = target
+        }
+      }
+      return { box: fit(box, w, h), label }
+    }
+  }
+  function apply(id: string, target?: Drop) {
+    if (!target || !dock.allowed(id, 'move')) return
+    if (target.reorder) {
+      dock.edit((s) => {
+        const { node, tab } = locate(s, id)
+        if (!tab || !node || !('tabs' in node)) return
+        const index = node.tabs.findIndex((t) => t.id === target.reorder)
+        if (index < 0) return
+        node.tabs.splice(node.tabs.indexOf(tab), 1)
+        node.tabs.splice(index, 0, tab)
+        node.active = id
+      })
+    } else {
+      const tab = dock.selected(id)[0]
+      dock.place(id, target.anchor ?? target.box)
+      if (tab && surface.value.compact) dock.focused.value = tab.id
+    }
+  }
+  function drag(e: PointerEvent, id: string) {
+    const source = startPoint(e, id)
+    if (!source) return
     track(
       e,
-      (dx, dy, event) => {
-        const x = event.clientX - from.left + el.scrollLeft,
-          y = event.clientY - from.top + el.scrollTop
-        const outer = edge(rootBox, x, y, 20)
-        const docked = (r: Rect, side: Position, target?: string): Drop => ({
-          box: half(r, side),
-          guide: target ? r : undefined,
-          label,
-          anchor: { side, target },
-        })
-        const hovered = document
-          .elementFromPoint(event.clientX, event.clientY)
-          ?.closest<HTMLElement>('[data-tab-id]')
-        if (!event.altKey && tab && 'tabs' in node && hovered && el.contains(hovered)) {
-          const over = hovered.dataset.tabId
-          if (over && node.tabs.some((t) => t.id === over)) {
-            const bounds = hovered.getBoundingClientRect()
-            drop.value = {
-              box: {
-                x: bounds.left - from.left + el.scrollLeft,
-                y: bounds.top - from.top + el.scrollTop,
-                w: bounds.width,
-                h: bounds.height,
-              },
-              reorder: over,
-              label: '',
-            }
-            return
-          }
-        }
-        if (!event.altKey && outer && inside(rootBox, x, y)) {
-          drop.value = docked(rootBox, outer)
-          return
-        }
-        let guide: Rect | undefined
-        if (!event.altKey) {
-          for (const layer of [...layers].reverse()) {
-            if (full && layer.frame === frame) continue
-            if (!inside(layer.box, x, y)) continue
-            const p = layer.panes.find((p) => inside(p, x, y))
-            if (
-              p &&
-              (p.group !== node || (tab && p.group.tabs.length > 1)) &&
-              (!layer.frame || canFloat)
-            ) {
-              guide = p
-              const horizontal = x - p.x - p.w / 2,
-                vertical = y - p.y - p.h / 2
-              let side = edge(p, x, y, clamp(Math.min(p.w, p.h) * 0.18, 18, 54))
-              if (Math.abs(horizontal) < 17 && Math.abs(vertical) < 17) side = 'center'
-              else if (Math.abs(horizontal) < 17 && Math.abs(vertical) < 52)
-                side = vertical < 0 ? 'top' : 'bottom'
-              else if (Math.abs(vertical) < 17 && Math.abs(horizontal) < 52)
-                side = horizontal < 0 ? 'left' : 'right'
-              else if (y - p.y < 32 && x - p.x > 35 && p.x + p.w - x > 35) side = 'center'
-              if (side) {
-                drop.value = docked(p, side, p.group.id)
-                return
-              }
-            }
-            break
-          }
-        }
-        const { w, h } = area.value
-        const box = fit(
-          {
-            x: start ? start.x + dx : x - rect.w / 2,
-            y: start ? start.y + dy : y - 16,
-            w: rect.w,
-            h: rect.h,
-          },
-          w,
-          h,
-        )
-        for (const l of layers) {
-          if (l.frame === frame) continue
-          for (const p of l.panes) {
-            for (const target of [p.x, p.x + p.w - box.w])
-              if (Math.abs(box.x - target) < 6) box.x = target
-            for (const target of [p.y, p.y + p.h - box.h])
-              if (Math.abs(box.y - target) < 6) box.y = target
-          }
-        }
-        drop.value = canFloat ? { box, guide, label } : undefined
+      (_dx, _dy, event) => {
+        drop.value = project(event, source)
       },
-      () => {
-        const target = drop.value
-        if (target?.reorder) {
-          dock.edit((s) => {
-            const { node, tab } = locate(s, id)
-            if (!tab || !node || !('tabs' in node)) return
-            const index = node.tabs.findIndex((t) => t.id === target.reorder)
-            if (index < 0) return
-            node.tabs.splice(node.tabs.indexOf(tab), 1)
-            node.tabs.splice(index, 0, tab)
-            node.active = id
-          })
-        } else if (target) dock.place(id, target.anchor ?? target.box)
-      },
+      () => apply(id, drop.value),
     )
   }
-  return { drag, divide, stretch, drop }
+  // 仅传递本次手势标识。布局对象、参数与组件实例始终留在同一 Vue 应用中。
+  function startDrag(event: DragEvent, id: string) {
+    const source = startPoint(event, id)
+    if (!source || !event.dataTransfer || !native.value) {
+      event.preventDefault()
+      return
+    }
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData(type, source.token)
+    transfer.value = source
+  }
+  function dragOver(event: DragEvent) {
+    const source = transfer.value
+    if (!source || !event.dataTransfer?.types.includes(type)) return
+    event.preventDefault()
+    drop.value = project(event, source)
+    event.dataTransfer.dropEffect = drop.value ? 'move' : 'none'
+  }
+  function receive(event: DragEvent) {
+    const source = transfer.value
+    if (!source || event.dataTransfer?.getData(type) !== source.token) return
+    event.preventDefault()
+    const result = project(event, source)
+    endDrag()
+    apply(source.id, result)
+  }
+  function leave(event: DragEvent) {
+    if (!stage.value?.contains(event.relatedTarget as Node | null)) drop.value = undefined
+  }
+  function endDrag() {
+    transfer.value = null
+    drop.value = undefined
+  }
+  watch(
+    transfer,
+    () => {
+      drop.value = undefined
+    },
+    { flush: 'sync' },
+  )
+  onBeforeUnmount(() => {
+    if (transfer.value?.source === surface.value.id) endDrag()
+  })
+  return { drag, divide, stretch, drop, native, startDrag, dragOver, receive, leave, endDrag }
 }

@@ -10,8 +10,7 @@ import type { DockTab } from './types'
 
 const props = defineProps<{ tab: DockTab; visible: boolean }>()
 const dock = useDockLayout()
-const remote = computed(() => dock.popouts.targets.get(props.tab.id))
-const shown = computed(() => props.visible || !!remote.value)
+const shown = computed(() => props.visible)
 const body = ref<HTMLElement>()
 const { width, height } = useElementSize(body)
 const panel = computed(() => dock.panels.value.get(props.tab.type))
@@ -48,33 +47,21 @@ provide(panelKey, {
     :data-panel="tab.id"
   >
     <div
-      v-if="remote"
-      class="dk-empty"
-    >
-      <button @click="remote.ownerDocument.defaultView?.focus()">转到独立窗口</button>
-      <button @click="dock.popouts.recall(tab.id)">收回到工作台</button>
-    </div>
-    <Teleport
-      :to="remote ?? 'body'"
-      :disabled="!remote"
+      ref="body"
+      style="height: 100%; flex: none"
     >
       <div
-        ref="body"
-        style="height: 100%; flex: none"
+        v-if="error"
+        class="dk-empty"
       >
-        <div
-          v-if="error"
-          class="dk-empty"
-        >
-          组件加载失败
-          <button @click="dock.refresh(tab.id)">重试</button>
-        </div>
-        <component
-          :is="panel.component"
-          v-else-if="panel && (shown || (mounted && panel.keepAlive !== false))"
-          v-bind="{ ...panel.props, ...tab.params }"
-        />
+        组件加载失败
+        <button @click="dock.refresh(tab.id)">重试</button>
       </div>
-    </Teleport>
+      <component
+        :is="panel.component"
+        v-else-if="panel && (shown || (mounted && panel.keepAlive !== false))"
+        v-bind="{ ...panel.props, ...tab.params }"
+      />
+    </div>
   </div>
 </template>

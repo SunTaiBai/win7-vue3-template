@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { arrange, ratios, resize } from '@/components/DockLayout/geometry'
+import { arrange, fit, ratios, resize } from '@/components/DockLayout/geometry'
 import { usePersistence } from '@/components/DockLayout/persistence'
 import { catalog } from '@/components/DockLayout/registry'
 import { allTabs, group, locate, move, split, tabs, workspace } from '@/components/DockLayout/tree'
@@ -105,6 +105,48 @@ void test('八向缩放保持对边和边界', () => {
     assert.equal(dir.includes('w') ? r.x + r.w : r.x, dir.includes('w') ? 500 : 100)
     assert.equal(dir.includes('n') ? r.y + r.h : r.y, dir.includes('n') ? 400 : 100)
   }
+})
+void test('悬浮窗贴边和工作区缩小时，尺寸和位置保持在可视范围，重复计算不漂移', () => {
+  for (const [w, h] of [
+    [2038, 836],
+    [2023, 821],
+    [240, 160],
+  ] as const) {
+    for (const x of [-10, 1105, 2040])
+      for (const y of [-20, 516, 800]) {
+        const fitted = fit({ x, y, w: 300, h: 320 }, w, h)
+        assert.ok(
+          fitted.x >= 0 && fitted.y >= 0 && fitted.x + fitted.w <= w && fitted.y + fitted.h <= h,
+        )
+        assert.deepEqual(fit(fitted, w, h), fitted)
+      }
+  }
+})
+void test('在不同窗口间合并、拆分和整组移回，移出最后一个面板时移除空窗口', () => {
+  const s = workspace(four())
+  move(s, 'a', box)
+  move(s, 'b', box)
+  const one = locate(s, 'a').frame,
+    two = locate(s, 'b').frame
+  assert.ok(one && two)
+  move(s, 'c', { target: one.id, side: 'right' })
+  move(s, 'c', { target: two.id, side: 'bottom' })
+  move(s, 'a', { target: 'b', side: 'center' })
+  assert.equal(s.windows.length, 1)
+  assert.equal(locate(s, 'a').node, locate(s, 'b').node)
+  move(s, 'a', { target: 'b', side: 'left' })
+  assert.equal(arrange(two.tree, box, panels).joints[0]?.bars.length, 2)
+  move(s, two.id, { target: 'd', side: 'right' })
+  assert.equal(s.windows.length, 0)
+  assert.equal(locate(s, 'a').parent?.axis, 'x')
+  assert.equal(locate(s, 'c').parent?.axis, 'y')
+  assert.deepEqual(
+    allTabs(s)
+      .map((t) => t.id)
+      .sort(),
+    ['a', 'b', 'c', 'd'],
+  )
+  assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
 })
 void test('布局导入拒绝重复标识、未注册、比例错误、丢失固定中心', () => {
   const s = workspace(four())

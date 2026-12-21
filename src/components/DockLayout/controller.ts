@@ -7,6 +7,7 @@ import { catalog } from './registry'
 import {
   allNodes,
   allTabs,
+  anchor,
   copy,
   detach,
   group,
@@ -51,7 +52,56 @@ export function createDock(props: DockProps) {
     timer = window.setTimeout(() => (message.value = ''), 2600)
   }
   onBeforeUnmount(() => window.clearTimeout(timer))
-  const popouts = usePopouts(state, notify)
+  const popouts = usePopouts(state, notify, (id) => {
+    const frame = locate(state.value, id).frame
+    if (!frame || state.value.locked || !frame.origin) return
+    // 关闭独立窗口时回到原停靠点。多分区组合保留结构，不能在中心合并时压成单个标签组。
+    const target = frame.origin.target
+    const where =
+      (target && locate(state.value, target).frame) ||
+      ('axis' in frame.tree && frame.origin.side === 'center')
+        ? { side: 'right' as const }
+        : frame.origin
+    edit((s) => move(s, id, where))
+  })
+  function popout(id: string) {
+    if (!allowed(id, 'float')) return
+    const before = state.value
+    const { frame, node, tab } = locate(before, id)
+    if (!node) return
+    const whole = frame && node === frame.tree && (!tab || tabs(node).length === 1)
+    const name = selected(id).map(title).join(' · ')
+    if (frame && whole && !frame.parked) {
+      popouts.show(frame.id, name, true)
+      return
+    }
+    const next = copy(before)
+    const tree = detach(next, id)
+    if (!tree) return
+    const key = uid()
+    if (!popouts.show(key, name)) return
+    next.windows.push({ ...rect(id), id: key, tree, origin: anchor(before, id) })
+    commit(next)
+  }
+  function openInWindow(type: string, frameId: string) {
+    const panel = panels.value.get(type)
+    const frame = locate(state.value, frameId).frame
+    if (locked.value || !frame || !panel || panel.floatable === false) return
+    const existing = allTabs(state.value).find((t) => t.type === type)
+    if (existing && !panel.multiple) {
+      if (locate(state.value, existing.id).frame === frame) activate(existing.id)
+      else if (allowed(existing.id, 'float'))
+        place(existing.id, { side: 'center', target: frameId })
+      else notify('组件已固定或不允许移动')
+      return
+    }
+    edit((s) =>
+      insert(s, group({ type, id: panel.multiple ? uid() : type }), {
+        target: frameId,
+        side: 'center',
+      }),
+    )
+  }
   const past = shallowRef<DockState[]>([]),
     future = shallowRef<DockState[]>([])
   function initial() {
@@ -156,6 +206,7 @@ export function createDock(props: DockProps) {
   function activate(id: string) {
     const current = locate(state.value, id)
     if (current.tab) focused.value = id
+    if (current.frame) popouts.targets.get(current.frame.id)?.ownerDocument.defaultView?.focus()
     if (current.frame?.parked === 'bottom-bar') {
       if (!locked.value) restore(current.frame.id)
       return
@@ -219,6 +270,15 @@ export function createDock(props: DockProps) {
     const toWindow =
       'w' in where ? !where.parked : where.target && locate(state.value, where.target).frame
     if (!allowed(id, toWindow ? 'float' : 'move')) return
+    const source = locate(state.value, id).frame
+    if (source && popouts.targets.has(source.id) && 'w' in where) {
+      // 释放整个独立窗口时也要生成新的页内窗口标识，避免继续被旧窗口接管。
+      edit((s) => {
+        const tree = detach(s, id)
+        if (tree) s.windows.push({ ...where, tree, id: uid(), origin: source.origin })
+      })
+      return
+    }
     edit((s) => move(s, id, where))
   }
   function restore(id: string) {
@@ -311,12 +371,36 @@ export function createDock(props: DockProps) {
         if ('axis' in n && (!id || n.id === id) && allowed(n.id, 'resize')) n.ratio = 0.5
     })
   }
+  let timeout: number | undefined
+  function hideSoon() {
+    window.clearTimeout(timeout)
+    timeout = window.setTimeout(() => (peek.value = ''), 350)
+  }
+  function show(id: string) {
+    window.clearTimeout(timeout)
+    peek.value = id
+  }
+  onBeforeUnmount(() => window.clearTimeout(timeout))
+  function focus(id: string) {
+    const f = locate(state.value, id).frame
+    if (f && !popouts.targets.has(f.id) && state.value.windows.at(-1)?.id !== f.id) activate(f.id)
+    if (!f?.parked) show('')
+  }
+
   const api = {
+    show,
+    hideSoon,
+    focus,
+    transfer: shallowRef<{
+      id: string
+      token: string
+      offsetX: number
+      offsetY: number
+      source: string
+    } | null>(null),
     popouts,
-    popout: (id: string) => {
-      const tab = locate(state.value, id).tab
-      if (tab && allowed(id, 'float')) popouts.show(id, title(tab))
-    },
+    popout,
+    openInWindow,
     focused,
     state,
     panels,

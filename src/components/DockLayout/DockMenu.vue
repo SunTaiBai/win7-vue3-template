@@ -12,6 +12,12 @@ const el = ref<HTMLElement>()
 const target = ref(''),
   point = ref({ x: 0, y: 0 })
 const info = computed(() => locate(state.value, target.value))
+const remote = computed(() => info.value.frame && dock.popouts.targets.has(info.value.frame.id))
+const grouped = computed(() => {
+  const { node } = info.value
+  return node && 'tabs' in node && node.tabs.length > 1
+})
+const wholeWindow = computed(() => remote.value && info.value.node === info.value.frame?.tree)
 const sides: Record<Edge, string> = { left: '左', right: '右', top: '上', bottom: '下' }
 function show(e: MouseEvent, id: string) {
   target.value = id
@@ -51,13 +57,21 @@ defineExpose({ show, hide: () => (target.value = '') })
     <template v-if="info.tab">
       <button @click="dock.refresh(target)">刷新组件</button>
       <button
-        v-if="dock.popouts.targets.has(target)"
-        @click="dock.popouts.recall(target)"
+        v-if="remote"
+        :disabled="!allowed(target, 'move')"
+        @click="dock.dock(target, 'right')"
       >
-        收回独立窗口
+        移回主工作台
       </button>
       <button
-        v-else
+        v-if="info.node && grouped && !wholeWindow"
+        :disabled="!allowed(info.node.id, 'float')"
+        @click="dock.popout(info.node.id)"
+      >
+        整组在独立窗口打开
+      </button>
+      <button
+        v-if="!wholeWindow || grouped"
         :disabled="!allowed(target, 'float')"
         @click="dock.popout(target)"
       >
@@ -83,14 +97,21 @@ defineExpose({ show, hide: () => (target.value = '') })
       </div>
     </template>
     <button
-      v-if="info.frame"
+      v-if="info.frame && !info.tab && !remote"
+      :disabled="!allowed(target, 'float')"
+      @click="dock.popout(target)"
+    >
+      组合在独立窗口打开
+    </button>
+    <button
+      v-if="info.frame && !remote"
       :disabled="state.locked"
       @click="change('top')"
     >
       {{ info.frame.top ? '取消置顶' : '窗口置顶' }}
     </button>
     <button
-      v-if="info.frame"
+      v-if="info.frame && !remote"
       :disabled="!allowed(target, 'move')"
       @click="dock.restore(target)"
     >
@@ -101,10 +122,10 @@ defineExpose({ show, hide: () => (target.value = '') })
       :disabled="!allowed(target, 'float')"
       @click="dock.float(target)"
     >
-      独立悬浮
+      {{ remote ? '移回主工作台悬浮' : '独立悬浮' }}
     </button>
     <button
-      v-if="info.node && 'tabs' in info.node && info.node.tabs.length > 1"
+      v-if="info.node && grouped"
       :disabled="!allowed(info.node.id, 'float')"
       @click="dock.float(info.node.id)"
     >
@@ -123,18 +144,18 @@ defineExpose({ show, hide: () => (target.value = '') })
       最小化
     </button>
     <div class="dk-line">
-      整体停靠
+      {{ remote ? '窗口内停靠' : '整体停靠' }}
       <button
         v-for="(text, side) in sides"
         :key="side"
         :disabled="!allowed(target, 'move')"
-        @click="dock.dock(target, side)"
+        @click="dock.dock(target, side, remote ? info.frame?.id : undefined)"
       >
         {{ text }}
       </button>
     </div>
     <div
-      v-if="info.tab && info.node && 'tabs' in info.node && info.node.tabs.length > 1"
+      v-if="info.tab && grouped"
       class="dk-line"
     >
       拆分标签

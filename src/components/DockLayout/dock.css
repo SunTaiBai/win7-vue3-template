@@ -60,6 +60,32 @@
 .dk-space {
   flex: 1;
 }
+.dk-popout .dk-grid {
+  padding: 5px;
+}
+.dk-popup-header {
+  padding: 6px 10px;
+}
+.dk-popup-header strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: grab;
+  user-select: none;
+}
+.dk-popup-header select {
+  max-width: min(160px, 42vw);
+  font: inherit;
+  color: var(--dk-ink);
+  background: var(--dk-paper);
+  border: 1px solid var(--dk-line);
+  border-radius: var(--dk-radius);
+  height: calc(var(--height) - 3px);
+  padding: 0 8px;
+}
+.dk-popout .dk-header .dk-tools {
+  flex-wrap: wrap;
+}
 .dk-header button,
 .dk-actions button,
 .dk-menu button,
