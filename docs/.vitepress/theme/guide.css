@@ -1,0 +1,106 @@
+/**
+ * @file 图文步骤、接口表和窄屏阅读样式，仅在文档站生效。
+ * @author SGJ
+ */
+.vp-doc .layout-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+}
+.vp-doc .layout-shot {
+  max-width: 384px;
+  margin: 24px auto;
+}
+.vp-doc .layout-steps figure {
+  margin: 0;
+}
+.vp-doc :is(.layout-shot, .layout-steps) img,
+.vp-doc > div > p > img[src*='/layout-demo/'] {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+}
+.vp-doc figcaption {
+  text-align: center;
+  color: var(--vp-c-text-2);
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.vp-doc :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+/* 尽量整体换行，避免短枚举或一个属性名的末尾单独占一行。 */
+.vp-doc td code {
+  display: inline-block;
+  width: max-content;
+  max-width: min(100%, 19em);
+  vertical-align: baseline;
+}
+.vp-doc :is(td, th) {
+  vertical-align: top;
+  line-height: 1.65;
+}
+.vp-doc :is(td, th):first-child {
+  min-width: 7em;
+}
+.vp-doc td:last-child {
+  min-width: 12em;
+}
+.vp-doc kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--vp-c-bg-soft);
+  font: 0.87em var(--vp-font-family-mono);
+}
+@media (max-width: 600px) {
+  .vp-doc .layout-steps {
+    grid-template-columns: 1fr;
+    max-width: 384px;
+    margin-inline: auto;
+  }
+  .vp-doc :is(td, th) {
+    padding: 8px 10px;
+  }
+  .vp-doc table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .vp-doc table :is(tbody, tr, td) {
+    display: block;
+    min-width: 0;
+  }
+  .vp-doc table tr {
+    border: 1px solid var(--vp-c-divider);
+    padding: 6px 0;
+    border-radius: 9px;
+    margin-bottom: 10px;
+    background: var(--vp-c-bg);
+  }
+  .vp-doc table td {
+    padding: 4px 12px;
+    border: none;
+    overflow-wrap: anywhere;
+  }
+  .vp-doc table td:first-child {
+    font-weight: 600;
+    background: var(--vp-c-bg-soft);
+    margin: -6px 0 4px;
+    padding-block: 9px;
+    border-radius: 9px 9px 0 0;
+  }
+  .vp-doc table td:not(:first-child)::before {
+    content: attr(data-label);
+    color: var(--vp-c-text-2);
+    margin-right: 9px;
+    font-size: 12px;
+  }
+}

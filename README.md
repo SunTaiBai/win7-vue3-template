@@ -16,7 +16,7 @@ npm run dev
 
 ## 文档站
 
-在项目根目录运行 `npm run docs:dev` 启动 VitePress，访问终端显示的地址。直接编辑 `docs/` 下的 Markdown 文件即可预览修改，新增页面时同步更新 `docs/.vitepress/config.mjs` 的侧边栏。
+在项目根目录运行 `npm run docs:dev` 启动 VitePress，默认打开地址为 `http://localhost:5186/`，端口占用时以终端输出为准。直接编辑 `docs/` 下的 Markdown 文件即可预览修改，新增页面时同步更新 `docs/.vitepress/config.mjs` 的侧边栏。
 
 运行 `npm run docs:build` 生成静态站点到 `docs/.vitepress/dist/`，再用 `npm run docs:preview` 本地预览。文档站与业务应用独立构建。
 
@@ -38,7 +38,7 @@ npm run dev
 
 开发模式下进入[拖拽布局实验室](docs/dock-layout.md) `/dock`，可体验悬浮组合、标签停靠、交点缩放和布局方案。业务接入示例见[路由注册](docs/dock-layout.md#在路由里注册)和[初始布局](docs/dock-layout.md#手动注册和初始布局)。
 
-[Layout 中文使用指南](docs/layout.md)提供[完整路由接入示例](docs/layout.md#完整接入示例)、菜单与预设配置、[主题联动](docs/layout.md#主题联动)、[偏好设置权限](docs/layout.md#偏好设置权限)和[生产打包检查](docs/layout.md#按需加载与生产打包)。
+[Layout 布局指南](docs/layout.md)提供真实页面对比和配置复制。可直接阅读[完整接入示例](docs/layout/quick-start.md)、[菜单与缓存](docs/layout/menus.md)、[外观设置](docs/layout/appearance.md)、[工业导航](docs/layout/industrial.md)、[主题和权限](docs/layout/preferences.md)、[组件 API](docs/layout/api.md) 与[配置 API](docs/layout/config.md)。未使用布局的项目可执行 `npm run layout:check-bundle` [检查生产依赖](docs/layout/release.md)。
 
 从首页进入[主题实验室](docs/theme-guide.md) `/theme`，左侧可编辑基础设置、项目样式和 Naive UI 变量，右侧可切换自定义组件和 Naive UI 组件预览。搜索支持组件名、变量名和中文说明。
 

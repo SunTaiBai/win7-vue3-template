@@ -10,12 +10,15 @@ hero:
       text: 新建业务页面
       link: /development
     - theme: alt
+      text: 对比页面布局
+      link: /layout
+    - theme: alt
       text: 查看主题配置
       link: /theme-guide
 
 features:
   - title: 页面布局
-    details: 通过路由配置菜单和标签页，选择布局预设，控制用户可调整的外观选项。
+    details: 对比真实页面、复制配置，按步骤接入菜单、标签页和偏好设置。
     link: /layout
   - title: 拖拽工作台
     details: 注册可停靠的面板，设置初始布局，保存和恢复用户的工作区。
