@@ -73,7 +73,7 @@ export default defineConfig({
         items: [
           { text: 'Layout 组件 API', link: '/layout/api' },
           { text: '布局配置 API', link: '/layout/config' },
-          { text: 'DockLayout 组件 API', link: '/dock-layout#业务接口' },
+          { text: 'DockLayout 组件 API', link: '/dock-layout/api' },
           { text: '主题 API', link: '/theme/api' },
           { text: '离线图标', link: '/icons' },
         ],
@@ -86,7 +86,13 @@ export default defineConfig({
         items: [
           { text: '业务开发指南', link: '/development' },
           { text: '离线图标', link: '/icons' },
-          { text: '拖拽布局工作台', link: '/dock-layout' },
+        ],
+      },
+      {
+        text: '拖拽布局 · DockLayout',
+        items: [
+          { text: '使用示例与操作', link: '/dock-layout' },
+          { text: '组件与方法 API', link: '/dock-layout/api' },
         ],
       },
       {

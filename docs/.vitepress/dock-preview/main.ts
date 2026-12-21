@@ -1,0 +1,47 @@
+/** 与文档共用同一组示例源文件。各预览独立挂载，以免主题、路由和弹窗互相影响。 */
+import '@/core/styles/index.css'
+
+import { createPinia } from 'pinia'
+import { createApp, h } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+import AppProvider from '@/core/providers/AppProvider.vue'
+import { installTheme } from '@/core/theme/install'
+import { themePersistenceKey } from '@/core/theme/scope'
+
+import ChannelDesk from './ChannelDesk.vue'
+import ControlDesk from './ControlDesk.vue'
+import EquipmentDesk from './EquipmentDesk.vue'
+import RouteDesk from './RouteDesk.vue'
+import { routes } from './routes'
+
+const demos = {
+  basic: EquipmentDesk,
+  routes: RouteDesk,
+  controls: ControlDesk,
+  channels: ChannelDesk,
+}
+const name = new URLSearchParams(location.search).get('demo')
+const demo =
+  name && Object.prototype.hasOwnProperty.call(demos, name)
+    ? demos[name as keyof typeof demos]
+    : demos.basic
+const app = createApp({ render: () => h(AppProvider, null, { default: () => h(demo) }) })
+const pinia = createPinia()
+app.provide(themePersistenceKey, false)
+app.use(pinia)
+if (demo === RouteDesk) {
+  app.use(
+    createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: RouteDesk }, ...routes],
+    }),
+  )
+}
+const theme = installTheme(app, pinia)
+window.addEventListener('message', ({ source, origin, data }) => {
+  if (source === parent && origin === location.origin && data?.type === 'dock-docs-theme') {
+    theme.setMode(data.dark ? 'dark' : 'light')
+  }
+})
+app.mount('#app')

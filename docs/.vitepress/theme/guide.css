@@ -50,6 +50,32 @@
 .vp-doc td:last-child {
   min-width: 12em;
 }
+/* 接口表的末列可能只是一个默认值，留出正文列，允许长类型签名换行。 */
+@media (min-width: 601px) {
+  .dock-reference .vp-doc table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+  }
+  .dock-reference .vp-doc :is(td, th) {
+    min-width: 0;
+    padding: 9px 11px;
+    overflow-wrap: anywhere;
+  }
+  .dock-reference .vp-doc td code {
+    display: inline;
+    white-space: normal;
+  }
+  .dock-reference .vp-doc th:first-child {
+    width: 27%;
+  }
+  .dock-reference .vp-doc th:nth-child(3):nth-last-child(2) {
+    width: 21%;
+  }
+  .dock-reference .vp-doc th:nth-child(4) {
+    width: 23%;
+  }
+}
 .vp-doc kbd {
   padding: 2px 6px;
   border: 1px solid var(--vp-c-divider);

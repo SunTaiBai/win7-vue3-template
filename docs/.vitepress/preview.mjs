@@ -1,5 +1,5 @@
 /**
- * @file 将布局和主题预览随文档发布。开发时按入口独立编译、缓存。
+ * @file 将各实验室的预览随文档发布。开发时按入口独立编译、缓存。
  * @author SGJ
  */
 import vue from '@vitejs/plugin-vue'
@@ -12,6 +12,7 @@ import { alias } from '../../build/aliases'
 import { iconLibrary } from '../../build/iconLibrary'
 
 const roots = {
+  'dock-preview': fileURLToPath(new URL('./dock-preview', import.meta.url)),
   'layout-preview': fileURLToPath(new URL('../../tools/layout-studio/preview', import.meta.url)),
   'theme-preview': fileURLToPath(new URL('./theme-preview', import.meta.url)),
 }

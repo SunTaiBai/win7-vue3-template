@@ -5,6 +5,8 @@
     "components/**/*.vue",
     "components/**/*.ts",
     "theme-preview/**/*.ts",
+    "dock-preview/**/*.ts",
+    "dock-preview/**/*.vue",
     "../../types/**/*.d.ts"
   ]
 }
