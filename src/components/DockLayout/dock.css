@@ -130,6 +130,12 @@
   overflow: auto;
   isolation: isolate;
 }
+/* 仅由布局最小尺寸撑开滚动区，手柄、预览和悬浮窗不可改变父容器的测量值。 */
+.dk-plane {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+}
 .dk-rail {
   grid-column: 2;
   gap: 3px;
@@ -311,7 +317,7 @@
   content: '';
   position: absolute;
   pointer-events: auto;
-  inset: -3px;
+  inset: 0;
 }
 .dk-n:before,
 .dk-s:before {

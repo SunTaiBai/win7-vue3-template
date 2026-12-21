@@ -5,6 +5,7 @@ import { allTabs, locate, tabs } from './tree'
 
 import type { DockController } from './controller'
 import type { DockNode, Frame, Rect } from './types'
+import type { Ref } from 'vue'
 
 export const cssBox = (r: Rect, zIndex?: number) => ({
   left: `${r.x}px`,
@@ -13,12 +14,13 @@ export const cssBox = (r: Rect, zIndex?: number) => ({
   height: `${r.h}px`,
   zIndex,
 })
-export function useSurface(dock: DockController) {
+export function useSurface(dock: DockController, containerWidth: Ref<number>) {
   const { state, panels, area, max, peek } = dock
   return computed(() => {
     const { w, h } = area.value
     const s = state.value
-    const compact = w > 0 && w < 680
+    // 断点取外层宽度，避免滚动条或自动隐藏栏反过来切换布局模式。
+    const compact = containerWidth.value > 0 && containerWidth.value < 680
     const choices = compact ? allTabs(s) : []
     const current = choices.find((t) => t.id === dock.focused.value) ?? choices[0]
     const expanded =
