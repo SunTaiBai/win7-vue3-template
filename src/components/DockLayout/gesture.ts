@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 
+import { startFloatDrag } from './floatDrag'
 import { clamp, fit, minimum, ratios, resize } from './geometry'
 import { allNodes, copy, locate, tabs, uid } from './tree'
 
@@ -63,6 +64,7 @@ export function useGesture(
   const drop = shallowRef<Drop>()
   let badge: ReturnType<typeof dragTitle> | undefined
   let moving: HTMLElement | undefined
+  let stopFloatDrag: (() => void) | undefined
   let cancel: (() => void) | undefined
   onBeforeUnmount(() => cancel?.())
   watch(
@@ -304,6 +306,8 @@ export function useGesture(
     }
   }
   function clearPreview() {
+    stopFloatDrag?.()
+    stopFloatDrag = undefined
     badge?.el.remove()
     badge = undefined
     if (dock.dragging.value.size) dock.dragging.value = new Set()
@@ -380,20 +384,25 @@ export function useGesture(
     const win = stage.value?.ownerDocument.defaultView ?? window
     const { floating, offsetX, offsetY } = source
     const host = floating && surface.value.hosts.get(floating.id)
-    if (host && floating) {
-      // 浏览器只在起拖时捕获一次完整浮窗，之后由系统跟随鼠标，跨屏不依赖 dragover 频率。
-      const label =
-        floating.dockable && !event.altKey ? dragTitle(host, source.label).el : undefined
-      if (label) {
-        const left = clamp(offsetX + 14, 0, Math.max(0, floating.box.w - label.offsetWidth))
-        label.style.left = `${left}px`
-        label.style.top = `${offsetY + 18}px`
-      }
+    if (host && floating && (!floating.dockable || event.altKey)) {
+      stopFloatDrag = startFloatDrag(
+        event.dataTransfer,
+        host,
+        dock.canvases.values(),
+        floating.box,
+        source,
+      )
+    } else if (host && floating) {
+      // 只有停靠拖动使用半透明的系统拖影。
+      const label = dragTitle(host, source.label).el
+      const left = clamp(offsetX + 14, 0, Math.max(0, floating.box.w - label.offsetWidth))
+      label.style.left = `${left}px`
+      label.style.top = `${offsetY + 18}px`
       event.dataTransfer.setDragImage(host, offsetX, offsetY)
       moving = host
       // 必须在浏览器完成截图之后隐藏原件，保留拖动源直到 drop 或 dragend。
       win.setTimeout(() => {
-        label?.remove()
+        label.remove()
         if (transfer.value === source) host.classList.add('dk-in-flight')
       }, 0)
     } else if (stage.value) {

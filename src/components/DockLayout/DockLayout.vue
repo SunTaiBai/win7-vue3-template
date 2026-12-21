@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementSize, useFullscreen } from '@vueuse/core'
-import { computed, ref, shallowReactive, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { createDock } from './controller'
 import DockCanvas from './DockCanvas.vue'
@@ -19,7 +19,7 @@ const dock = createDock(props)
 const { state, peek, versions, message, focus, show, hideSoon } = dock
 const { isFullscreen, toggle } = useFullscreen(root)
 const { width: containerWidth } = useElementSize(root)
-const canvases = shallowReactive(new Map<string, { plane: HTMLElement; surface: Surface }>())
+const { canvases } = dock
 function register(id: string, plane?: HTMLElement, surface?: Surface) {
   if (plane && surface) canvases.set(id, { plane, surface })
   else canvases.delete(id)

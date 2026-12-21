@@ -1,4 +1,13 @@
-import { computed, inject, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  onBeforeUnmount,
+  provide,
+  ref,
+  shallowReactive,
+  shallowRef,
+  watch,
+} from 'vue'
 import { routerKey } from 'vue-router'
 
 import { centeredRect } from './geometry'
@@ -23,6 +32,7 @@ import {
 } from './tree'
 import { parseLayout } from './validate'
 
+import type { Surface } from './surface'
 import type {
   Anchor,
   DockProps,
@@ -35,6 +45,10 @@ import type {
 } from './types'
 import type { InjectionKey } from 'vue'
 
+interface DockCanvas {
+  plane: HTMLElement
+  surface: Surface
+}
 export type DockController = ReturnType<typeof createDock>
 const dockKey: InjectionKey<DockController> = Symbol('dock')
 export function useDockLayout() {
@@ -471,6 +485,7 @@ export function createDock(props: DockProps) {
   }
 
   const api = {
+    canvases: shallowReactive(new Map<string, DockCanvas>()),
     show,
     hideSoon,
     focus,

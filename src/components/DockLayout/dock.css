@@ -327,6 +327,10 @@
 .dk-window.dk-moving {
   pointer-events: none;
   z-index: 9999 !important;
+  will-change: transform;
+}
+.dk-mirror {
+  user-select: none;
 }
 .dk-window.dk-moving:has(.dk-dragging) {
   background: transparent;
