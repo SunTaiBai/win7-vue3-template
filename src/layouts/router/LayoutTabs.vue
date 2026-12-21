@@ -6,7 +6,7 @@
 import { onClickOutside, useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
 
-import MenuIcon from './MenuIcon.vue'
+import MenuIcon from '../navigation/MenuIcon.vue'
 
 import type { Tab } from './useTabs'
 /** 已打开的标签与当前路由。 */

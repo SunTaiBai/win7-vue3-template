@@ -5,11 +5,11 @@
 <script setup lang="ts">
 import { inject } from 'vue'
 
-import { lengthCss } from './config'
-import LayoutBackground from './LayoutBackground.vue'
-import { layoutStyleKey } from './styles/menu'
+import { lengthCss } from '../config'
+import LayoutBackground from '../styles/LayoutBackground.vue'
+import { layoutStyleKey } from '../styles/menu'
 
-import type { Brand } from './types'
+import type { Brand } from '../types'
 defineProps<{
   /** 标题、标识及背景配置。 */
   brand: Brand

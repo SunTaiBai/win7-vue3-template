@@ -7,9 +7,9 @@ import { computed, inject, ref, unref, watch } from 'vue'
 import { RouterView, useRoute, useRouter, viewDepthKey } from 'vue-router'
 
 import Layout from './Layout.vue'
-import LayoutTabs from './LayoutTabs.vue'
-import { routeMenus } from './routes'
-import { useTabs } from './useTabs'
+import LayoutTabs from './router/LayoutTabs.vue'
+import { routeMenus } from './router/routes'
+import { useTabs } from './router/useTabs'
 
 import type { LayoutTheme } from './project'
 import type { LayoutConfig, LayoutMenuItem } from './types'

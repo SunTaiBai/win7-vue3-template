@@ -6,7 +6,7 @@
 import { useWindowSize } from '@vueuse/core'
 import { computed, inject, provide, shallowRef, watchEffect } from 'vue'
 
-import LayoutMenu from '../LayoutMenu.vue'
+import LayoutMenu from '../navigation/LayoutMenu.vue'
 import { layoutStyleKey, type MenuPreview, menuPreviewKey } from '../styles/menu'
 import { type resolveStyle, styleVariables } from '../styles/resolve'
 

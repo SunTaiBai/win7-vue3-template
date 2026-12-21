@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { resolveLayout } from '@/layouts/modes'
+import { resolveLayout } from '@/layouts/config/modes'
 import { displayConfig } from '@/layouts/preferences/access'
 import { readBackup } from '@/layouts/preferences/backup'
 import { controls, visibleStyle } from '@/layouts/preferences/controls'

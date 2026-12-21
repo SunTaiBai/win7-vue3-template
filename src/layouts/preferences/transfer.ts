@@ -2,7 +2,7 @@
  * @file 抽屉和文档共用的项目快照与可直接替换的配置文件。
  * @author SGJ
  */
-import { resolveLayout } from '../modes'
+import { resolveLayout } from '../config/modes'
 import { modeConfig, modeTheme } from '../project'
 
 import type { LayoutProject } from '../project'

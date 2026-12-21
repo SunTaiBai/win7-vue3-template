@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { colorCss } from '@/core/theme/colorReference'
-import { resolveLayout } from '@/layouts/modes'
+import { resolveLayout } from '@/layouts/config/modes'
 import { access, displayConfig } from '@/layouts/preferences/access'
 import {
   appearanceGroups,

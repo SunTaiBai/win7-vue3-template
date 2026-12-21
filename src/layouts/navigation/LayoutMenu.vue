@@ -8,15 +8,15 @@ import { computed, inject, nextTick, ref, watch } from 'vue'
 
 import { colorCss } from '@/core/theme/colorReference'
 
-import { lengthCss } from './config'
-import LayoutBackground from './LayoutBackground.vue'
+import { lengthCss } from '../config'
+import LayoutBackground from '../styles/LayoutBackground.vue'
+import { itemStyle, layoutStyleKey, menuPreviewKey } from '../styles/menu'
+import { hasImage } from '../styles/paint'
+import { cssVariables } from '../styles/resolve'
 import MenuIcon from './MenuIcon.vue'
-import { trail } from './navigation'
-import { itemStyle, layoutStyleKey, menuPreviewKey } from './styles/menu'
-import { hasImage } from './styles/paint'
-import { cssVariables } from './styles/resolve'
+import { trail } from './menus'
 
-import type { LayoutConfig, LayoutMenuItem } from './types'
+import type { LayoutConfig, LayoutMenuItem } from '../types'
 /** 当前层级的菜单数据与渲染选项。 */
 const props = defineProps<{
   /** 本级待渲染的菜单项。 */

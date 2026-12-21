@@ -3,7 +3,7 @@
  * @author SGJ
  */
 import { record } from '../config'
-import { modes, resolveLayout } from '../modes'
+import { modes, resolveLayout } from '../config/modes'
 import { modeConfig } from '../project'
 import { gradientCss, isImage } from '../styles/paint'
 

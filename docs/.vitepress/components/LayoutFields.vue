@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import { resolveLayout } from '../../../src/layouts/modes'
+import { resolveLayout } from '../../../src/layouts/config/modes'
 import { appearanceGroups, names } from '../../../src/layouts/preferences/appearance'
 import { controls, visibleStyle } from '../../../src/layouts/preferences/controls'
 import { readValue } from '../../../src/layouts/preferences/editor'

@@ -7,11 +7,11 @@ import { computed } from 'vue'
 
 import { colorCss } from '@/core/theme/colorReference'
 
-import { imageUrl } from './art'
-import { lengthCss } from './config'
-import { layerImage, paintLayers } from './styles/paint'
+import { imageUrl } from '../art'
+import { lengthCss } from '../config'
+import { layerImage, paintLayers } from './paint'
 
-import type { Background, Layer, Paint } from './types'
+import type { Background, Layer, Paint } from '../types'
 /** 背景绘制所需的图层与镜像选项。 */
 const props = defineProps<{
   /** 支持单层或按顺序叠加的多层背景。 */

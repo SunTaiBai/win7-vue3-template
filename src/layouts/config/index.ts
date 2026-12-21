@@ -2,7 +2,7 @@
  * @file 布局基础默认值与不可变配置合并。
  * @author SGJ
  */
-import type { LayoutConfig, Length } from './types'
+import type { LayoutConfig, Length } from '../types'
 /** 数字补充 px 单位，保留百分比和其他 CSS 长度。 */
 export const lengthCss = (value?: Length) => (typeof value === 'number' ? `${value}px` : value)
 /** 识别可按字段合并的非数组对象。 */

@@ -7,10 +7,10 @@ import { useResizeObserver } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 
 import { lengthCss } from './config'
-import LayoutBackground from './LayoutBackground.vue'
-import LayoutBrand from './LayoutBrand.vue'
-import LayoutMenu from './LayoutMenu.vue'
-import { elements, menuGroups } from './navigation'
+import LayoutBrand from './navigation/LayoutBrand.vue'
+import LayoutMenu from './navigation/LayoutMenu.vue'
+import { elements, menuGroups } from './navigation/menus'
+import LayoutBackground from './styles/LayoutBackground.vue'
 
 import type { Brand, LayoutConfig, LayoutMenuItem, Navigation } from './types'
 /** 导航内容、标题和菜单样式。 */

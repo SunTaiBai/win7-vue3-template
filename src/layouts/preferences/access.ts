@@ -3,7 +3,7 @@
  * @author SGJ
  */
 import { mergeLayoutConfig } from '../config'
-import { modes, resolveLayout } from '../modes'
+import { modes, resolveLayout } from '../config/modes'
 import { type LayoutProject, modeConfig } from '../project'
 import { legacyPath } from '../styles/legacy'
 

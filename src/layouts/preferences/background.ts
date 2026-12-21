@@ -2,7 +2,7 @@
  * @file 背景图层读写、状态联动与可见区域筛选。
  * @author SGJ
  */
-import { menuGroups } from '../navigation'
+import { menuGroups } from '../navigation/menus'
 import { readValue, updateValues } from './editor'
 import { regions } from './fields'
 

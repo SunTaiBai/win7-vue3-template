@@ -2,10 +2,10 @@
  * @file 各布局模式的默认值及模式约束。
  * @author SGJ
  */
-import { defaults, mergeLayoutConfig } from './config'
-import { normalizeAppearance } from './styles/legacy'
+import { normalizeAppearance } from '../styles/legacy'
+import { defaults, mergeLayoutConfig } from './index'
 
-import type { LayoutConfig, LayoutMode } from './types'
+import type { LayoutConfig, LayoutMode } from '../types'
 /** 居中标题和镜像菜单使用本地透明切片，负间距贴合斜边。 */
 export const industrial = {
   mode: 'industrial',

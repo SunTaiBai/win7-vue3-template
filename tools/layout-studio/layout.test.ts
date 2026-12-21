@@ -9,8 +9,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { mergeLayoutConfig } from '@/layouts/config'
-import { resolveLayout } from '@/layouts/modes'
-import { firstLeaf, hasMenuImage, splitMenus, trail } from '@/layouts/navigation'
+import { resolveLayout } from '@/layouts/config/modes'
+import { firstLeaf, hasMenuImage, splitMenus, trail } from '@/layouts/navigation/menus'
 import { access, displayConfig } from '@/layouts/preferences/access'
 import {
   layersAt,
@@ -21,8 +21,8 @@ import {
 } from '@/layouts/preferences/background'
 import { readBackup, readImport, readSession } from '@/layouts/preferences/backup'
 import { positionGroup, readValue, updateValue } from '@/layouts/preferences/editor'
-import { routeMenus } from '@/layouts/routes'
-import { useTabs } from '@/layouts/useTabs'
+import { routeMenus } from '@/layouts/router/routes'
+import { useTabs } from '@/layouts/router/useTabs'
 
 import type { Draft } from '@/layouts/preferences/access'
 

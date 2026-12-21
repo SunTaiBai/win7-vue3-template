@@ -74,4 +74,4 @@ npm run layout:check-bundle
 | 启动文档后没有看到演示     | 打开[设计器](./designer.md)，部署时连同 `layout-preview/` 一起发布，使用 HTTP 服务访问               |
 | 背景图片刷新后消失         | 普通外观的本地文件只做预览。导出 JSON 或改用应用可访问的资源地址                                     |
 
-更多实现可参考 [演示外壳](../../src/views/layout-demo/DemoLayout.vue)、[菜单分组](../../src/layouts/navigation.ts)、[标签缓存](../../src/layouts/useTabs.ts)、[偏好读写](../../src/layouts/preferences/usePreferences.ts) 和 [布局测试](../../tools/layout-studio/layout.test.ts)。运行 `npm run layout:check` 可执行布局类型检查和测试。
+更多实现可参考 [演示外壳](../../src/views/layout-demo/DemoLayout.vue)、[菜单分组](../../src/layouts/navigation/menus.ts)、[标签缓存](../../src/layouts/router/useTabs.ts)、[偏好读写](../../src/layouts/preferences/usePreferences.ts) 和 [布局测试](../../tools/layout-studio/layout.test.ts)。运行 `npm run layout:check` 可执行布局类型检查和测试。

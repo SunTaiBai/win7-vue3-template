@@ -17,7 +17,7 @@
 
 ## 布局预设
 
-`config.mode` 选择结构，同时引入该结构的默认配置。一般只需要写差异，例如 `{ mode: 'industrial', brand: { title: '能源中心' } }`。可用模式以 [modes.ts](../../src/layouts/modes.ts) 为准，完整字段和单位见 [types.ts](../../src/layouts/types.ts)。
+`config.mode` 选择结构，同时引入该结构的默认配置。一般只需要写差异，例如 `{ mode: 'industrial', brand: { title: '能源中心' } }`。可用模式以 [modes.ts](../../src/layouts/config/modes.ts) 为准，完整字段和单位见 [types.ts](../../src/layouts/types.ts)。
 
 | 模式         | 导航和标题                         | 默认值及约束                                                                          |
 | ------------ | ---------------------------------- | ------------------------------------------------------------------------------------- |
@@ -31,7 +31,7 @@
 
 ### 复用配置
 
-公共默认值见 [config.ts](../../src/layouts/config.ts)。解析时先应用公共值，再使用当前模式的预设，再合并调用方和已授权的用户配置，最后落实模式约束。对象按字段递归合并，数组整体替换。需要在业务配置间复用时使用 `mergeLayoutConfig`，避免浅拷贝覆盖同一对象下的其他字段。
+公共默认值见 [布局基础配置](../../src/layouts/config/index.ts)。解析时先应用公共值，再使用当前模式的预设，再合并调用方和已授权的用户配置，最后落实模式约束。对象按字段递归合并，数组整体替换。需要在业务配置间复用时使用 `mergeLayoutConfig`，避免浅拷贝覆盖同一对象下的其他字段。
 
 ```ts
 import { mergeLayoutConfig } from '@/layouts'

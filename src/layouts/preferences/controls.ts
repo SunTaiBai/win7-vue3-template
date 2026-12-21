@@ -2,7 +2,7 @@
  * @file 抽屉与字段文档共用的可见性规则，保留条件项对菜单树和实时外观的依赖。
  * @author SGJ
  */
-import { hasMenuImage, menuGroups } from '../navigation'
+import { hasMenuImage, menuGroups } from '../navigation/menus'
 import { hasImage } from '../styles/paint'
 import { visibleRegions } from './background'
 import { readValue } from './editor'

@@ -2,7 +2,7 @@
  * @file 菜单分组、路径查找和导航元素解析。
  * @author SGJ
  */
-import type { Brand, ElementSpec, ItemStyle, LayoutMenuItem, Navigation } from './types'
+import type { Brand, ElementSpec, ItemStyle, LayoutMenuItem, Navigation } from '../types'
 /** 逐层查找首个可进入的页面，跳过禁用目录和没有可用页面的分支。 */
 export function firstLeaf(item: LayoutMenuItem): LayoutMenuItem | undefined {
   if (item.disabled) return
