@@ -91,6 +91,7 @@ export default defineConfig({
         text: '页面布局 · Layout',
         items: [
           { text: '布局对比与试用', link: '/layout' },
+          { text: '布局设计器', link: '/layout/designer' },
           { text: '接入路由布局', link: '/layout/quick-start' },
           { text: '菜单与页面缓存', link: '/layout/menus' },
           { text: '普通布局外观', link: '/layout/appearance' },

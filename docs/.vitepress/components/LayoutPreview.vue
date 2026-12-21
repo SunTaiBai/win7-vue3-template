@@ -1,232 +1,416 @@
 <!--
-  使用真实业务页截图比较导航结构，只加载当前图片，文档无需启动业务服务。
+  可直接操作的真实布局。小示例和设计页共用预览、编辑及交付逻辑。
   @author SGJ
 -->
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { withBase } from 'vitepress'
 
-import type { LayoutConfig } from '../../../src/layouts/types'
+import { modeNames } from '../../../src/layouts/preferences/fields'
+import { downloadFile } from '../../../src/layouts/preferences/transfer'
+import { route, shell } from './samples'
+import { useStudio } from './useStudio'
 
-/** 截图和对应的布局差异放在一起，路由、插槽和权限由接入示例提供。 */
-const examples = [
-  {
-    id: 'full',
-    label: '通栏分离',
-    note: '一级菜单放在通栏顶栏，左侧独立显示当前分支。使用品牌风格。',
-    config: {
-      mode: 'mixed',
+import type { LayoutProject } from '../../../src/layouts/project'
+
+const props = defineProps<{ designer?: boolean; initial?: LayoutProject }>()
+const LayoutFields = defineAsyncComponent(() => import('./LayoutFields.vue'))
+const original: LayoutProject = props.initial ?? {
+  mode: 'mixed',
+  common: { brand: { title: '园区运维中心' }, content: { keepAlive: true } },
+  modes: {
+    mixed: {
       header: { placement: 'full' },
       sidebar: { detached: true },
       appearance: { preset: 'brand' },
     },
   },
-  {
-    id: 'sidebar',
-    label: '侧边导航',
-    note: '适合多层菜单。顶栏显示路径，收起侧栏可腾出更多空间。',
-  },
-  {
-    id: 'horizontal',
-    label: '顶部导航',
-    note: '全部入口放在顶部，子菜单下拉展开，横向空间留给表格。',
-  },
-  {
-    id: 'mixed',
-    label: '混合导航',
-    note: '顶部选择一级入口，左侧只展示该分支，标题留在侧栏顶部。',
-  },
-  {
-    id: 'industrial',
-    label: '工业布局',
-    note: '标题居中，左右菜单自动分组。默认启用工业蓝深色主题并隐藏标签栏。',
-  },
-  {
-    id: 'screen',
-    label: '全屏内容',
-    note: '隐藏顶栏、侧栏、标签栏和页脚，适合大屏。需要自行提供返回入口。',
-  },
-] as const
-type Example = (typeof examples)[number]
-const selected = ref<Example>(examples[0])
-const source = computed(() => withBase(`/layout-demo/${selected.value.id}.png`))
-const code = computed(() => {
-  const item = selected.value
-  const layout: LayoutConfig = {
-    ...('config' in item ? item.config : { mode: item.id }),
-    brand: { title: '园区运维中心' },
-  }
-  return `import type { LayoutConfig } from '@/layouts'\n\nconst config = ${JSON.stringify(
-    layout,
-    null,
-    2,
-  )} satisfies LayoutConfig`
-})
-const message = ref('')
-const expanded = ref(false)
-/** 切换后清除上一个示例的反馈。 */
-function select(example: Example) {
-  selected.value = example
-  message.value = ''
+  preferences: false,
 }
-/** 非安全上下文可能禁用剪贴板，保留可选中的完整代码。 */
+const {
+  frame,
+  menus,
+  project,
+  mode,
+  full,
+  currentOnly,
+  tab,
+  query,
+  design,
+  ready,
+  error,
+  code,
+  previous,
+  draft,
+  edit,
+  change,
+  setMode,
+  toggleDesign,
+  locate,
+  reset,
+} = useStudio(original)
+const stage = ref<HTMLElement>()
+const root = ref<HTMLElement>()
+const input = ref<HTMLInputElement>()
+const source = ref<HTMLTextAreaElement>()
+const active = ref(false)
+const device = ref(0)
+const width = ref(0)
+const wide = ref(false)
+const expanded = ref(!!props.designer)
+const notice = ref('')
+const examples = ref('路由')
+const displays = ['桌面', '平板', '手机']
+const tabs = ['layout.ts', 'JSON', '接入示例', '字段 API']
+const sizes = computed(() => {
+  const w =
+    device.value === 2
+      ? 390
+      : device.value === 1
+        ? 820
+        : Math.max(mode.value === 'industrial' ? 1280 : 1060, width.value)
+  const h =
+    device.value === 2 ? 760 : device.value === 1 ? 850 : Math.max(680, Math.round(w * 0.56))
+  const scale = Math.min(1, width.value / w, device.value ? 690 / h : 1)
+  return { w, h, scale, height: Math.round(h * scale) }
+})
+let observer: ResizeObserver
+let timer: ReturnType<typeof setTimeout>
+onMounted(() => {
+  active.value = true
+  if (window.innerWidth < 640) device.value = 2
+  observer = new ResizeObserver(([entry]) => {
+    width.value = entry?.contentRect.width ?? 0
+  })
+  if (stage.value) observer.observe(stage.value)
+  document.addEventListener('fullscreenchange', syncFullscreen)
+})
+onUnmounted(() => {
+  observer?.disconnect()
+  clearTimeout(timer)
+  document.removeEventListener('fullscreenchange', syncFullscreen)
+})
+function syncFullscreen() {
+  wide.value = document.fullscreenElement === root.value
+}
+/** 支持原生全屏和不支持该 API 的移动浏览器。 */
+async function fullscreen() {
+  if (document.fullscreenElement === root.value) await document.exitFullscreen()
+  else if (!wide.value && root.value?.requestFullscreen)
+    await root.value.requestFullscreen().catch(() => (wide.value = true))
+  else wide.value = !wide.value
+}
+watch(tab, () => {
+  expanded.value = true
+  notice.value = ''
+})
+watch(error, (value) => {
+  if (value) tab.value = 'JSON'
+})
+const text = computed(() =>
+  tab.value === 'JSON'
+    ? draft.value
+    : tab.value === '接入示例'
+      ? examples.value === '路由'
+        ? route
+        : shell
+      : code.value,
+)
+const filename = computed(() =>
+  tab.value === 'JSON'
+    ? 'layout.json'
+    : tab.value === '接入示例'
+      ? examples.value === '路由'
+        ? 'route.txt'
+        : 'AdminShell.vue'
+      : 'layout.ts',
+)
+const lines = computed(() => {
+  const before = new Set(previous.value.split('\n'))
+  return text.value
+    .split('\n')
+    .map((line) => ({ line, changed: tab.value === 'layout.ts' && !before.has(line) }))
+})
+const permission = computed(() => {
+  const p = project.value.preferences
+  if (!p) return '关闭'
+  if (p === true) return '全部开放'
+  if (JSON.stringify(p) === JSON.stringify(limited)) return '仅内容边距'
+  return '自定义'
+})
+const limited = { allow: ['content.padding'] } as const
+function setPermission(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  change({ ...project.value, preferences: value === '仅内容边距' ? limited : value === '全部开放' })
+}
+function info(message: string) {
+  clearTimeout(timer)
+  notice.value = message
+  timer = setTimeout(() => (notice.value = ''), 2600)
+}
 async function copy() {
   try {
-    await globalThis.navigator.clipboard.writeText(code.value)
-    message.value = '已复制'
+    await navigator.clipboard.writeText(text.value)
+    info(`已复制 ${filename.value}`)
   } catch {
     expanded.value = true
-    message.value = '请手动复制'
+    if (source.value) source.value.select()
+    else {
+      const pre = root.value?.querySelector('pre')
+      if (pre) window.getSelection()?.selectAllChildren(pre)
+    }
+    info('请选中代码手动复制')
   }
 }
+async function upload(event: Event) {
+  const el = event.target as HTMLInputElement
+  const file = el.files?.[0]
+  el.value = ''
+  if (!file) return
+  tab.value = 'JSON'
+  expanded.value = true
+  try {
+    edit(await file.text(), true)
+  } catch {
+    info('无法读取文件')
+  }
+}
+function settings() {
+  if (!props.designer) expanded.value = true
+  locate()
+}
 </script>
+
 <template>
-  <div class="vp-raw preview">
-    <div
-      class="choices"
-      role="group"
-      aria-label="比较布局"
-    >
-      <button
-        v-for="item in examples"
-        :key="item.id"
-        type="button"
-        :aria-pressed="selected.id === item.id"
-        @click="select(item)"
+  <section
+    ref="root"
+    :class="['vp-raw', 'studio', { designer, wide, expanded }]"
+    aria-label="布局设计器"
+  >
+    <div class="tools">
+      <div
+        class="choices"
+        aria-label="布局模式"
       >
-        {{ item.label }}
-      </button>
-    </div>
-    <a
-      :href="source"
-      target="_blank"
-      rel="noopener"
-      :aria-label="'在新标签页查看' + selected.label + '原图'"
-    >
-      <img
-        :src="source"
-        :alt="selected.label + '下的设备列表'"
-        width="1248"
-        height="555"
-      />
-    </a>
-    <div class="description">
-      <div aria-live="polite">{{ selected.note }}</div>
-      <div class="actions">
         <button
-          type="button"
-          :aria-expanded="expanded"
-          @click="expanded = !expanded"
+          v-for="(label, id) in modeNames"
+          :key="id"
+          :aria-pressed="mode === id"
+          @click="setMode(id)"
         >
-          {{ expanded ? '收起代码' : '查看代码' }}
+          {{ label }}
+        </button>
+      </div>
+      <div class="actions">
+        <button @click="reset">重置</button>
+        <button
+          :aria-pressed="!design"
+          @click="toggleDesign"
+        >
+          {{ design ? '体验交付版' : '返回设计' }}
         </button>
         <button
-          class="primary"
-          type="button"
-          aria-live="polite"
-          @click="copy"
+          :aria-label="wide ? '退出全屏' : '全屏'"
+          :title="wide ? '退出全屏' : '全屏'"
+          @click="fullscreen"
         >
-          {{ message || '复制配置' }}
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+        </button>
+        <button
+          v-if="design"
+          class="primary"
+          :disabled="!ready"
+          @click="settings"
+        >
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4" /></svg>
+          调整布局
         </button>
       </div>
     </div>
-    <pre
-      v-if="expanded"
-      tabindex="0"
-      >{{ code }}</pre
-    >
-  </div>
+    <div class="workspace">
+      <div class="canvas">
+        <div class="bar">
+          <div class="choices">
+            <button
+              v-for="(item, i) in displays"
+              :key="item"
+              :aria-pressed="device === i"
+              @click="device = i"
+            >
+              {{ item }}
+            </button>
+          </div>
+          <span>{{ sizes.w }} × {{ sizes.h }}</span>
+          <button
+            v-if="designer"
+            @click="expanded = !expanded"
+          >
+            {{ expanded ? '收起代码' : '展开代码' }}
+          </button>
+        </div>
+        <div
+          ref="stage"
+          class="stage"
+          :style="{ height: sizes.height ? sizes.height + 'px' : '360px' }"
+        >
+          <iframe
+            v-if="active"
+            ref="frame"
+            title="实际布局预览"
+            loading="lazy"
+            :src="withBase('/layout-preview/index.html')"
+            :style="{
+              width: sizes.w + 'px',
+              height: sizes.h + 'px',
+              transform: 'translateX(-50%) scale(' + sizes.scale + ')',
+            }"
+          ></iframe>
+          <div
+            v-if="!ready"
+            class="pending"
+          >
+            正在载入布局…
+          </div>
+        </div>
+        <div class="foot">
+          <label>
+            交付偏好设置
+            <select
+              aria-label="交付偏好设置"
+              :value="permission"
+              @change="setPermission"
+            >
+              <option>关闭</option>
+              <option>仅内容边距</option>
+              <option>全部开放</option>
+              <option
+                v-if="permission === '自定义'"
+                disabled
+              >
+                自定义
+              </option>
+            </select>
+          </label>
+          <span>{{ design ? '设计时开放全部控件' : '体验中，修改不会写入设计稿' }}</span>
+          <button
+            v-if="!designer"
+            @click="expanded = !expanded"
+          >
+            {{ expanded ? '收起代码' : '查看代码' }}
+          </button>
+          <a
+            v-if="!designer"
+            :href="withBase('/layout/designer.html')"
+          >
+            完整设计器 ↗
+          </a>
+        </div>
+      </div>
+      <div
+        v-if="expanded"
+        class="editor"
+      >
+        <div class="tabs">
+          <button
+            v-for="item in tabs"
+            :key="item"
+            :aria-pressed="tab === item"
+            @click="tab = item"
+          >
+            {{ item }}
+          </button>
+        </div>
+        <LayoutFields
+          v-if="tab === '字段 API'"
+          :project="project"
+          :query="query"
+          :menus="menus"
+          @locate="locate"
+        />
+        <template v-else>
+          <div
+            v-if="tab === 'layout.ts'"
+            class="options"
+          >
+            <label>
+              <input
+                v-model="full"
+                type="checkbox"
+              />
+              展开默认值
+            </label>
+            <label>
+              <input
+                v-model="currentOnly"
+                type="checkbox"
+              />
+              仅当前模式
+            </label>
+          </div>
+          <div
+            v-if="tab === '接入示例'"
+            class="options"
+          >
+            <button
+              v-for="name in ['路由', 'Vue 外壳']"
+              :key="name"
+              :aria-pressed="examples === name"
+              @click="examples = name"
+            >
+              {{ name }}
+            </button>
+          </div>
+          <template v-if="tab === 'JSON'">
+            <div class="options">
+              <button @click="input?.click()">导入 JSON</button>
+              <input
+                ref="input"
+                hidden
+                type="file"
+                accept=".json"
+                @change="upload"
+              />
+              <button @click="edit(JSON.stringify(project, null, 2), true)">恢复有效值</button>
+            </div>
+            <textarea
+              ref="source"
+              spellcheck="false"
+              aria-label="编辑布局 JSON"
+              :value="draft"
+              @input="edit(($event.target as HTMLTextAreaElement).value)"
+            />
+          </template>
+          <pre
+            v-else
+            tabindex="0"
+          ><code><span v-for="(item,i) in lines" :key="i" :class="{changed:item.changed,comment:item.line.trim().startsWith('*')||item.line.startsWith('/')}">{{item.line || ' '}}</span></code></pre>
+          <div
+            class="status"
+            :class="{ invalid: error && tab === 'JSON' }"
+            role="status"
+          >
+            {{
+              notice ||
+              (tab === 'JSON'
+                ? error || '编辑后自动预览，备份包含全部模式。'
+                : tab === 'layout.ts'
+                  ? '替换 src/config/layout.ts，路由使用 AppLayout。'
+                  : '首次接入添加父路由，Vue 外壳可选。')
+            }}
+          </div>
+          <div class="buttons">
+            <button @click="downloadFile(filename, text)">下载 {{ filename }}</button>
+            <button
+              class="primary"
+              @click="copy"
+            >
+              复制{{ tab === 'JSON' ? ' JSON' : '代码' }}
+            </button>
+          </div>
+        </template>
+      </div>
+    </div>
+  </section>
 </template>
-<style scoped>
-.preview {
-  overflow: hidden;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
-  margin: 20px 0;
-  background: var(--vp-c-bg);
-}
-.choices {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  padding: 6px;
-  background: var(--vp-c-bg-soft);
-  gap: 4px;
-}
-button {
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 500;
-  padding: 7px 2px;
-  border-radius: 7px;
-  color: var(--vp-c-text-2);
-  cursor: pointer;
-}
-button:hover,
-.actions button:first-child {
-  color: var(--vp-c-brand-1);
-}
-.choices button[aria-pressed='true'] {
-  color: var(--vp-c-brand-1);
-  background: var(--vp-c-bg);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
-}
-a,
-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  cursor: zoom-in;
-}
-a:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--vp-c-brand-1);
-  outline-offset: -2px;
-}
-.description {
-  border-top: 1px solid var(--vp-c-divider);
-  padding: 14px 16px;
-  font-size: 14px;
-  line-height: 23px;
-  color: var(--vp-c-text-2);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: none;
-}
-.primary {
-  background: var(--vp-button-brand-bg);
-  color: var(--vp-button-brand-text);
-  padding: 6px 13px;
-}
-.primary:hover {
-  background: var(--vp-button-brand-hover-bg);
-  color: var(--vp-button-brand-hover-text);
-}
-pre {
-  margin: 0;
-  padding: 16px;
-  overflow: auto;
-  background: var(--vp-code-block-bg);
-  color: var(--vp-c-text-1);
-  font: 13px/1.65 var(--vp-font-family-mono);
-}
-@media (max-width: 680px) {
-  .choices {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .description {
-    display: grid;
-    gap: 9px;
-  }
-  .actions {
-    justify-content: space-between;
-  }
-}
-</style>
+<style scoped src="./studio.css"></style>
