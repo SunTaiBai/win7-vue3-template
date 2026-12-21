@@ -3,6 +3,7 @@
  * @author SGJ
  */
 import { defaults, mergeLayoutConfig } from './config'
+import { normalizeAppearance } from './styles/legacy'
 
 import type { LayoutConfig, LayoutMode } from './types'
 /** 居中标题和镜像菜单使用本地透明切片，负间距贴合斜边。 */
@@ -74,6 +75,7 @@ export const modes: Record<LayoutMode, LayoutConfig> = {
 export function resolveLayout(config: LayoutConfig = {}) {
   const mode = config.mode ?? 'sidebar'
   const result = mergeLayoutConfig(defaults, modes[mode], config)
+  if (mode !== 'industrial') normalizeAppearance(result)
   if (mode === 'mixed' && result.brand && result.brand.position !== false)
     result.brand.position = 'sidebar'
   if (mode === 'screen') {

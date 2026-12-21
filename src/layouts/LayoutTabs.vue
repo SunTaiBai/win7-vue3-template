@@ -165,6 +165,7 @@ watch(
               v-if="tabs.length > 1"
               type="button"
               class="extra"
+              :class="{ 'jsj-close': !tab.fixed }"
               :aria-label="(tab.fixed ? '取消固定' : '关闭') + tab.title"
               @click="tab.fixed ? emit('pin', tab) : emit('close', tab)"
             >
@@ -288,6 +289,10 @@ watch(
   display: flex;
   align-items: center;
 }
+.bar {
+  --tab-radius: var(--_jsj-tabs-radius, 7px);
+  --tab-time: calc(var(--_jsj-transition-duration, 240ms) * 0.625);
+}
 .bar,
 .viewport,
 .jsj-strip {
@@ -306,7 +311,7 @@ watch(
   width: max-content;
   align-items: flex-end;
   padding: var(--jsj-tab-inset, 4px) 10px 0;
-  gap: 2px;
+  gap: var(--_jsj-tabs-gap, 2px);
 }
 button {
   font: inherit;
@@ -316,8 +321,8 @@ button {
   cursor: pointer;
   padding: 0;
   transition:
-    color 0.15s,
-    background-color 0.15s;
+    color var(--tab-time, 150ms),
+    background-color var(--tab-time, 150ms);
 }
 svg {
   width: 16px;
@@ -334,33 +339,41 @@ svg {
   white-space: nowrap;
   font-size: 14px;
   height: 100%;
-  border-radius: 7px 7px 0 0;
+  border-radius: var(--tab-radius) var(--tab-radius) 0 0;
   transition:
-    color 0.15s,
-    background-color 0.15s;
+    color var(--tab-time),
+    background-color var(--tab-time);
 }
 .jsj-tab::before,
 .jsj-tab::after {
   content: '';
   position: absolute;
   bottom: 0;
-  width: 7px;
-  height: 7px;
+  width: var(--tab-radius);
+  height: var(--tab-radius);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--tab-time);
 }
 .jsj-tab::before {
   right: 100%;
-  background: radial-gradient(circle at top left, transparent 6.5px, var(--ink) 7px);
+  background: radial-gradient(
+    circle at top left,
+    transparent calc(var(--tab-radius) - 0.5px),
+    var(--ink) var(--tab-radius)
+  );
 }
 .jsj-tab::after {
   left: 100%;
-  background: radial-gradient(circle at top right, transparent 6.5px, var(--ink) 7px);
+  background: radial-gradient(
+    circle at top right,
+    transparent calc(var(--tab-radius) - 0.5px),
+    var(--ink) var(--tab-radius)
+  );
 }
 .jsj-tab[aria-current] {
-  --ink: var(--jsj-active, rgb(var(--color-primary) / 0.12));
-  color: var(--jsj-active-text, rgb(var(--color-primary)));
+  --ink: var(--_jsj-tabs-active-background, rgb(var(--color-primary) / 0.12));
+  color: var(--_jsj-tabs-active-color, rgb(var(--color-primary)));
   background: var(--ink);
   z-index: 1;
 }
@@ -386,15 +399,50 @@ svg {
   position: absolute;
   left: -1px;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--tab-time);
 }
 .jsj-tab:not(:hover, [aria-current]) + .jsj-tab:not(:hover, [aria-current]) .label::before {
   opacity: 1;
 }
 .jsj-tab:not([aria-current]):hover {
-  background: var(--jsj-hover, rgb(var(--color-hover)));
-  border-radius: 6px;
+  background: var(--_jsj-tabs-hover-background, rgb(var(--color-hover)));
+  color: var(--_jsj-tabs-hover-color, inherit);
+  border-radius: min(var(--tab-radius), 6px);
   box-shadow: inset 0 -2px var(--surface);
+}
+[data-tab-style='card'] .jsj-strip {
+  padding-block: 4px;
+}
+[data-tab-style='card'] .jsj-tab {
+  border-radius: var(--tab-radius);
+  box-shadow: none;
+}
+[data-tab-style='card'] .jsj-tab:not([aria-current], :hover) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+[data-tab-style='line'] .jsj-strip {
+  padding-block: 0;
+}
+[data-tab-style='line'] .jsj-tab {
+  border-radius: 0;
+}
+[data-tab-style='line'] .jsj-tab[aria-current] {
+  box-shadow: inset 0 -2px currentColor;
+}
+:is([data-tab-style='line'], [data-tab-style='card']) .jsj-tab::before,
+:is([data-tab-style='line'], [data-tab-style='card']) .jsj-tab::after,
+[data-tab-style='card'] .label::before,
+[data-tab-icons='false'] .glyph,
+[data-tab-close='never'] .jsj-close {
+  display: none;
+}
+[data-tab-close='never'] .label {
+  padding-right: 15px;
+}
+@media (hover: hover) {
+  [data-tab-close='hover'] .jsj-tab:not(:hover, :focus-within) .jsj-close {
+    opacity: 0;
+  }
 }
 .glyph,
 .glyph :deep(svg) {
@@ -432,7 +480,7 @@ svg {
 .tool:hover,
 .jsj-context button:hover {
   color: inherit;
-  background: var(--jsj-hover, rgb(var(--color-hover)));
+  background: var(--_jsj-tabs-hover-background, rgb(var(--color-hover)));
 }
 .jsj-context {
   position: fixed;
@@ -456,7 +504,7 @@ button:disabled {
 }
 @media (prefers-reduced-motion: no-preference) {
   .jsj-tab:hover .glyph {
-    animation: shrink 0.3s ease-in-out;
+    animation: shrink calc(var(--tab-time) * 2) ease-in-out;
   }
   @keyframes shrink {
     50% {
@@ -464,7 +512,7 @@ button:disabled {
     }
   }
   .rotate svg {
-    transition: transform 0.3s;
+    transition: transform calc(var(--tab-time) * 2);
   }
   .rotate:hover svg {
     transform: rotate(90deg);
@@ -475,8 +523,8 @@ button:disabled {
   .pop-enter-active,
   .pop-leave-active {
     transition:
-      opacity 0.16s ease,
-      transform 0.18s ease;
+      opacity var(--tab-time, 160ms) ease,
+      transform calc(var(--tab-time, 150ms) * 1.2) ease;
   }
   .slide-enter-from,
   .slide-leave-to {

@@ -4,6 +4,7 @@
  */
 import { mergeLayoutConfig } from '../config'
 import { modes, resolveLayout } from '../modes'
+import { legacyPath } from '../styles/legacy'
 
 import type { LayoutConfig, LayoutMode } from '../types'
 
@@ -43,8 +44,16 @@ export function access(options?: Preferences) {
   function can(path: string) {
     if (path === 'advanced') return full
     if (full) return true
-    if (path.split('.').includes('background')) return enabled.includes('background')
-    return enabled.some((name) => path === name || path.startsWith(`${name}.`))
+    if (!path.startsWith('appearance.') && path.split('.').includes('background'))
+      return enabled.includes('background')
+    const legacy = legacyPath(path)
+    return enabled.some(
+      (name) =>
+        path === name ||
+        path.startsWith(`${name}.`) ||
+        legacy === name ||
+        legacy?.startsWith(`${name}.`),
+    )
   }
   return {
     can,

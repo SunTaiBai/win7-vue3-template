@@ -7,7 +7,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { computed, inject, onActivated, onDeactivated, provide, ref, watch } from 'vue'
 
 import { layoutThemes } from '@/config/layoutThemes'
-import { themeScopeKey } from '@/core/theme/scope'
+import { themeDarkKey, themeScopeKey } from '@/core/theme/scope'
 
 import { lengthCss } from './config'
 import LayoutBackground from './LayoutBackground.vue'
@@ -17,6 +17,7 @@ import LayoutNavigation from './LayoutNavigation.vue'
 import MenuIcon from './MenuIcon.vue'
 import { resolveLayout } from './modes'
 import { trail } from './navigation'
+import { resolveStyle, styleVariables } from './styles/resolve'
 
 import type { LayoutConfig, LayoutMenuItem } from './types'
 defineOptions({ name: 'JsjLayout' })
@@ -38,6 +39,10 @@ const emit = defineEmits<{
 }>()
 /** 叠加模式默认值后的布局配置。 */
 const c = computed(() => resolveLayout(props.config))
+/** 外观仅作用于本布局实例，工业模式不生成普通样式。 */
+const dark = inject(themeDarkKey, undefined)
+const appearance = computed(() => resolveStyle(c.value, dark?.value ?? false))
+const variables = computed(() => styleVariables(appearance.value))
 /** 应用可选的主题作用域入口，独立使用时允许缺省。 */
 const enterScope = inject(themeScopeKey, undefined)
 if (enterScope) {
@@ -89,13 +94,14 @@ const content = ref<HTMLElement>()
 watch(
   () => props.activeKey,
   () => {
-    if (!reducedMotion.value && c.value.mode !== 'industrial') {
+    const motion = appearance.value?.transition
+    if (!reducedMotion.value && motion?.duration && motion.page !== 'none') {
       content.value?.animate(
         [
-          { opacity: 0.45, transform: 'translateX(-10px)' },
+          { opacity: 0.45, transform: motion.page === 'fade-slide' ? 'translateX(-10px)' : 'none' },
           { opacity: 1, transform: 'none' },
         ],
-        { duration: 240, easing: 'ease-out' },
+        { duration: motion.duration, easing: 'ease-out' },
       )
     }
   },
@@ -153,6 +159,14 @@ function chooseTop(key: string) {
 <template>
   <div
     class="jsj-layout"
+    :style="variables"
+    :data-layout-mode="c.mode"
+    :data-style="appearance?.preset"
+    :data-menu-indicator="appearance?.menu.active.indicator"
+    :data-menu-motion="appearance?.transition.menu"
+    :data-tab-style="appearance?.tabs.style"
+    :data-tab-close="appearance?.tabs.showClose"
+    :data-tab-icons="appearance?.tabs.showIcon"
     :class="{ 'jsj-standard': c.mode !== 'industrial', 'jsj-maximized': maximized }"
     @keydown.esc="drawer = false"
   >
@@ -313,7 +327,7 @@ function chooseTop(key: string) {
             :menus="top"
             :active-key="mixed ? path[0]?.key : activeKey"
             :menu="c.menu"
-            :navigation="c.navigation"
+            :navigation="appearance ? { ...c.navigation, gap: appearance.menu.gap } : c.navigation"
             :brand="sideBrand ? undefined : c.brand"
             @select="chooseTop"
           >
@@ -447,17 +461,37 @@ main {
   --line: rgb(var(--color-foreground, 30 41 59) / 10%);
   --jsj-tab-inset: 3px;
   --jsj-single-tab-end: 32px;
-  --jsj-menu-radius: 8px;
-  --jsj-active: rgb(var(--color-primary, 37 99 235) / 15%);
-  --jsj-active-text: rgb(var(--color-accent, 37 99 235));
-  --jsj-hover: rgb(var(--color-foreground, 30 41 59) / 6%);
+  --jsj-hover: var(--_jsj-menu-hover-background);
+  --jsj-active-text: var(--_jsj-menu-active-color);
+  --jsj-menu-time: calc(var(--_jsj-transition-duration) * 0.625);
 }
-:global(.dark .jsj-standard) {
-  --jsj-active: rgb(var(--color-foreground, 255 255 255) / 8%);
-  --jsj-active-text: rgb(var(--color-foreground, 255 255 255));
+.jsj-standard[data-menu-motion='none'] {
+  --jsj-menu-time: 0ms;
 }
 .jsj-standard aside {
-  transition: width 0.3s ease-out;
+  transition: width calc(var(--jsj-menu-time) * 2) ease-out;
+  background-color: var(--_jsj-sidebar-background);
+  color: var(--_jsj-sidebar-color);
+  border-right: var(--_jsj-sidebar-border);
+  box-shadow: var(--_jsj-sidebar-shadow);
+}
+.jsj-standard .jsj-tabs {
+  background-color: var(--_jsj-tabs-background);
+  color: var(--_jsj-tabs-color);
+  border-bottom: var(--_jsj-tabs-border);
+  box-shadow: var(--_jsj-tabs-shadow);
+}
+.jsj-standard main {
+  margin: var(--_jsj-content-inset);
+  background-color: var(--_jsj-content-background);
+  border-radius: var(--_jsj-content-radius);
+  box-shadow: var(--_jsj-content-shadow);
+}
+.jsj-standard footer {
+  background-color: var(--_jsj-footer-background);
+  color: var(--_jsj-footer-color);
+  border-top: var(--_jsj-footer-border);
+  box-shadow: var(--_jsj-footer-shadow);
 }
 .jsj-standard aside[data-collapsed='true'] .jsj-list {
   padding-inline: 6px;
@@ -470,7 +504,7 @@ main {
   overflow: hidden;
 }
 .jsj-standard .jsj-list {
-  padding: 7px 8px;
+  padding: 7px var(--_jsj-sidebar-padding);
   scrollbar-width: thin;
 }
 .jsj-rail-controls {
@@ -506,6 +540,10 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   fill: none;
 }
 .jsj-standard header {
+  background-color: var(--_jsj-header-background);
+  color: var(--_jsj-header-color);
+  border-bottom: var(--_jsj-header-border);
+  box-shadow: var(--_jsj-header-shadow);
   padding: 0 12px 0 8px;
   gap: 12px;
 }

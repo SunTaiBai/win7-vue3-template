@@ -1,0 +1,74 @@
+/**
+ * @file 普通布局的外观字段、默认值和局部覆盖类型。
+ * @author SGJ
+ */
+import type { LayoutMode } from '../types'
+
+/** 仅普通布局使用外观预设。 */
+export type StandardMode = Exclude<LayoutMode, 'industrial'>
+/** 外观风格与导航结构相互独立。 */
+export type StylePreset = 'default' | 'simple' | 'rounded' | 'compact' | 'card'
+
+/** 区域共享的填充、文字与分隔效果。 */
+const surface = { background: 'surface', color: 'foreground', border: true, shadow: false }
+
+/** 数字尺寸使用像素，时间使用毫秒。颜色引用主题变量，空字体继承页面。 */
+export const defaults = {
+  sidebar: { ...surface, padding: 8 },
+  header: { ...surface },
+  footer: { ...surface, border: false },
+  content: { background: 'transparent', radius: 0, shadow: false, inset: 0 },
+  menu: {
+    radius: 8,
+    gap: 2,
+    fontFamily: '',
+    fontSize: 14,
+    fontWeight: 400,
+    letterSpacing: 0,
+    italic: false,
+    normal: { color: 'foreground/80', background: 'transparent', opacity: 1 },
+    hover: { color: 'accent', background: 'foreground/6', opacity: 1 },
+    active: {
+      color: 'accent',
+      background: 'primary/15',
+      opacity: 1,
+      indicator: 'none' as 'left' | 'bottom' | 'none',
+    },
+    disabled: { color: 'foreground/80', background: 'transparent', opacity: 0.5 },
+  },
+  tabs: {
+    ...surface,
+    style: 'chrome' as 'chrome' | 'card' | 'line',
+    radius: 7,
+    gap: 2,
+    showIcon: true,
+    showClose: 'always' as 'always' | 'hover' | 'never',
+    hover: { background: 'foreground/6', color: 'foreground' },
+    active: { background: 'primary/15', color: 'accent' },
+  },
+  transition: {
+    duration: 240,
+    page: 'fade-slide' as 'fade-slide' | 'fade' | 'none',
+    menu: 'expand' as 'expand' | 'none',
+  },
+}
+
+/** 深层字段可独立覆盖，省略的字段沿用上层值。 */
+type Patch<T> = { [K in keyof T]?: T[K] extends object ? Patch<T[K]> : T[K] }
+export type StyleFields = Patch<typeof defaults>
+export type LayoutStyle = StyleFields & {
+  /** 先套用风格，再覆盖各区域。 */
+  preset?: StylePreset
+  /** 仅当前明暗模式使用的差异。 */
+  light?: StyleFields
+  dark?: StyleFields
+}
+export type ProjectStyle = LayoutStyle & {
+  /** 按布局结构设置独立外观，工业模式不参与合并。 */
+  modes?: Partial<Record<StandardMode, LayoutStyle>>
+}
+
+/** 为项目配置提供字段补全和类型检查，不改变传入值。 */
+export function defineLayoutStyle(style: ProjectStyle): ProjectStyle {
+  return style
+}

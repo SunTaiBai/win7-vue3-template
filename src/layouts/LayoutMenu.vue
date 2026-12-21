@@ -159,7 +159,12 @@ function appearance(m: LayoutMenuItem) {
       height: lengthCss(item.height ?? 40),
       color: state?.color ?? item.color,
       opacity: state?.opacity ?? item.opacity,
-      borderRadius: shape === 'rounded' ? 'var(--jsj-menu-radius,var(--radius,6px))' : '0',
+      borderRadius:
+        shape !== 'rounded'
+          ? '0'
+          : industrial?.value === false
+            ? undefined
+            : 'var(--jsj-menu-radius,var(--radius,6px))',
       clipPath:
         shape === 'custom'
           ? item.clipPath
@@ -363,21 +368,28 @@ button > svg {
   display: none;
 }
 .jsj-plain {
-  gap: 2px;
+  gap: var(--_jsj-menu-gap);
 }
 .jsj-plain.jsj-row {
-  --jsj-menu-radius: 6px;
+  --_jsj-menu-radius: var(--jsj-menu-radius, var(--_jsj-top-radius));
   gap: var(--jsj-gap, 2px);
 }
 .jsj-plain > div > button {
-  color: rgb(var(--color-foreground, 30 41 59) / 80%);
+  color: var(--_jsj-menu-normal-color);
+  background-color: var(--_jsj-menu-normal-background);
+  opacity: var(--_jsj-menu-normal-opacity);
+  border-radius: var(--_jsj-menu-radius);
+  font-family: var(--_jsj-menu-font-family);
+  font-weight: var(--_jsj-menu-font-weight);
+  font-style: var(--_jsj-menu-italic);
+  letter-spacing: var(--_jsj-menu-letter-spacing);
   gap: 8px;
   padding: 0 12px 0 calc(8px + var(--jsj-indent));
-  font-size: 14px;
+  font-size: var(--_jsj-menu-font-size);
   transition:
-    color 0.15s,
-    background-color 0.15s,
-    padding 0.15s;
+    color var(--jsj-menu-time),
+    background-color var(--jsj-menu-time),
+    padding var(--jsj-menu-time);
 }
 .jsj-plain > div > button.jsj-mini {
   padding: 0;
@@ -386,7 +398,7 @@ button > svg {
   padding: 0 10px;
 }
 .jsj-plain .jsj-nested {
-  padding: 2px 0 0;
+  padding: var(--_jsj-menu-gap) 0 0;
   display: grid;
   grid-template-rows: 1fr;
 }
@@ -400,25 +412,40 @@ button > svg {
   width: 100%;
   height: 100%;
 }
+.jsj-plain .jsj-glyph,
+.jsj-plain button > svg {
+  transition: transform calc(var(--jsj-menu-time) * 1.67) ease;
+}
 .jsj-plain button:not(:disabled):hover .jsj-glyph {
   transform: scale(1.2);
 }
-.jsj-plain button > svg {
-  transition: transform 0.25s ease;
+.jsj-plain button:enabled:is(:hover, :focus-visible) {
+  background-color: var(--_jsj-menu-hover-background);
+  color: var(--_jsj-menu-hover-color);
+  opacity: var(--_jsj-menu-hover-opacity);
 }
-.jsj-plain button:not(:disabled):hover {
-  background: var(--jsj-hover);
-  color: var(--jsj-active-text);
+.jsj-plain button.jsj-current:enabled {
+  background-color: var(--_jsj-menu-active-background);
+  color: var(--_jsj-menu-active-color);
+  opacity: var(--_jsj-menu-active-opacity);
 }
-.jsj-plain button.jsj-current {
-  background: var(--jsj-active);
-  color: var(--jsj-active-text);
+.jsj-plain button:disabled {
+  color: var(--_jsj-menu-disabled-color);
+  background-color: var(--_jsj-menu-disabled-background);
+  opacity: var(--_jsj-menu-disabled-opacity);
+}
+:global(
+  .jsj-standard[data-menu-indicator='left']
+    .jsj-plain
+    button.jsj-current:enabled:not([aria-expanded])
+) {
+  box-shadow: inset 3px 0 currentColor;
+}
+:global(.jsj-standard[data-menu-indicator='bottom'] .jsj-plain button.jsj-current:enabled) {
+  box-shadow: inset 0 -2px currentColor;
 }
 .jsj-plain:not(.jsj-row) > div > button.jsj-current[aria-expanded]:not(.jsj-mini):not(:hover) {
   background: transparent;
-}
-.jsj-plain > div > button.jsj-current:not([aria-expanded]) {
-  background: var(--jsj-active);
 }
 .jsj-plain button:focus-visible {
   outline-offset: -2px;
@@ -426,8 +453,8 @@ button > svg {
 .unfold-enter-active,
 .unfold-leave-active {
   transition:
-    grid-template-rows 0.25s ease,
-    opacity 0.2s;
+    grid-template-rows calc(var(--jsj-menu-time, 150ms) * 1.67) ease,
+    opacity calc(var(--jsj-menu-time, 150ms) * 1.33);
   overflow: hidden;
 }
 .unfold-enter-active > .jsj-menu,
@@ -442,8 +469,8 @@ button > svg {
 .fly-enter-active,
 .fly-leave-active {
   transition:
-    transform 0.15s ease,
-    opacity 0.15s;
+    transform var(--jsj-menu-time, 150ms) ease,
+    opacity var(--jsj-menu-time, 150ms);
   transform-origin: top;
 }
 .fly-enter-from,

@@ -2,6 +2,8 @@
  * @file 布局区域、导航元素、菜单外观和图层的配置约定。
  * @author SGJ
  */
+import type { LayoutStyle } from './styles/model'
+
 /** 数值按像素处理，字符串保留 CSS 长度单位。 */
 export type Length = number | string
 /** 一个独立绘制的背景层，所有变换只影响该层。 */
@@ -219,6 +221,8 @@ export interface ItemStyle extends Appearance {
 export type LayoutMode = 'sidebar' | 'horizontal' | 'mixed' | 'industrial' | 'screen'
 /** 应用传入的布局配置，未指定字段继承对应模式默认值。 */
 export interface LayoutConfig {
+  /** 普通模式的局部外观，优先于项目默认样式。 */
+  appearance?: LayoutStyle
   /** 选择布局预设，默认为侧边导航。 */
   mode?: LayoutMode
   /** 整个布局的底层背景。 */

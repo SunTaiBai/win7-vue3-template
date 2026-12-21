@@ -10,7 +10,7 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 /** 递归合并对象，数组整组替换并跳过不安全键。 */
-function merge(base: unknown, next: unknown): unknown {
+export function merge(base: unknown, next: unknown): unknown {
   if (Array.isArray(next)) return next.map((v: unknown) => merge(undefined, v))
   if (!record(next)) return next === undefined ? base : next
   const result: Record<string, unknown> = record(base) ? { ...base } : {}
@@ -30,7 +30,6 @@ export const defaults: LayoutConfig = {
   header: { height: 50 },
   sidebar: { width: 224, collapsedWidth: 60 },
   brand: { title: 'JSJ' },
-  navigation: { gap: 2 },
   menu: { item: { height: 42, shape: 'rounded' } },
   tabbar: { height: 38 },
   content: { padding: 20 },
