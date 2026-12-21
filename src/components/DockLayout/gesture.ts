@@ -11,7 +11,7 @@ import type { Ref } from 'vue'
 
 interface Drop {
   box: Rect
-  moving?: { id: string; box: Rect }
+  moving?: Rect
   dockable?: boolean
   anchor?: Anchor
   reorder?: string
@@ -58,11 +58,11 @@ export function useGesture(
   dock: DockController,
   surface: Surface,
   stage: Ref<HTMLElement | undefined>,
-  moving: Ref<{ id: string; box: Rect } | undefined>,
 ) {
   const { state, locked, panels, transfer } = dock
   const drop = shallowRef<Drop>()
   let badge: ReturnType<typeof dragTitle> | undefined
+  let moving: HTMLElement | undefined
   let cancel: (() => void) | undefined
   onBeforeUnmount(() => cancel?.())
   watch(
@@ -169,6 +169,10 @@ export function useGesture(
       source: surface.value.id,
       token: uid(),
       label: dock.selected(id).map(dock.title).join(' · '),
+      floating:
+        start && frame && !frame.parked
+          ? { id: frame.id, box: start, dockable: !!frame.dockable }
+          : undefined,
       offsetX: start ? event.clientX - bounds.left + el.scrollLeft - start.x : dock.rect(id).w / 2,
       offsetY: start ? event.clientY - bounds.top + el.scrollTop - start.y : 16,
     }
@@ -190,7 +194,6 @@ export function useGesture(
     const x = event.clientX - bounds.left + el.scrollLeft,
       y = event.clientY - bounds.top + el.scrollTop
     const full = frame && frame.tree === node && (!tab || tabs(node).length === 1)
-    const start = full ? layers.find((l) => l.frame === frame)?.box : undefined
     const floating = !!frame && !frame.parked && !dock.popouts.targets.has(frame.id)
     const dockable = floating && !!frame.dockable && !event.altKey
     const free = floating && !dockable
@@ -203,7 +206,7 @@ export function useGesture(
       )
     }
     // 浮窗跟随指针，预览框显示最终落点。命中测试始终跳过正在移动的窗口。
-    const motion = frame && start ? { id: frame.id, box: atPointer(start) } : undefined
+    const motion = source.floating && atPointer(source.floating.box)
     function anchor(r: Rect, side: Position, target?: string): Drop {
       return {
         moving: motion,
@@ -213,6 +216,7 @@ export function useGesture(
         anchor: { side, target },
       }
     }
+    if (motion && free && !event.shiftKey) return preview()
     if (!event.altKey) {
       const hovered = el.ownerDocument
         .elementFromPoint(event.clientX, event.clientY)
@@ -267,7 +271,7 @@ export function useGesture(
     function preview(guide?: Rect): Drop | undefined {
       if (!canFloat) return
       return {
-        box: motion?.box ?? atPointer(dock.rect(id)),
+        box: motion ?? atPointer(dock.rect(id)),
         guide,
         moving: motion,
         dockable,
@@ -302,28 +306,58 @@ export function useGesture(
   function clearPreview() {
     badge?.el.remove()
     badge = undefined
-    dock.dragging.value = new Set()
-    moving.value = undefined
+    if (dock.dragging.value.size) dock.dragging.value = new Set()
+    if (moving) {
+      moving.classList.remove('dk-moving', 'dk-in-flight')
+      moving.style.removeProperty('transform')
+      moving = undefined
+    }
     drop.value = undefined
+  }
+  // 浮窗本身已经是预览。只有命中新的停靠位置时才刷新指示器。
+  function showDrop(target?: Drop) {
+    if (target?.moving && !target.anchor && !target.guide) target = undefined
+    const last = drop.value
+    if (
+      last &&
+      target &&
+      (last.anchor || last.guide) &&
+      last.guide === target.guide &&
+      last.anchor?.target === target.anchor?.target &&
+      last.anchor?.side === target.anchor?.side
+    )
+      return
+    drop.value = target
   }
   function projectDrag(e: MouseEvent, source: NonNullable<typeof transfer.value>) {
     const target = project(e, source)
-    drop.value = target
-    moving.value = target?.moving
+    showDrop(target)
+    if (source.floating && target?.moving) {
+      if (!moving) {
+        moving = surface.value.hosts.get(source.floating.id)
+        moving?.classList.add('dk-moving')
+      }
+      if (moving) {
+        const { x, y } = source.floating.box
+        moving.style.transform = `translate3d(${target.moving.x - x}px, ${target.moving.y - y}px, 0)`
+      }
+    }
     if (!target?.dockable) {
       if (dock.dragging.value.size) dock.dragging.value = new Set()
     } else if (!dock.dragging.value.size) {
       dock.dragging.value = new Set(dock.selected(source.id).map((t) => t.id))
     }
+    return target
   }
   function drag(e: PointerEvent, id: string) {
     const source = startPoint(e, id)
     if (!source) return
+    let target: Drop | undefined
     track(
       e,
       (_dx, _dy, event) => {
-        projectDrag(event, source)
-        if ((!drop.value?.moving || drop.value.dockable) && stage.value) {
+        target = projectDrag(event, source)
+        if ((!target?.moving || target.dockable) && stage.value) {
           badge ??= dragTitle(stage.value, source.label)
           badge.follow(event)
         } else if (badge) {
@@ -331,7 +365,7 @@ export function useGesture(
           badge = undefined
         }
       },
-      () => apply(id, drop.value),
+      () => apply(id, target),
     )
   }
   // 仅传递本次手势标识。布局对象、参数与组件实例始终留在同一 Vue 应用中。
@@ -343,10 +377,29 @@ export function useGesture(
     }
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData(type, source.token)
-    if (stage.value) {
+    const win = stage.value?.ownerDocument.defaultView ?? window
+    const { floating, offsetX, offsetY } = source
+    const host = floating && surface.value.hosts.get(floating.id)
+    if (host && floating) {
+      // 浏览器只在起拖时捕获一次完整浮窗，之后由系统跟随鼠标，跨屏不依赖 dragover 频率。
+      const label =
+        floating.dockable && !event.altKey ? dragTitle(host, source.label).el : undefined
+      if (label) {
+        const left = clamp(offsetX + 14, 0, Math.max(0, floating.box.w - label.offsetWidth))
+        label.style.left = `${left}px`
+        label.style.top = `${offsetY + 18}px`
+      }
+      event.dataTransfer.setDragImage(host, offsetX, offsetY)
+      moving = host
+      // 必须在浏览器完成截图之后隐藏原件，保留拖动源直到 drop 或 dragend。
+      win.setTimeout(() => {
+        label?.remove()
+        if (transfer.value === source) host.classList.add('dk-in-flight')
+      }, 0)
+    } else if (stage.value) {
       const { el } = dragTitle(stage.value, source.label)
       event.dataTransfer.setDragImage(el, -14, -18)
-      window.setTimeout(() => el.remove(), 0)
+      win.setTimeout(() => el.remove(), 0)
     }
     transfer.value = source
   }
@@ -354,8 +407,15 @@ export function useGesture(
     const source = transfer.value
     if (!source || !event.dataTransfer?.types.includes(type)) return
     event.preventDefault()
-    projectDrag(event, source)
-    event.dataTransfer.dropEffect = drop.value ? 'move' : 'none'
+    // 自由悬浮时直到松手才需要计算落点，移出与移入窗口都不重排组件。
+    if (source.floating && !source.floating.dockable && !event.shiftKey && !locked.value) {
+      drop.value = undefined
+      event.dataTransfer.dropEffect = 'move'
+      return
+    }
+    const target = project(event, source)
+    showDrop(target)
+    event.dataTransfer.dropEffect = target ? 'move' : 'none'
   }
   function receive(event: DragEvent) {
     const source = transfer.value
@@ -368,7 +428,6 @@ export function useGesture(
   function leave(event: DragEvent) {
     if (!stage.value?.contains(event.relatedTarget as Node | null)) {
       drop.value = undefined
-      moving.value = undefined
     }
   }
   function endDrag() {
@@ -377,9 +436,8 @@ export function useGesture(
   }
   watch(
     transfer,
-    () => {
-      moving.value = undefined
-      drop.value = undefined
+    (value) => {
+      if (!value) clearPreview()
     },
     { flush: 'sync' },
   )

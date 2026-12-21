@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowReactive, watch } from 'vue'
 
 import { arrange, fit, minimum } from './geometry'
 import { groups, locate, tabs, windowFrames } from './tree'
@@ -7,9 +7,9 @@ import type { DockController } from './controller'
 import type { DockNode, Frame, Rect } from './types'
 import type { Ref } from 'vue'
 
-export const cssBox = (r: Rect, zIndex?: number) => ({
-  left: `${r.x}px`,
-  top: `${r.y}px`,
+export const cssBox = (r: Rect, zIndex?: number, origin?: Rect) => ({
+  left: `${r.x - (origin?.x ?? 0)}px`,
+  top: `${r.y - (origin?.y ?? 0)}px`,
   width: `${r.w}px`,
   height: `${r.h}px`,
   zIndex,
@@ -19,9 +19,9 @@ export function useSurface(
   containerWidth: Ref<number>,
   id: string,
   size: Ref<{ w: number; h: number }>,
-  moving: Ref<{ id: string; box: Rect } | undefined>,
 ) {
   const { state, panels, max, peek } = dock
+  const hosts = shallowReactive(new Map<string, HTMLElement>())
   const lastDocked = ref('')
   if (!id) {
     watch(
@@ -54,7 +54,9 @@ export function useSurface(
     const min = root && !expanded && !compact ? minimum(root, panels.value) : { w: 0, h: 0 }
     const rootBox = { x: 0, y: 0, w: Math.max(w, min.w), h: Math.max(h, min.h) }
     function layer(tree: DockNode | undefined, box: Rect, z: number, frame?: Frame) {
-      return { ...arrange(tree, box, panels.value), box, z, frame }
+      // 命中测试用工作区坐标，渲染时换算到悬浮窗内，整体移动只需一次变换。
+      const origin = frame ? box : undefined
+      return { ...arrange(tree, box, panels.value), box, z, frame, origin }
     }
     const background = overlay ? groups(root) : []
     const primary = overlay
@@ -78,8 +80,7 @@ export function useSurface(
       )
       windows.forEach((f, i) => {
         const size = minimum(f.tree, panels.value)
-        const drag = moving.value
-        const box = fit(drag?.id === f.id ? drag.box : f, w, h, size)
+        const box = fit(f, w, h, size)
         if (f.parked) {
           const side = f.parked
           if (side === 'left' || side === 'right') {
@@ -96,7 +97,15 @@ export function useSurface(
       })
     }
     const visible = new Map(
-      layers.flatMap((l) => l.panes.map((p) => [p.group.active, { pane: p, z: l.z + 1 }] as const)),
+      layers.flatMap((l) =>
+        l.panes.map(
+          (p) =>
+            [
+              p.group.active,
+              { pane: p, z: l.z + 1, origin: l.origin, frameId: l.frame?.id },
+            ] as const,
+        ),
+      ),
     )
     return {
       id,
@@ -107,6 +116,7 @@ export function useSurface(
       choices,
       current,
       layers,
+      hosts,
       visible,
       rootBox,
       frames: local.map((f) => ({ frame: f, title: tabs(f.tree).map(dock.title).join(' · ') })),

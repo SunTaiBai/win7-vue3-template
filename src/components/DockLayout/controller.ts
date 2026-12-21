@@ -479,6 +479,7 @@ export function createDock(props: DockProps) {
       id: string
       token: string
       label: string
+      floating?: { id: string; box: Rect; dockable: boolean }
       offsetX: number
       offsetY: number
       source: string

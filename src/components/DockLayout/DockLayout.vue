@@ -33,10 +33,10 @@ const instances = computed(() =>
     const view = canvas?.surface.value.visible.get(tab.id)
     return {
       tab,
-      plane: canvas?.plane,
+      plane: (view?.frameId && canvas?.surface.value.hosts.get(view.frameId)) || canvas?.plane,
       visible: !!view,
       style: view
-        ? { ...cssBox(view.pane, view.z), '--dk-pane-height': `${view.pane.h}px` }
+        ? { ...cssBox(view.pane, view.z, view.origin), '--dk-pane-height': `${view.pane.h}px` }
         : undefined,
     }
   }),

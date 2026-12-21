@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
@@ -12,7 +12,8 @@ import { cssBox, useSurface } from './surface'
 import { locate, tabs } from './tree'
 
 import type { Surface } from './surface'
-import type { Frame, Group, Rect } from './types'
+import type { Frame, Group } from './types'
+import type { ComponentPublicInstance } from 'vue'
 
 const props = defineProps<{ id: string; centerId?: string; containerWidth: number }>()
 const emit = defineEmits<{ register: [id: string, plane?: HTMLElement, surface?: Surface] }>()
@@ -28,14 +29,17 @@ watch(size, (v) => {
   else dock.area.value = v
 })
 onBeforeUnmount(() => dock.sizes.delete(props.id))
-const moving = shallowRef<{ id: string; box: Rect }>()
 const surface = useSurface(
   dock,
   computed(() => props.containerWidth),
   props.id,
   size,
-  moving,
 )
+function bindHost(frame: Frame | undefined, el: Element | ComponentPublicInstance | null) {
+  if (!frame) return
+  if (el) surface.value.hosts.set(frame.id, el as HTMLElement)
+  else surface.value.hosts.delete(frame.id)
+}
 const max = computed(() => surface.value.maximized)
 if (props.id) {
   watch(
@@ -52,7 +56,7 @@ if (props.id) {
 onMounted(() => emit('register', props.id, plane.value, surface))
 onBeforeUnmount(() => emit('register', props.id))
 const { drag, divide, stretch, drop, native, startDrag, dragOver, receive, leave, endDrag } =
-  useGesture(dock, surface, stage, moving)
+  useGesture(dock, surface, stage)
 const rails = ['top', 'left', 'right', 'bottom', 'bottom-bar'] as const
 function begin(e: PointerEvent, id: string) {
   if (surface.value.compact && !locate(state.value, id).frame) return
@@ -180,28 +184,29 @@ function escape() {
             />
             {{ id ? '从其他窗口拖入组件，或点击左侧图标添加' : '点击左侧图标添加组件' }}
           </div>
-          <template
+          <div
             v-for="layer in surface.layers"
             :key="layer.frame?.id ?? 'main'"
+            :ref="(el) => bindHost(layer.frame, el)"
+            :class="layer.frame ? 'dk-window' : 'dk-base'"
+            :style="layer.frame ? cssBox(layer.box, layer.z) : undefined"
           >
-            <template v-if="layer.frame">
+            <template
+              v-if="
+                layer.frame && !locked && !layer.frame.parked && allowed(layer.frame.id, 'resize')
+              "
+            >
               <div
-                class="dk-window"
-                :class="{
-                  'dk-dragging': layer.panes.every((p) => dock.dragging.value.has(p.group.active)),
+                v-for="dir in ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw']"
+                :key="dir"
+                class="dk-handle"
+                :class="'dk-' + dir"
+                :style="{
+                  ...cssBox(layer.box, layer.z + 5, layer.origin),
+                  cursor: dir + '-resize',
                 }"
-                :style="cssBox(layer.box, layer.z)"
+                @pointerdown="stretch($event, layer, dir)"
               />
-              <template v-if="!locked && !layer.frame.parked && allowed(layer.frame.id, 'resize')">
-                <div
-                  v-for="dir in ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw']"
-                  :key="dir"
-                  class="dk-handle"
-                  :class="'dk-' + dir"
-                  :style="{ ...cssBox(layer.box, layer.z + 5), cursor: dir + '-resize' }"
-                  @pointerdown="stretch($event, layer, dir)"
-                />
-              </template>
             </template>
             <div
               v-for="p in layer.panes"
@@ -213,7 +218,7 @@ function escape() {
                 'dk-dragging': dock.dragging.value.has(p.group.active),
                 'dk-narrow': p.w < 280,
               }"
-              :style="cssBox({ ...p, h: 0 }, layer.z + 2)"
+              :style="cssBox({ ...p, h: 0 }, layer.z + 2, layer.origin)"
               :draggable="native && allowed(p.group.id, 'move')"
               @mouseenter="layer.frame?.parked && show(layer.frame.id)"
               @mouseleave="layer.frame?.parked && hideSoon()"
@@ -362,7 +367,7 @@ function escape() {
                 :key="b.split.id"
                 class="dk-divider"
                 :class="'dk-' + b.split.axis"
-                :style="cssBox(b, layer.z + 3)"
+                :style="cssBox(b, layer.z + 3, layer.origin)"
                 :aria-disabled="b.disabled"
                 @pointerdown="divide($event, [b], layer)"
                 @dblclick="dock.equalize(b.split.id)"
@@ -372,16 +377,16 @@ function escape() {
                 :key="i"
                 class="dk-joint"
                 title="拖动交点调整相邻区域"
-                :style="cssBox({ x: j.x - 7, y: j.y - 7, w: 14, h: 14 }, layer.z + 4)"
+                :style="cssBox({ x: j.x - 7, y: j.y - 7, w: 14, h: 14 }, layer.z + 4, layer.origin)"
                 @pointerdown="divide($event, j.bars, layer)"
                 @dblclick="equal(j.bars.map((b) => b.split.id))"
               />
             </template>
-          </template>
+          </div>
 
           <template v-if="drop">
             <div
-              v-if="!moving || drop.anchor"
+              v-if="!drop.moving || drop.anchor"
               class="dk-preview"
               :style="cssBox(drop.box)"
             />

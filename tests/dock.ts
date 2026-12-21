@@ -7,6 +7,7 @@ import test from 'node:test'
 import { arrange, centeredRect, fit, ratios, resize } from '@/components/DockLayout/geometry'
 import { usePersistence } from '@/components/DockLayout/persistence'
 import { catalog } from '@/components/DockLayout/registry'
+import { cssBox } from '@/components/DockLayout/surface'
 import {
   allTabs,
   detach,
@@ -230,6 +231,20 @@ void test('独立窗口没有停靠分区时，重新停靠会在本窗口重建
   )
   assert.equal(s.windows.length, 1)
   assert.deepEqual(parseLayout(JSON.stringify(s), panels), s)
+})
+void test('跨屏移动四分区浮窗时只改变外层位置，内容和分隔条在窗内不偏移', () => {
+  const tree = four()
+  const relative = (bounds: typeof box) => {
+    const { panes, bars, joints } = arrange(tree, bounds, panels)
+    return {
+      panes: panes.map((p) => cssBox(p, 1, bounds)),
+      bars: bars.map((b) => cssBox(b, 2, bounds)),
+      joints: joints.map((j) => cssBox({ ...j, w: 14, h: 14 }, 3, bounds)),
+    }
+  }
+  const target = { ...box, x: 319.5, y: 123 }
+  assert.notDeepEqual(cssBox(box), cssBox(target))
+  assert.deepEqual(relative(box), relative(target))
 })
 void test('副屏删除整组后不回流，空副屏可继续接收悬浮面板和停靠分区', () => {
   const s = workspace(four())

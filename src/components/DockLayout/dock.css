@@ -288,6 +288,9 @@
   background: #c93836;
   color: white;
 }
+.dk-base {
+  display: contents;
+}
 .dk-window {
   background: var(--dk-soft);
   box-shadow:
@@ -298,6 +301,9 @@
 .dk-grip {
   display: grid;
   place-items: center;
+  align-self: stretch;
+  flex: none;
+  min-width: 26px;
   padding: 0 5px;
   color: var(--dk-blue);
   cursor: grab;
@@ -318,8 +324,20 @@
 .dk-dragging {
   opacity: 0.44;
 }
-.dk-window.dk-dragging {
+.dk-window.dk-moving {
+  pointer-events: none;
+  z-index: 9999 !important;
+}
+.dk-window.dk-moving:has(.dk-dragging) {
+  background: transparent;
+  box-shadow: none;
+}
+.dk-window.dk-in-flight {
   opacity: 0;
+  pointer-events: none;
+}
+.dk-window:is(.dk-moving, .dk-in-flight) .dk-handle:before {
+  pointer-events: none;
 }
 .dk-x {
   cursor: col-resize;
@@ -404,6 +422,9 @@
   background: var(--dk-paper);
   box-shadow: 0 3px 12px #081c4233;
   font-weight: 600;
+}
+.dk-window > .dk-drag-title {
+  position: absolute;
 }
 .dk-preview,
 .dk-guide {
