@@ -20,6 +20,7 @@ import JsonDesk from './JsonDesk.vue'
 import LinkedDesk from './linkage/LinkedDesk.vue'
 import MenuDesk from './MenuDesk.vue'
 import MergeDesk from './MergeDesk.vue'
+import QuickDesk from './quick/QuickDesk.vue'
 import RouteDesk from './RouteDesk.vue'
 import { routes } from './routes'
 import ScreenDesk from './ScreenDesk.vue'
@@ -28,6 +29,7 @@ import SplitDesk from './SplitDesk.vue'
 import WindowDesk from './WindowDesk.vue'
 
 const demos = {
+  quick: QuickDesk,
   basic: EquipmentDesk,
   routes: RouteDesk,
   controls: ControlDesk,
