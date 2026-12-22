@@ -541,6 +541,37 @@ void test('中心声明与已有实例、窗口 ID 冲突或默认文件无效�
   }
 })
 
+void test('以自身或即将折叠的父分区为目标时，停靠和合并不跨到其他窗口', async () => {
+  const desk = createTestDesk({
+    initialLayout: workspace(group('a'), [
+      { id: 'aux', root: group('b', { id: 'local-a', type: 'a' }) },
+    ]),
+  })
+  try {
+    assert.equal(desk.openWindow('aux'), 'aux')
+    const saved = desk.getLayoutJSON()
+    desk.dock('local-a', 'left', 'local-a')
+    assert.equal(desk.getLayoutJSON(), saved)
+    desk.splitTab('local-a', 'right')
+    const root = windowRoot(desk.getLayout(), 'aux')
+    assert.ok(root && 'axis' in root)
+    desk.dock('local-a', 'top', root.id)
+    const next = windowRoot(desk.getLayout(), 'aux')
+    assert.ok(next && 'axis' in next)
+    assert.equal(next.axis, 'y')
+    assert.equal(tabs(next.a)[0]?.id, 'local-a')
+    desk.merge('local-a', next.id)
+    assert.deepEqual(desk.getWindows()[0]?.panelIds, ['b', 'local-a'])
+    assert.deepEqual(
+      tabs(desk.getLayout().root).map((t) => t.id),
+      ['a'],
+    )
+    assert.ok(await desk.loadLayout(desk.getLayoutJSON()))
+  } finally {
+    desk.dispose()
+  }
+})
+
 void test('已失效的目标不触发跨屏转移，异步关闭不影响重新打开的副屏', async () => {
   let finish: (ok: boolean) => void = () => assert.fail('未进入关闭检查')
   const desk = createTestDesk({

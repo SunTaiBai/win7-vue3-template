@@ -140,7 +140,7 @@ export function move(
   where: Anchor | FloatTarget,
   emptyWindow?: Rect,
 ) {
-  const { frame, node, tab } = locate(state, id)
+  const { frame, node, tab, parent } = locate(state, id)
   if (!node) return
   const origin = anchor(state, id)
   if ('w' in where && frame && frame.tree === node && (!tab || tabs(node).length === 1)) {
@@ -151,9 +151,17 @@ export function move(
     return
   }
   if ('side' in where && where.target) {
+    if (where.target === id) return
     const target = locate(state, where.target).node
     if (target === node && where.side === 'center') return
-    if (target && nodes(node).includes(target) && (!tab || tabs(node).length === 1)) return
+    if (!tab || tabs(node).length === 1) {
+      if (target && nodes(node).includes(target)) return
+      // 移出整个子树会折叠父分区。提前记住替代它的兄弟分区，避免落点回退到主屏。
+      if (parent && where.target === parent.id) {
+        const sibling = parent.a === node ? parent.b : parent.a
+        where = { ...where, target: sibling.id }
+      }
+    }
   }
   const tree = detach(state, id)
   if (!tree) return
