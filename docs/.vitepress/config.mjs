@@ -2,6 +2,7 @@
  * @file 中文文档导航、本地搜索与仓库路径展示。
  * @author SGJ
  */
+import { transformWithEsbuild } from 'vite'
 import { defineConfig } from 'vitepress'
 
 import { browserTarget } from '../../build/browser'
@@ -90,9 +91,42 @@ export default defineConfig({
   },
   vite: {
     build: { target: browserTarget, cssTarget: browserTarget },
-    server: { port: 5186 },
+    optimizeDeps: { exclude: ['tabbable'], esbuildOptions: { target: browserTarget } },
+    server: { host: '127.0.0.1', port: 5186 },
     plugins: [
       previewDev,
+      {
+        // build.target 不处理开发服务的 HMR 客户端和 Vue、Markdown 编译结果。
+        name: 'docs-dev-chromium72',
+        apply: 'serve',
+        enforce: 'post',
+        transform(code, id, options) {
+          if (
+            options?.ssr ||
+            id.includes('type=style') ||
+            !/\.(?:[cm]?[jt]s|vue|md)$/.test(id.split('?')[0])
+          )
+            return
+          if (!/\?\.|\?\?|&&=|\|\|=/.test(code)) return
+          return transformWithEsbuild(code, id, { loader: 'js', target: browserTarget })
+        },
+      },
+      {
+        // 72 的 :not() 不支持后代选择器。保留 tabbable 的 inert 祖先检查。
+        name: 'docs-search-chromium72',
+        transform(code, id) {
+          if (!id.split('?')[0].endsWith('/tabbable/dist/index.esm.js')) return
+          if (!code.includes('candidates.filter(filter)') || !code.includes('var _isInert =')) {
+            this.error('tabbable 已变更，请复核搜索框的 Chromium 72 焦点兼容处理')
+          }
+          return code
+            .replaceAll(':not([inert] *)', '')
+            .replace(
+              'candidates.filter(filter)',
+              'candidates.filter(node => !_isInert(node) && filter(node))',
+            )
+        },
+      },
       {
         // VitePress 1.6.4 用 :where() 查询大纲标题，Chromium 72 会直接抛出异常。
         name: 'docs-outline-chromium72',

@@ -135,8 +135,7 @@ watch(isDark, syncTheme)
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 6px;
+  padding: 4px;
   border-top: 1px solid var(--vp-c-divider);
 }
 .bar button,
@@ -144,7 +143,7 @@ watch(isDark, syncTheme)
   display: inline-flex;
   align-items: center;
   padding: 4px 8px;
-  gap: 5px;
+  margin: 2px;
   border-radius: 6px;
   font-size: 13px;
   line-height: 24px;
@@ -162,6 +161,7 @@ watch(isDark, syncTheme)
   color: var(--vp-c-brand-1);
 }
 svg {
+  margin-right: 5px;
   width: 16px;
   height: 16px;
   stroke-width: 1.8;

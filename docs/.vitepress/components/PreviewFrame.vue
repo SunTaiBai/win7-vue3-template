@@ -26,7 +26,7 @@ const slow = ref(false)
 const visible = ref(false)
 const pending = computed(() => !(props.ready ?? loaded.value))
 // 静态页面可以提前请求普通示例。布局预览要等宿主注册消息监听后再建立连接。
-const active = ref(props.ready === undefined)
+const active = ref(!props.lazy && props.ready === undefined)
 let observer: IntersectionObserver | undefined
 
 function checkLoaded() {
@@ -51,7 +51,7 @@ function reload() {
 
 onMounted(() => {
   if (active.value) checkLoaded()
-  else active.value = true
+  else if (!props.lazy) active.value = true
   // 长文中的懒加载示例滚动到可视区域后才开始计算等待时间。
   observer = new IntersectionObserver(([entry]) => {
     visible.value = !!entry?.isIntersecting
@@ -59,6 +59,22 @@ onMounted(() => {
   if (container.value) observer.observe(container.value)
 })
 onBeforeUnmount(() => observer?.disconnect())
+
+// Chromium 72 忽略 iframe 的 loading 属性。快速滚过时跳过初始化，已操作的示例保留状态。
+watch([visible, active], ([shown, mounted], _, cleanup) => {
+  if (!props.lazy || !shown || mounted) return
+  let timer: number
+  function schedule() {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => (active.value = true), 120)
+  }
+  schedule()
+  window.addEventListener('scroll', schedule, { passive: true })
+  cleanup(() => {
+    window.clearTimeout(timer)
+    window.removeEventListener('scroll', schedule)
+  })
+})
 watch([pending, visible, failed, version], ([waiting, shown, error], _, cleanup) => {
   slow.value = false
   if (!waiting || !shown || error) return
@@ -81,7 +97,6 @@ defineExpose({ contentWindow: computed(() => frame.value?.contentWindow ?? null)
       :src="src"
       :title="title"
       :style="frameStyle"
-      :loading="lazy ? 'lazy' : 'eager'"
       :aria-busy="pending"
       :tabindex="pending ? -1 : undefined"
       allowfullscreen
@@ -93,7 +108,7 @@ defineExpose({ contentWindow: computed(() => frame.value?.contentWindow ?? null)
       role="status"
     >
       <span
-        v-if="!failed"
+        v-if="!failed && visible"
         class="spinner"
         aria-hidden="true"
       />
@@ -133,17 +148,22 @@ iframe {
 }
 .preview-status {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   background: var(--vp-c-bg-soft);
   color: var(--vp-c-text-2);
   font-size: 14px;
   line-height: 1.6;
+}
+.preview-status > * + * {
+  margin-top: 10px;
 }
 .spinner {
   width: 28px;
