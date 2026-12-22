@@ -102,14 +102,17 @@ export default defineConfig({
         apply: 'serve',
         enforce: 'post',
         transform(code, id, options) {
-          if (
-            options?.ssr ||
-            id.includes('type=style') ||
-            !/\.(?:[cm]?[jt]s|vue|md)$/.test(id.split('?')[0])
-          )
+          const file = id.split('?')[0]
+          if (options?.ssr || id.includes('type=style') || !/\.(?:[cm]?[jt]s|vue|md)$/.test(file))
             return
-          if (!/\?\.|\?\?|&&=|\|\|=/.test(code)) return
-          return transformWithEsbuild(code, id, { loader: 'js', target: browserTarget })
+          // Chromium 72 展开 Vue 的只读代理时可能丢失属性，导致开发页的导航和侧栏为空。
+          const mergesTheme = file.endsWith('/vitepress/dist/client/shared.js')
+          if (!mergesTheme && !/\?\.|\?\?|&&=|\|\|=/.test(code)) return
+          return transformWithEsbuild(code, id, {
+            loader: 'js',
+            target: browserTarget,
+            supported: mergesTheme ? { 'object-rest-spread': false } : undefined,
+          })
         },
       },
       {
@@ -132,7 +135,8 @@ export default defineConfig({
         // VitePress 1.6.4 用 :where() 查询大纲标题，Chromium 72 会直接抛出异常。
         name: 'docs-outline-chromium72',
         transform(code, id) {
-          if (!id.endsWith('/vitepress/dist/client/theme-default/composables/outline.js')) return
+          const file = id.split('?')[0]
+          if (!file.endsWith('/vitepress/dist/client/theme-default/composables/outline.js')) return
           return code.replace(
             '.VPDoc :where(h1,h2,h3,h4,h5,h6)',
             '.VPDoc h1, .VPDoc h2, .VPDoc h3, .VPDoc h4, .VPDoc h5, .VPDoc h6',
