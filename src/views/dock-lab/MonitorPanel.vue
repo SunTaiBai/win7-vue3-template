@@ -450,8 +450,12 @@ th,
 }
 header {
   white-space: nowrap;
-  gap: clamp(9px, 2vw, 28px);
   padding-bottom: 10px;
+}
+header span {
+  margin-left: 16px;
+  margin-left: clamp(9px, 2vw, 28px);
+  color: var(--dk-ink);
 }
 h2 {
   font-size: 1.35em;
@@ -459,9 +463,6 @@ h2 {
 }
 header span:last-child {
   margin-right: auto;
-}
-header span {
-  color: var(--dk-ink);
 }
 header span:before {
   content: '';
@@ -485,7 +486,8 @@ header span:before {
   position: relative;
   flex: 1;
   margin: 15px 40px 30px;
-  border-inline: 1px solid var(--dk-line);
+  border-left: 1px solid var(--dk-line);
+  border-right: 1px solid var(--dk-line);
 }
 .plot svg {
   width: 100%;
@@ -509,7 +511,9 @@ header span:before {
 }
 .time {
   position: absolute;
-  inset: calc(100% + 8px) -16px auto;
+  top: calc(100% + 8px);
+  right: -16px;
+  left: -16px;
 }
 @media (max-width: 1100px) {
   .lab-info td,
