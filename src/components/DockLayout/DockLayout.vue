@@ -87,7 +87,17 @@ defineExpose(publicApi(dock))
       :center-id="centerId"
       :container-width="containerWidth"
       @register="register"
-    />
+    >
+      <template
+        v-if="$slots.empty"
+        #empty="context"
+      >
+        <slot
+          name="empty"
+          v-bind="context"
+        />
+      </template>
+    </DockCanvas>
     <Teleport
       v-for="[id, host] in dock.popouts.targets"
       :key="id"
@@ -97,7 +107,17 @@ defineExpose(publicApi(dock))
         :id="id"
         :container-width="0"
         @register="register"
-      />
+      >
+        <template
+          v-if="$slots.empty"
+          #empty="context"
+        >
+          <slot
+            name="empty"
+            v-bind="context"
+          />
+        </template>
+      </DockCanvas>
       <div
         v-if="message"
         role="status"

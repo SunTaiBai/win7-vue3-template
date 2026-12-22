@@ -11,7 +11,7 @@ import { useDockLayout } from '../workspace/controller'
 import DockTabBar from './DockTabBar.vue'
 import { cssBox, useStageSize, useSurface } from './surface'
 
-import type { Frame } from '../types'
+import type { DockNode, Frame } from '../types'
 import type { Surface } from './surface'
 import type { ComponentPublicInstance } from 'vue'
 
@@ -40,6 +40,24 @@ function bindHost(frame: Frame | undefined, el: Element | ComponentPublicInstanc
   else surface.value.hosts.delete(frame.id)
 }
 const max = computed(() => surface.value.maximized)
+// 只提示当前可执行的操作。预设但尚未打开的副屏不能作为拖动来源。
+const emptyMessage = computed(() => {
+  if (!dock.ready.value) return '正在加载布局…'
+  if (locked.value) return '布局已锁定'
+  if (!dock.panels.value.size) return '暂无可用组件'
+  const canDrag = (node?: DockNode) =>
+    tabs(node).some((tab) => allowed(tab.id, props.id ? 'float' : 'move'))
+  const canTransfer =
+    (!!props.id && canDrag(state.value.root)) ||
+    state.value.windows.some((frame) => {
+      const host = dock.owner(frame)
+      return host !== props.id && (!host || dock.popouts.targets.has(host)) && canDrag(frame.tree)
+    })
+  if (dock.library.value) {
+    return canTransfer ? '从其他窗口拖入组件，或点击左侧图标添加' : '点击左侧图标添加组件'
+  }
+  return canTransfer ? '从其他窗口拖入组件' : '暂无停靠组件'
+})
 const screenTitle = computed(() => state.value.screens?.find((s) => s.id === props.id)?.title)
 if (props.id) {
   watch(
@@ -179,11 +197,17 @@ function escape() {
             v-if="!surface.root && !max"
             class="dk-empty"
           >
-            <AppIcon
-              name="ion:albums-outline"
-              :size="36"
-            />
-            {{ id ? '从其他窗口拖入组件，或点击左侧图标添加' : '点击左侧图标添加组件' }}
+            <slot
+              name="empty"
+              :window-id="id"
+              :locked="locked"
+            >
+              <AppIcon
+                name="ion:albums-outline"
+                :size="36"
+              />
+              {{ emptyMessage }}
+            </slot>
           </div>
           <div
             v-for="layer in surface.layers"
