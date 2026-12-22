@@ -28,18 +28,23 @@ export function usePointer(
   function track(
     start: PointerEvent,
     update: (dx: number, dy: number, e: PointerEvent) => void,
-    finish?: () => void,
+    onDrop?: () => void,
   ) {
     if (cancel || locked.value || surface.value.expanded || start.button !== 0) return
     const win = stage.value?.ownerDocument.defaultView ?? window
+    const dragRoot =
+      onDrop && start.pointerType === 'mouse' ? stage.value?.closest('.dk-root') : null
     const before = state.value
     let moved = false
     function move(e: PointerEvent) {
       if (e.pointerId !== start.pointerId) return
       const dx = e.clientX - start.clientX,
         dy = e.clientY - start.clientY
-      if (!moved && Math.hypot(dx, dy) < 4) return
-      moved = true
+      if (!moved) {
+        if (Math.hypot(dx, dy) < 4) return
+        moved = true
+        dragRoot?.classList.add('dk-grabbing')
+      }
       e.preventDefault()
       update(dx, dy, e)
     }
@@ -55,13 +60,14 @@ export function usePointer(
       win.removeEventListener('keydown', key)
       cancel = undefined
       if (moved) {
+        dragRoot?.classList.remove('dk-grabbing')
         win.addEventListener('click', suppress, true)
         win.setTimeout(() => win.removeEventListener('click', suppress, true), 0)
         if (!accept) state.value = before
-        else if (finish) finish()
+        else if (onDrop) onDrop()
         else dock.commit(state.value, before)
       }
-      if (finish && moved) clearPreview()
+      if (onDrop && moved) clearPreview()
     }
     function abort() {
       end()

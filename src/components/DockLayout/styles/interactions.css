@@ -1,3 +1,19 @@
+.dk-bar,
+.dk-tabs [role='tab'],
+.dk-grip,
+.dk-popup-header strong[draggable='true'] {
+  cursor:
+    url('./grab.svg') 12 12,
+    grab;
+}
+/* 标题拖动经过按钮、图表和分隔线时，保持同一只抓手。 */
+:is(.dk-bar, .dk-tabs [role='tab'], .dk-grip, .dk-popup-header strong):active,
+.dk-root.dk-grabbing,
+.dk-root.dk-grabbing * {
+  cursor:
+    url('./grabbing.svg') 12 12,
+    grabbing !important;
+}
 .dk-dragging {
   opacity: 0.44;
 }

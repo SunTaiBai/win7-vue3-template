@@ -1,5 +1,4 @@
 .dk-bar {
-  cursor: grab;
   white-space: nowrap;
   height: var(--dk-head) !important;
   background: linear-gradient(115deg, var(--dk-soft), var(--dk-paper), var(--dk-soft));
@@ -27,7 +26,6 @@
   font-weight: 600;
 }
 .dk-tabs [role='tab'] {
-  cursor: grab;
   height: 100%;
   font-weight: inherit;
   border-radius: 0;
@@ -96,7 +94,6 @@
   min-width: 26px;
   padding: 0 5px;
   color: var(--dk-blue);
-  cursor: grab;
 }
 .dk-bar[data-window] {
   border-top-color: var(--dk-blue);
