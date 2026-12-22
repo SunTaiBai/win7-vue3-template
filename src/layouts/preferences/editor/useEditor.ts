@@ -13,6 +13,8 @@ import {
   watch,
 } from 'vue'
 
+import { readTextFile } from '@/core/utils/readTextFile'
+
 import { editorHostKey } from '../bridge'
 import { readBackup } from './backup'
 import { downloadFile, layoutFile, snapshot } from './transfer'
@@ -118,7 +120,7 @@ export function useEditor(
           notice.value = 'TS 用于项目接入。请选择“导出配置”中的 JSON 备份。'
           return
         }
-        const json = await file.text()
+        const json = await readTextFile(file)
         if (scope?.active === false || !props.policy.full) return
         commit(readBackup(json, props.policy.list, props.draft))
         notice.value = '已导入配置'

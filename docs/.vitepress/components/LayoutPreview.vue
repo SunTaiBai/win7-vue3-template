@@ -7,6 +7,7 @@ import { computed, defineAsyncComponent, h, onMounted, onUnmounted, ref, watch }
 
 import { withBase } from 'vitepress'
 
+import { readTextFile } from '../../../src/core/utils/readTextFile'
 import { downloadFile } from '../../../src/layouts/preferences/editor/transfer'
 import { modeNames } from '../../../src/layouts/preferences/fields/definitions'
 import PreviewFrame from './PreviewFrame.vue'
@@ -174,7 +175,7 @@ async function upload(event: Event) {
   tab.value = 'JSON'
   expanded.value = true
   try {
-    edit(await file.text(), true)
+    edit(await readTextFile(file), true)
   } catch {
     info('无法读取文件')
   }

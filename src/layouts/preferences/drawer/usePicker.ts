@@ -77,19 +77,17 @@ export function usePicker(
   /** 全局捕获只在拾取期间启用，退出拾取或卸载布局时统一释放。 */
   watch(picking, (active, _, cleanup) => {
     if (!active) return
-    const controller = new AbortController()
-    const options = { capture: true, signal: controller.signal }
-    window.addEventListener('mousemove', handle, options)
-    window.addEventListener('click', handle, options)
-    window.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Escape') finish()
-      },
-      options,
-    )
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') finish()
+    }
+    window.addEventListener('mousemove', handle, true)
+    window.addEventListener('click', handle, true)
+    window.addEventListener('keydown', cancel, true)
     cleanup(() => {
-      controller.abort()
+      // Chromium 72 会忽略 addEventListener 的 signal，需按相同捕获阶段显式解绑。
+      window.removeEventListener('mousemove', handle, true)
+      window.removeEventListener('click', handle, true)
+      window.removeEventListener('keydown', cancel, true)
       mark()
     })
   })

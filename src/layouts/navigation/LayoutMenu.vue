@@ -222,6 +222,13 @@ function appearance(m: LayoutMenuItem) {
     },
   }
 }
+/** 旧内核不识别 :focus-visible，鼠标悬停由独立的 hover 状态负责。 */
+function focusMenu(event: FocusEvent, key: string) {
+  const visible = CSS.supports('selector(:focus-visible)')
+    ? (event.currentTarget as HTMLElement).matches(':focus-visible')
+    : hover.value !== key
+  focus.value = visible ? key : ''
+}
 /** 为本层各项生成渲染数据。 */
 const rows = computed(() => props.menus.map(appearance))
 </script>
@@ -251,9 +258,7 @@ const rows = computed(() => props.menus.map(appearance))
         :aria-current="m.key === activeKey ? 'page' : undefined"
         @mouseenter="hover = m.key"
         @mouseleave="hover = ''"
-        @focus="
-          focus = !skin || ($event.target as HTMLElement).matches(':focus-visible') ? m.key : ''
-        "
+        @focus="focusMenu($event, m.key)"
         @blur="focus = ''"
         @click="select(m, $event)"
       >

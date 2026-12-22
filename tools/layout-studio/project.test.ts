@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { readTextFile } from '@/core/utils/readTextFile'
 import { resolveLayout } from '@/layouts/config/modes'
 import { displayConfig } from '@/layouts/preferences/access'
 import { readBackup } from '@/layouts/preferences/editor/backup'
@@ -94,6 +95,12 @@ void test('精简和展开快照都能还原工业布局，保留零值、关停
   }
   assert.equal(snapshot(project, undefined, false, true).modes?.sidebar, undefined)
   assert.deepEqual(snapshot({ mode: 'industrial' }), { mode: 'industrial', preferences: false })
+})
+void test('没有 Blob.text 的内核也能读取含中文标题的布局备份', async () => {
+  const file = new Blob([JSON.stringify({ mode: 'sidebar', brand: { title: '调度中心' } })])
+  Object.defineProperty(file, 'text', { value: undefined })
+  const draft = readBackup(await readTextFile(file), ['sidebar'], { mode: 'sidebar', configs: {} })
+  assert.equal(draft.configs.sidebar?.brand?.title, '调度中心')
 })
 void test('一份 JSON 可以跨模式恢复，不写入授权或非开放的布局', () => {
   const changed = resolveLayout({ ...modeConfig(project), sidebar: { detached: true, width: 280 } })

@@ -10,6 +10,7 @@ import { NButton, NSelect, useMessage } from 'naive-ui'
 import HelpTip from '@/components/HelpTip.vue'
 import { useTheme } from '@/core'
 import { effectiveEdits, validEdit } from '@/core/theme/edits'
+import { readTextFile } from '@/core/utils/readTextFile'
 
 import VariableField from './VariableField.vue'
 import { nativeFields, projectFields } from './variables'
@@ -103,7 +104,7 @@ async function upload() {
   input.value = ''
   try {
     if (source.size > 1024 * 1024) throw new Error('文件超过 1 MB')
-    const data: unknown = JSON.parse(await source.text())
+    const data: unknown = JSON.parse(await readTextFile(source))
     if (!data || typeof data !== 'object' || Array.isArray(data))
       throw new Error('需要主题变量 JSON 对象')
     const next: ThemeEdits = {}
