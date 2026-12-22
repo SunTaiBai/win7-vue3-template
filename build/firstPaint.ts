@@ -8,6 +8,8 @@ import '../src/config/themes/common'
 
 import { buildSync } from 'esbuild'
 
+import { browserTarget } from './browser'
+
 import type { Plugin } from 'vite'
 /** 将主题恢复逻辑放在字符集声明之后，确保页面绘制前已有底色。 */
 export function firstPaint(): Plugin {
@@ -19,7 +21,7 @@ export function firstPaint(): Plugin {
         entryPoints: ['src/core/theme/first.ts'],
         bundle: true,
         write: false,
-        target: 'chrome92',
+        target: browserTarget,
         minify: true,
       }).outputFiles[0]?.text
       if (!code) {

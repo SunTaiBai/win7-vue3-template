@@ -39,7 +39,9 @@
 | 界面     | Naive UI 2.42.0、Tailwind 3.4.17、PostCSS 8.5.10、Autoprefixer 10.4.27 |
 | 检查     | ESLint 9.39.4、typescript-eslint 8.46.4、Prettier 3.5.3                |
 
-为适配 Win7 开发机，Vite 与 VitePress 共用 Vite 5，tsx 与 Vite 共用 esbuild 0.21.5。`package.json` 的 `overrides` 把 Rollup 指向 WASM 发行包，避免加载 Rollup 的平台原生模块。升级这些依赖时，按[离线安装与排错](offline.md)复核依赖树、开发服务和生产构建。浏览器目标仍为 Chrome 92。
+为适配 Win7 开发机，Vite 与 VitePress 共用 Vite 5，tsx 与 Vite 共用 esbuild 0.21.5。`package.json` 的 `overrides` 把 Rollup 指向 WASM 发行包，避免加载 Rollup 的平台原生模块。升级这些依赖时，按[离线安装与排错](offline.md)复核依赖树、开发服务和生产构建。
+
+浏览器最低目标为 Chromium 72。`build/browser.ts` 统一应用、首屏脚本、文档站和独立预览的构建目标，`package.json` 中的 Browserslist 同步维护。`src/core/browser.ts` 按需加载本地运行时补丁，首屏内联脚本在它之前执行，须独立兼容旧内核。
 
 完整直依赖见 package.json，传递依赖见 package-lock.json。Node 18 已结束官方维护，ESLint 9 安装时也有停止维护提示。请限制开发服务在本机，定期审查依赖。升级时在独立分支切换到受支持的 Node LTS 和匹配 npm，更新 engines、packageManager、.nvmrc 及锁文件，在目标 Windows 重新执行干净安装、全套检查、生产浏览器矩阵与离线演练。Win7 兼容性需单独确认。
 
