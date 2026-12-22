@@ -26,7 +26,6 @@
   width: 100%;
   justify-content: flex-start;
   min-height: 32px;
-  gap: 10px;
 }
 .dk-menu > small {
   display: block;
@@ -39,9 +38,11 @@
 }
 .dk-line {
   padding: 5px;
-  gap: 2px;
   border-bottom: 1px solid var(--dk-line);
   justify-content: flex-end;
+}
+.dk-line > * + * {
+  margin-left: 2px;
 }
 .dk-line button:first-child {
   margin-left: auto;
@@ -71,6 +72,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
   color: var(--dk-muted);
+}
+.dk-empty .app-icon {
+  margin-bottom: 12px;
 }

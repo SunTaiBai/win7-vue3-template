@@ -5,16 +5,21 @@
   .dk-tools > button {
     padding: 0 7px;
   }
-  .dk-tools {
-    gap: 6px;
+  .dk-tools > * + * {
+    margin-left: 6px;
   }
 }
 @media (max-width: 800px) {
   .dk-header {
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
     padding: 6px;
+  }
+  .dk-header > * + .dk-tools {
+    margin: 6px 0 0;
+  }
+  .dk-tools > * {
+    margin: 3px;
   }
   .dk-tools {
     flex: auto;

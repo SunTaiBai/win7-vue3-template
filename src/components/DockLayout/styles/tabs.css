@@ -30,8 +30,14 @@
   font-weight: inherit;
   border-radius: 0;
   padding: 0 13px;
-  gap: 9px;
+  --dk-tab-gap: 9px;
   font-size: 1.04em;
+}
+.dk-tabs [role='tab'] > .app-icon:first-child {
+  margin-right: var(--dk-tab-gap);
+}
+.dk-tabs [role='tab'] > :not(:first-child) {
+  margin-left: var(--dk-tab-gap);
 }
 .dk-tab-entry.multi {
   border-right: 1px solid var(--dk-line);
@@ -40,7 +46,7 @@
 }
 .dk-tab-entry.multi [role='tab'] {
   padding: 0 5px 0 10px;
-  gap: 6px;
+  --dk-tab-gap: 6px;
 }
 .dk-tab-entry.multi.chosen {
   background: var(--dk-paper);
@@ -100,7 +106,7 @@
 }
 .dk-narrow .dk-tabs [role='tab'] {
   padding: 0 6px;
-  gap: 4px;
+  --dk-tab-gap: 4px;
   font-size: 0.95em;
 }
 .dk-narrow .dk-actions button {

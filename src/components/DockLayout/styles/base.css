@@ -43,18 +43,24 @@
   background: var(--dk-paper);
   border-bottom: 1px solid var(--dk-line);
   padding: 10px 16px;
-  gap: 18px;
   position: relative;
   z-index: 3;
   flex: none;
 }
+.dk-header > * + .dk-tools {
+  margin-left: 18px;
+}
 .dk-tools {
   min-width: 0;
   flex: 1;
-  gap: clamp(5px, 1vw, 16px);
   overflow: auto;
   scrollbar-width: thin;
   padding: 2px;
+}
+/* Chromium 72 的 flex 容器不支持 gap。 */
+.dk-tools > * + * {
+  margin-left: 10px;
+  margin-left: clamp(5px, 1vw, 16px);
 }
 .dk-space {
   flex: 1;
@@ -68,8 +74,10 @@
 .dk-popup-header strong {
   display: flex;
   align-items: center;
-  gap: 6px;
   user-select: none;
+}
+.dk-popup-header strong .app-icon {
+  margin-right: 6px;
 }
 .dk-popout .dk-header .dk-tools {
   flex-wrap: wrap;
@@ -83,24 +91,37 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  gap: 6px;
   white-space: nowrap;
   border-radius: var(--dk-radius);
   padding: 0 6px;
   min-width: 25px;
   height: 26px;
 }
-.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:not(:disabled):hover,
+.dk-header button > * + *,
+.dk-tools > button:first-child .app-icon,
+.dk-tools > button[aria-pressed] .app-icon {
+  margin-left: 6px;
+}
+.dk-root .dk-header button:enabled:hover,
+.dk-root .dk-bar button:enabled:hover,
+.dk-root .dk-menu button:enabled:hover,
+.dk-root .dk-rail button:enabled:hover,
 .dk-menu .chosen,
 .dk-tools .chosen {
   background: var(--dk-soft);
   color: var(--dk-blue);
 }
-.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:disabled {
+.dk-root .dk-header button:disabled,
+.dk-root .dk-bar button:disabled,
+.dk-root .dk-menu button:disabled,
+.dk-root .dk-rail button:disabled {
   opacity: 0.38;
   cursor: not-allowed;
 }
-.dk-root :is(.dk-header, .dk-bar, .dk-menu, .dk-rail) button:focus-visible {
+.dk-header button:focus,
+.dk-bar button:focus,
+.dk-menu button:focus,
+.dk-rail button:focus {
   outline-offset: -2px;
 }
 .dk-tools > button {

@@ -29,7 +29,6 @@
 }
 .dk-rail {
   grid-column: 2;
-  gap: 3px;
   overflow: auto;
 }
 .dk-rail:empty {
@@ -38,7 +37,7 @@
 .dk-rail button {
   background: var(--dk-paper);
   border: 1px solid var(--dk-line);
-  margin: 2px;
+  margin: 2px 3px;
 }
 .dk-top {
   grid-row: 1;
