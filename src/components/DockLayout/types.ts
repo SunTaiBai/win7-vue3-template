@@ -1,9 +1,55 @@
 import type { IconValue } from '../icons'
+import type { DockApi } from './workspace/api'
 import type { Component } from 'vue'
 
 export type Edge = 'left' | 'right' | 'top' | 'bottom'
 export type Position = Edge | 'center'
+/** 标题栏与标签右键菜单中的内置命令，数组顺序就是显示顺序。 */
+export type DockMenuKey =
+  | 'refresh'
+  | 'moveToMain'
+  | 'popoutGroup'
+  | 'popout'
+  | 'pin'
+  | 'channel'
+  | 'alwaysOnTop'
+  | 'restore'
+  | 'float'
+  | 'floatGroup'
+  | 'maximize'
+  | 'minimize'
+  | 'dock'
+  | 'split'
+  | 'autoHide'
+  | 'closeOthers'
+  | 'closeGroup'
+  | 'close'
+
+export interface DockMenuContext {
+  id: string
+  tab?: DockTab
+  groupId?: string
+  grouped: boolean
+  frameId?: string
+  windowId: string
+  floating: boolean
+  top: boolean
+  maximized: boolean
+  locked: boolean
+}
+
+export interface DockMenuAction {
+  label: string
+  visible?: (context: DockMenuContext) => boolean
+  disabled?: boolean | ((context: DockMenuContext) => boolean)
+  onSelect: (context: DockMenuContext, api: DockApi) => unknown
+}
+
+export type DockMenuConfig = boolean | readonly (DockMenuKey | DockMenuAction)[]
+
 export interface DockOptions {
+  /** 继承工作台配置，也可按组件单独指定或关闭。 */
+  contextMenu?: DockMenuConfig
   id?: string
   enabled?: boolean
   group?: string
@@ -110,6 +156,12 @@ export interface DockStorage {
   save: (key: string, data: string) => void | Promise<void>
 }
 export interface DockProps {
+  /** 默认关闭，true 开启全部命令，也可按顺序传入内置命令和自定义操作。 */
+  contextMenu?: DockMenuConfig
+  /** 联动组菜单中提供的名称。 */
+  linkChannels?: readonly string[]
+  toolbar?: boolean
+  library?: boolean
   panels?: DockPanel[]
   autoRegisterRoutes?: boolean
   /** 同时打开的独立浏览器窗口数，默认 1，传 0 禁用。 */

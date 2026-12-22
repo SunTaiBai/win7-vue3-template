@@ -136,7 +136,10 @@ function escape() {
       {{ title(tab) }}
     </option>
   </select>
-  <DockLibrary :id="id" />
+  <DockLibrary
+    v-if="dock.library.value"
+    :id="id"
+  />
   <div class="dk-workspace">
     <div
       class="dk-grid"
@@ -155,7 +158,7 @@ function escape() {
           @mouseenter="side !== 'bottom-bar' && show(item.frame.id)"
           @mouseleave="hideSoon"
           @click="side === 'bottom-bar' ? dock.restore(item.frame.id) : show(item.frame.id)"
-          @contextmenu.prevent="openMenu($event, item.frame.id)"
+          @contextmenu="openMenu($event, item.frame.id)"
         >
           {{ item.title }}
         </button>

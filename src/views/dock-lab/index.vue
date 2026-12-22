@@ -78,6 +78,7 @@ const panels = (
 </script>
 <template>
   <DockLayout
+    context-menu
     class="lab-workspace"
     :initial-layout="initial"
     :panels="panels"

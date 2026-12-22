@@ -24,6 +24,7 @@ const initial = workspace(group('trend'))
 <template>
   <DockLayout
     ref="desk"
+    context-menu
     style="height: 100dvh"
     :panels="panels"
     :initial-layout="initial"

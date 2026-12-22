@@ -41,6 +41,7 @@ const initial = workspace(split(top, bottom, 'y'))
 <template>
   <DockLayout
     ref="desk"
+    context-menu
     :max-windows="2"
     style="height: 100dvh"
     :panels="panels"

@@ -41,13 +41,21 @@
   border-bottom: 1px solid var(--dk-line);
   justify-content: flex-end;
 }
+.dk-context .dk-line {
+  flex-wrap: wrap;
+}
+.dk-context .dk-line button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .dk-line > * + * {
   margin-left: 2px;
 }
 .dk-line button:first-child {
   margin-left: auto;
 }
-.dk-line button:first-child:not(:only-child):nth-last-child(2) {
+.dk-header .dk-line button:first-child:not(:only-child):nth-last-child(2) {
   margin-right: auto;
   max-width: 174px;
   overflow: hidden;

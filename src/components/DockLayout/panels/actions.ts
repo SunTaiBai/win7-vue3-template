@@ -114,6 +114,7 @@ export function usePanelActions(props: DockProps, store: Workspace, placement: P
     if (key && allowed(id, 'maximize')) max.value = max.value === key ? '' : key
   }
   function refresh(id: string) {
+    if (!locate(state.value, id).tab) return
     versions.value.set(id, (versions.value.get(id) ?? 0) + 1)
   }
   let timeout: number | undefined

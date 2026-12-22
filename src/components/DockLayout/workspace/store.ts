@@ -162,6 +162,9 @@ export function useWorkspace(
     })
   }
 
+  function setLocked(value: boolean) {
+    edit((s) => (s.locked = value), false)
+  }
   const store = {
     state,
     notify,
@@ -184,7 +187,13 @@ export function useWorkspace(
     redo,
     equalize,
     setFixed,
-    toggleLock: () => edit((s) => (s.locked = !s.locked), false),
+    setLocked,
+    toggleLock: () => setLocked(!state.value.locked),
+    isLocked: () => locked.value,
+    isReady: () => ready.value,
+    canUndo: () => !locked.value && past.value.length > 0,
+    canRedo: () => !locked.value && future.value.length > 0,
+    getPlans: () => copy(persistence.plans.value),
     getLayout: () => copy(state.value),
     loadLayout,
     resetLayout,

@@ -33,6 +33,7 @@ function mergeHistory() {
 <template>
   <DockLayout
     ref="dock"
+    context-menu
     style="height: 100dvh"
     :panels="panels"
     :initial-layout="initial"

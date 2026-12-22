@@ -32,6 +32,18 @@ const max = computed(() => props.surface.maximized)
 const nativePane = computed(
   () => props.native && (props.layer.frame?.parked || props.layer.frame?.tree !== props.pane.group),
 )
+function menuEnabled(type?: string) {
+  const config = dock.menuFor(type)
+  return config === true || (Array.isArray(config) && config.length > 0)
+}
+const activeMenu = computed(() =>
+  menuEnabled(props.pane.group.tabs.find((t) => t.id === props.pane.group.active)?.type),
+)
+// 只在确实有工作台菜单时拦截浏览器右键，未启用时保留外层页面的处理。
+function contextMenu(event: MouseEvent) {
+  const target = (event.target as Element).closest<HTMLElement>('[data-menu-target]')
+  emit('menu', event, target?.dataset.menuTarget ?? props.pane.group.active)
+}
 function activeTitle(g: Group) {
   const tab = g.tabs.find((t) => t.id === g.active)
   return tab ? title(tab) : '组件'
@@ -77,7 +89,7 @@ function toggleMode(id: string, frame?: Frame) {
     @dragstart.stop="emit('startDrag', $event, pane.group.id)"
     @dragend.stop="emit('endDrag')"
     @dblclick="dock.maximize(pane.group.active)"
-    @contextmenu.prevent="emit('menu', $event, pane.group.active)"
+    @contextmenu="contextMenu"
   >
     <button
       v-if="
@@ -86,14 +98,14 @@ function toggleMode(id: string, frame?: Frame) {
         ('axis' in layer.frame.tree || pane.group.tabs.length > 1)
       "
       class="dk-grip"
-      title="拖动整个悬浮组合，点击打开组合菜单"
+      :title="menuEnabled() ? '拖动整个悬浮组合，点击打开组合菜单' : '拖动整个悬浮组合'"
+      :data-menu-target="layer.frame.id"
       :draggable="native && !!layer.frame.parked && allowed(layer.frame.id, 'move')"
       @mousedown.prevent
       @pointerdown.stop="emit('begin', $event, layer.frame.id)"
       @dragstart.stop="emit('startDrag', $event, layer.frame.id)"
       @dragend.stop="emit('endDrag')"
       @click.stop="emit('menu', $event, layer.frame.id)"
-      @contextmenu.stop.prevent="emit('menu', $event, layer.frame.id)"
       @dblclick.stop="dock.maximize(layer.frame.id)"
     >
       <AppIcon name="ion:move-outline" />
@@ -109,7 +121,7 @@ function toggleMode(id: string, frame?: Frame) {
         class="dk-tab-entry"
         role="presentation"
         :class="{ chosen: pane.group.active === t.id, multi: pane.group.tabs.length > 1 }"
-        @contextmenu.stop.prevent="emit('menu', $event, t.id)"
+        :data-menu-target="t.id"
       >
         <button
           :title="title(t)"
@@ -167,6 +179,7 @@ function toggleMode(id: string, frame?: Frame) {
       @dblclick.stop
     >
       <button
+        v-if="activeMenu"
         :title="activeTitle(pane.group) + '菜单'"
         @click="emit('menu', $event, pane.group.active)"
       >
@@ -198,14 +211,14 @@ function toggleMode(id: string, frame?: Frame) {
         "
         title="最小化组合"
         :disabled="!allowed(layer.frame.id, 'move')"
-        @click="dock.park(layer.frame.id, 'bottom-bar')"
+        @click="dock.minimize(layer.frame.id)"
       >
         <AppIcon name="ion:remove-outline" />
       </button>
       <button
         :title="max ? '还原' : '最大化'"
         :disabled="!max && !allowed(pane.group.active, 'maximize')"
-        @click="max ? (dock.max.value = '') : dock.maximize(pane.group.active)"
+        @click="max ? dock.unmaximize() : dock.maximize(pane.group.active)"
       >
         <AppIcon :name="max ? 'ion:contract-outline' : 'ion:square-outline'" />
       </button>

@@ -25,6 +25,7 @@ const initial = workspace(
 
 <template>
   <DockLayout
+    context-menu
     style="height: 100dvh"
     :panels="panels"
     :initial-layout="initial"

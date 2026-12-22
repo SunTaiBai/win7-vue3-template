@@ -2,7 +2,6 @@
 import { useElementSize } from '@vueuse/core'
 import { computed, onErrorCaptured, provide, ref, watch } from 'vue'
 
-import { locate } from '../layout/tree'
 import { useDockLayout } from '../workspace/controller'
 import { panelKey } from './panel'
 
@@ -34,11 +33,7 @@ provide(panelKey, {
   size: computed(() => ({ width: width.value, height: height.value })),
   selection: computed(() => dock.channels.value.get(channel.value)),
   publish: (data) => dock.channels.value.set(channel.value, data),
-  setTitle: (title) =>
-    dock.edit((s) => {
-      const tab = locate(s, props.tab.id).tab
-      if (tab) tab.title = title
-    }, false),
+  setTitle: (title) => dock.setTitle(props.tab.id, title),
 })
 </script>
 <template>

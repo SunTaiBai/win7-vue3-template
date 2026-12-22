@@ -15,6 +15,7 @@ const initial = workspace(split(group('tree'), group('trend', 'history'), 'x', 0
 
 <template>
   <DockLayout
+    context-menu
     style="height: 100dvh"
     :panels="panels"
     :initial-layout="initial"

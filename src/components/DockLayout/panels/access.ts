@@ -40,7 +40,7 @@ export function createPanelAccess(
     const target = others
       ? tabs(locate(state.value, id).node).filter((t) => t.id !== id && allowed(t.id, 'close'))
       : selected(id)
-    await closeTabs(target)
+    return closeTabs(target)
   }
   async function closeTabs(target: DockTab[]) {
     const before = state.value

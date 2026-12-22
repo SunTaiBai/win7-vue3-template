@@ -7,12 +7,19 @@ import { cssBox } from './canvas/surface'
 import DockToolbar from './controls/DockToolbar.vue'
 import { allTabs, locate } from './layout/tree'
 import PanelBody from './panels/PanelBody.vue'
+import { publicApi } from './workspace/api'
 import { createDock } from './workspace/controller'
 
 import type { Surface } from './canvas/surface'
 import type { DockProps } from './types'
 
-const props = withDefaults(defineProps<DockProps>(), { fixedCenter: undefined, storage: undefined })
+const props = withDefaults(defineProps<DockProps>(), {
+  fixedCenter: undefined,
+  storage: undefined,
+  toolbar: true,
+  library: true,
+  contextMenu: false,
+})
 const emit = defineEmits<{
   change: [state: ReturnType<typeof dock.getLayout>]
   ready: [state: ReturnType<typeof dock.getLayout>]
@@ -56,7 +63,7 @@ onMounted(() => {
 watch(state, () => {
   emit('change', dock.getLayout())
 })
-defineExpose(dock)
+defineExpose(publicApi(dock))
 </script>
 <template>
   <section
@@ -66,6 +73,7 @@ defineExpose(dock)
     @keydown.esc="dock.max.value = ''"
   >
     <DockToolbar
+      v-if="toolbar"
       :center-id="centerId"
       :fullscreen="isFullscreen"
       @fullscreen="toggle()"

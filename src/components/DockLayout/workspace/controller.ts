@@ -2,6 +2,7 @@ import { computed, inject, onBeforeUnmount, provide, ref, shallowReactive, shall
 import { routerKey } from 'vue-router'
 
 import { usePanelActions } from '../panels/actions'
+import { createPanelCommands } from '../panels/commands'
 import { catalog } from '../panels/registry'
 import { createWindowActions } from '../windows/actions'
 import { usePlacement } from '../windows/placement'
@@ -45,8 +46,18 @@ export function createDock(props: DockProps) {
   const windows = createWindowActions(store, placement)
   const actions = usePanelActions(props, store, placement)
 
+  const commands = createPanelCommands(store, placement, windows)
+  function menuFor(type?: string) {
+    return (type ? panels.value.get(type)?.contextMenu : undefined) ?? props.contextMenu ?? false
+  }
   const api = {
     ...store,
+    ...commands,
+    menuFor,
+    library: computed(() => props.library !== false),
+    linkChannels: computed<readonly string[]>(() => [
+      ...new Set((props.linkChannels ?? ['A', 'B', 'C', 'D']).map((s) => s.trim()).filter(Boolean)),
+    ]),
     ...placement,
     ...actions,
     ...windows,

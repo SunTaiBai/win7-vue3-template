@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { cssBox, useStageSize } from '@/components/DockLayout/canvas/surface'
+import { menuRows } from '@/components/DockLayout/controls/menu'
 import { floatPosition } from '@/components/DockLayout/interactions/floatDrag'
 import { arrange, centeredRect, fit, ratios, resize } from '@/components/DockLayout/layout/geometry'
 import {
@@ -22,10 +23,12 @@ import {
 } from '@/components/DockLayout/layout/tree'
 import { parseLayout } from '@/components/DockLayout/layout/validate'
 import { usePanelActions } from '@/components/DockLayout/panels/actions'
+import { createPanelCommands } from '@/components/DockLayout/panels/commands'
 import { instanceMode } from '@/components/DockLayout/panels/instances'
 import { catalog } from '@/components/DockLayout/panels/registry'
 import { createWindowActions } from '@/components/DockLayout/windows/actions'
 import { usePlacement } from '@/components/DockLayout/windows/placement'
+import { publicApi } from '@/components/DockLayout/workspace/api'
 import { usePersistence } from '@/components/DockLayout/workspace/persistence'
 import { useWorkspace } from '@/components/DockLayout/workspace/store'
 
@@ -158,16 +161,164 @@ function createTestDesk(config: DockProps = {}) {
       },
       recallAll: () => targets.clear(),
     })
+    const screens = createWindowActions(store, placement)
     return {
       ...store,
       ...placement,
       ...usePanelActions(props, store, placement),
-      ...createWindowActions(store, placement),
+      ...screens,
+      ...createPanelCommands(store, placement, screens),
+      menuFor: () => config.contextMenu ?? false,
+      linkChannels: computed(() => config.linkChannels ?? ['A', 'B', 'C', 'D']),
     }
   })
   assert.ok(session)
   return { ...session, notices, dispose: () => scope.stop() }
 }
+
+void test('未开菜单时 API 仍然可以管理分组、联动、置顶、还原和关闭，操作遵守保护规则', async () => {
+  const desk = createTestDesk({ initialLayout: workspace(group('a', 'b', 'c')) })
+  const api = publicApi(desk)
+  try {
+    assert.deepEqual(menuRows(desk, 'a'), [])
+    assert.equal('edit' in api, false)
+    assert.ok(Object.values(api).every((method) => typeof method === 'function'))
+    api.setChannel('a', '生产线')
+    api.setTitle('a', '主机')
+    assert.equal(api.getPanelInfo('a')?.tab?.channel, '生产线')
+    const snapshot = api.getPanelInfo('a')?.tab
+    assert.ok(snapshot)
+    snapshot.title = '外部改动'
+    assert.equal(api.getPanelInfo('a')?.tab?.title, '主机')
+    api.setPinned('b', true)
+    assert.equal(api.allowed('b', 'close'), false)
+    assert.equal(await api.closeGroup('a'), false)
+    api.floatGroup('a')
+    assert.equal(api.getPanelInfo('a')?.floating, false)
+    assert.equal(await api.closeOthers('a'), true)
+    assert.equal(api.getPanelInfo('c'), undefined)
+    api.setPinned('b', false)
+    api.floatGroup('b')
+    assert.equal(api.getPanelInfo('a')?.frameId, api.getPanelInfo('b')?.frameId)
+    api.setAlwaysOnTop('a', true)
+    assert.equal(api.getPanelInfo('b')?.top, true)
+    api.setLocked(true)
+    const unchanged = api.getLayoutJSON()
+    api.setChannel('a', '其他')
+    api.setAlwaysOnTop('a', false)
+    api.splitTab('b', 'left')
+    api.setPinned('a', true)
+    assert.equal(api.getLayoutJSON(), unchanged)
+    assert.equal(api.popoutGroup('a'), undefined)
+    api.setLocked(false)
+    api.minimize(api.getPanelInfo('a')?.frameId ?? '')
+    assert.equal(api.getLayout().windows[0]?.parked, 'bottom-bar')
+    api.activate('b')
+    assert.equal(api.getLayout().windows[0]?.parked, undefined)
+    api.splitTab('a', 'left')
+    assert.notEqual(api.getPanelInfo('a')?.groupId, api.getPanelInfo('b')?.groupId)
+    api.merge('a', 'b')
+    const id = api.popoutGroup('b')
+    assert.ok(id)
+    assert.deepEqual(api.getWindows()[0]?.panelIds, ['b', 'a'])
+    api.dockToEdge('a', 'bottom')
+    assert.equal(api.getPanelInfo('a')?.windowId, id)
+    api.moveToMain('a')
+    assert.equal(api.getPanelInfo('a')?.windowId, '')
+    api.autoHide('a', 'left')
+    assert.equal(locate(desk.state.value, 'a').frame?.parked, 'left')
+    api.restore('a')
+    assert.equal(api.getPanelInfo('a')?.floating, false)
+    api.maximize('a')
+    assert.equal(api.getPanelInfo('a')?.maximized, true)
+    api.unmaximize()
+    assert.equal(api.getPanelInfo('a')?.maximized, false)
+    assert.equal(await api.closeGroup('b'), true)
+    assert.equal(api.getWindows()[0]?.open, true)
+  } finally {
+    desk.dispose()
+  }
+})
+
+void test('菜单按指定顺序过滤命令，业务操作收到独立上下文和同一套公开 API', () => {
+  const desk = createTestDesk({
+    initialLayout: workspace(group('a', 'b')),
+    linkChannels: ['北区', '南区'],
+    contextMenu: [
+      'channel',
+      'restore',
+      'pin',
+      { label: '隐藏项', visible: () => false, onSelect: () => assert.fail('隐藏项不能点击') },
+      {
+        label: '更新标题',
+        disabled: (ctx) => ctx.locked,
+        onSelect: (ctx, api) => api.setTitle(ctx.id, '已更新'),
+      },
+      'close',
+    ],
+  })
+  try {
+    const rows = menuRows(desk, 'b')
+    assert.deepEqual(
+      rows.map((row) => row.label ?? row.buttons[0]?.label),
+      ['联动组', '固定组件', '更新标题', '关闭'],
+    )
+    rows[0]?.buttons[1]?.run()
+    assert.equal(desk.getPanelInfo('b')?.tab?.channel, '南区')
+    rows[2]?.buttons[0]?.run()
+    assert.equal(desk.getPanelInfo('b')?.tab?.title, '已更新')
+    rows[1]?.buttons[0]?.run()
+    assert.equal(menuRows(desk, 'b')[3]?.buttons[0]?.disabled, true)
+    desk.setLocked(true)
+    assert.equal(menuRows(desk, 'b')[2]?.buttons[0]?.disabled, true)
+  } finally {
+    desk.dispose()
+  }
+})
+
+void test('内置菜单覆盖每个面板命令，窗口上限与组合权限同步', () => {
+  const desk = createTestDesk({ initialLayout: workspace(group('a', 'b', 'c')), contextMenu: true })
+  try {
+    const all = new Set<string>()
+    const collect = (id: string) => {
+      const rows = menuRows(desk, id)
+      for (const row of rows) all.add(row.key)
+      return rows
+    }
+    collect('a')
+    desk.float('c')
+    collect('c')
+    const screen = desk.popout('b')
+    assert.ok(screen)
+    collect('b')
+    assert.equal(collect('c').find((r) => r.key === 'popout')?.buttons[0]?.disabled, true)
+    assert.deepEqual(
+      [...all].sort(),
+      [
+        'refresh',
+        'moveToMain',
+        'popoutGroup',
+        'popout',
+        'pin',
+        'channel',
+        'alwaysOnTop',
+        'restore',
+        'float',
+        'floatGroup',
+        'maximize',
+        'minimize',
+        'dock',
+        'split',
+        'autoHide',
+        'closeOthers',
+        'closeGroup',
+        'close',
+      ].sort(),
+    )
+  } finally {
+    desk.dispose()
+  }
+})
 
 void test('配置主屏与多个副屏，按需打开、复用、空屏收发和上限拦截共用一份状态', async () => {
   const initial = workspace(group('a'), [

@@ -17,6 +17,7 @@ const initial = workspace(split(group('info'), group('live'), 'x'))
 <template>
   <DockLayout
     ref="desk"
+    context-menu
     style="height: 100dvh"
     :panels="panels"
     :initial-layout="initial"
