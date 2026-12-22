@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import AppIcon from '@/components/icons/AppIcon.vue'
 
 import { allTabs, locate, windowRoot } from '../layout/tree'
+import { instanceMode } from '../panels/instances'
 import { useDockLayout } from '../workspace/controller'
 
 import type { DockPanel, DockTab } from '../types'
@@ -75,6 +76,7 @@ function row(panel: DockPanel, tab?: DockTab, outsideTab?: DockTab, index = 0) {
       ? '副屏'
       : '主屏'
     : ''
+  const policy = instanceMode(panel)
   const unavailable = locked.value || (!!props.id && panel.floatable === false)
   return {
     panel,
@@ -84,12 +86,12 @@ function row(panel: DockPanel, tab?: DockTab, outsideTab?: DockTab, index = 0) {
     index,
     key: tab?.id ?? panel.id,
     from,
+    outsideTab,
+    multiple: policy === 'multiple',
+    cannotMove: unavailable || !outsideTab || !allowed(outsideTab.id, props.id ? 'float' : 'move'),
     hint: from ? `将「${title}」从${from}移到当前窗口，保留组件状态` : '',
     disabled:
-      unavailable ||
-      (tab
-        ? !allowed(tab.id, 'close')
-        : !!outsideTab && !allowed(outsideTab.id, props.id ? 'float' : 'move')),
+      unavailable || (tab ? !allowed(tab.id, 'close') : !!outsideTab && policy === 'global'),
     fixed: unavailable || panel.floatable === false || (!!tab && !allowed(tab.id, 'float')),
   }
 }
@@ -120,7 +122,14 @@ const groups = computed(() => {
       continue
     const rows = result.get(label) ?? []
     if (used) used.forEach((t, i) => rows.push(row(panel, t, undefined, i)))
-    else rows.push(row(panel, undefined, panel.multiple ? undefined : elsewhere.get(panel.id)))
+    else
+      rows.push(
+        row(
+          panel,
+          undefined,
+          instanceMode(panel) === 'multiple' ? undefined : elsewhere.get(panel.id),
+        ),
+      )
     result.set(label, rows)
   }
   return result
@@ -135,6 +144,12 @@ function add(item: Row) {
   dock.openInWindow(item.panel.id, props.id, item.mode)
   pending.value.delete(item.panel.id)
   if (dock.viewport(props.id).w < 960) hide()
+}
+function moveHere(item: Row) {
+  if (!item.outsideTab || item.cannotMove) return
+  dock.moveToWindow(item.outsideTab.id, props.id, item.mode)
+  pending.value.delete(item.panel.id)
+  hide()
 }
 function reveal(item: Row) {
   if (!item.tab) return add(item)
@@ -236,13 +251,19 @@ function toggle(item: Row, event: Event) {
                 :aria-label="item.title"
                 :checked="!!item.tab"
                 :disabled="item.disabled"
-                :title="item.tab ? '关闭此组件' : item.hint || '添加到当前窗口'"
+                :title="
+                  item.tab
+                    ? '关闭此组件'
+                    : item.disabled && item.from
+                      ? '全局单例，请使用移入按钮'
+                      : '添加到当前窗口'
+                "
                 @change="toggle(item, $event)"
               />
               <button
                 class="dk-entry-name"
                 :disabled="!item.tab && item.disabled"
-                :title="item.tab ? '定位到' + item.title : item.hint || item.title"
+                :title="item.tab ? '定位到' + item.title : item.title"
                 @click="reveal(item)"
               >
                 <AppIcon :name="item.panel.icon ?? 'ion:cube-outline'" />
@@ -251,15 +272,15 @@ function toggle(item: Row, event: Event) {
               <button
                 v-if="item.from"
                 class="dk-move-here"
-                :disabled="item.disabled"
+                :disabled="item.cannotMove"
                 :title="item.hint"
                 :aria-label="item.hint"
-                @click="add(item)"
+                @click="moveHere(item)"
               >
                 从{{ item.from }}移入
               </button>
               <button
-                v-if="item.panel.multiple && item.tab && !item.index"
+                v-if="item.multiple && item.tab && !item.index"
                 class="dk-another"
                 :disabled="locked"
                 :title="'再添加一个' + item.panel.title"
@@ -341,7 +362,7 @@ input:disabled {
 .dk-library-trigger.faded {
   opacity: 0.5;
 }
-.dk-library-trigger:focus-visible {
+.dk-library-trigger:focus {
   outline: 2px solid var(--dk-blue);
   outline-offset: -2px;
 }
@@ -399,7 +420,6 @@ h3,
   width: 26px;
 }
 .dk-search {
-  gap: 8px;
   border: 1px solid var(--dk-line);
   border-radius: var(--dk-radius);
   color: var(--dk-muted);
@@ -410,6 +430,7 @@ h3,
   border-color: var(--dk-blue);
 }
 .dk-search input {
+  margin-left: 8px;
   width: 100%;
   min-width: 0;
   color: var(--dk-ink);
@@ -431,7 +452,9 @@ h3 {
 }
 .dk-entry {
   padding: 7px 12px;
-  gap: 8px;
+}
+.dk-entry > * + * {
+  margin-left: 8px;
 }
 .dk-entry:hover {
   background: rgb(var(--color-primary) / 0.045);
@@ -439,7 +462,9 @@ h3 {
 .dk-entry-name {
   min-width: 0;
   flex: 1;
-  gap: 6px;
+}
+.dk-entry-name .app-icon {
+  margin-right: 6px;
 }
 .dk-library .dk-entry-name {
   justify-content: flex-start;
@@ -492,8 +517,10 @@ h3 {
 }
 @media (max-width: 360px) {
   .dk-entry {
-    padding-inline: 6px;
-    gap: 5px;
+    padding: 7px 6px;
+  }
+  .dk-entry > * + * {
+    margin-left: 5px;
   }
   .dk-entry-name .app-icon {
     display: none;

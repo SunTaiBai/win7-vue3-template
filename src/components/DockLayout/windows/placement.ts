@@ -1,9 +1,10 @@
 import { ref } from 'vue'
 
 import { centeredRect } from '../layout/geometry'
-import { detach, locate, move, tabs, uid, windowOf, windowRoot } from '../layout/tree'
+import { detach, locate, move, tabs, uid, windowFrames, windowOf, windowRoot } from '../layout/tree'
+import { instanceMode } from '../panels/instances'
 
-import type { Anchor, FloatTarget, Frame, Position, Rect } from '../types'
+import type { Anchor, DockTab, FloatTarget, Frame, Position, Rect } from '../types'
 import type { Workspace } from '../workspace/store'
 import type { usePopouts } from './popout'
 
@@ -16,6 +17,32 @@ export function usePlacement(store: Workspace, popouts: ReturnType<typeof usePop
   const sizes = new Map<string, { w: number; h: number }>()
   const viewport = (host: string) => sizes.get(host) ?? area.value
   const owner = (frame?: Frame) => windowOf(frame, popouts.targets)
+  // 组合及整窗收回要一次检查全部标签，包括最小化和隐藏的浮窗。冲突时两边都不改。
+  function canReceive(incoming: DockTab[], host: string) {
+    const types = new Set(
+      incoming
+        .filter((t) => {
+          const panel = panels.value.get(t.type)
+          return panel && instanceMode(panel) === 'window'
+        })
+        .map((t) => t.type),
+    )
+    if (!types.size) return true
+    const local = [
+      ...tabs(windowRoot(state.value, host)),
+      ...windowFrames(state.value, popouts.targets, host).flatMap((f) => tabs(f.tree)),
+    ]
+    const conflict = local.find((t) => types.has(t.type))
+    if (!conflict) return true
+    store.notify(`目标窗口已有「${store.title(conflict)}」，请先关闭其中一份再移入`)
+    return false
+  }
+  function recall(host: string) {
+    const incoming = state.value.windows
+      .filter((f) => owner(f) === host)
+      .flatMap((f) => tabs(f.tree))
+    if (canReceive(incoming, '')) popouts.recall(host)
+  }
   function rect(id: string, host = ''): Rect {
     const t = selected(id)[0]
     const panel = panels.value.get(t?.type ?? id)
@@ -59,6 +86,13 @@ export function usePlacement(store: Workspace, popouts: ReturnType<typeof usePop
         : toPopup || (where.target && locate(state.value, where.target).frame)
     if (!allowed(id, toWindow ? 'float' : 'move')) return
     const source = locate(state.value, id).frame
+    const destination =
+      'w' in where
+        ? (where.host ?? '')
+        : where.target && popouts.targets.has(where.target)
+          ? where.target
+          : owner(where.target ? locate(state.value, where.target).frame : undefined)
+    if (destination !== owner(source) && !canReceive(selected(id), destination)) return
     if (source && popouts.targets.has(source.id) && 'w' in where) {
       // 释放整个独立窗口时也要生成新的页内窗口标识，避免继续被旧窗口接管。
       edit((s) => {
@@ -120,7 +154,8 @@ export function usePlacement(store: Workspace, popouts: ReturnType<typeof usePop
     place(id, { ...rect(id, host), host: host || undefined, parked: edge })
   }
   return {
-    popouts,
+    popouts: { ...popouts, recall },
+    canReceive,
     area,
     sizes,
     viewport,

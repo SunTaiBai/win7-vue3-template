@@ -5,6 +5,7 @@ import { useDockPanel } from '@/components/DockLayout'
 import AppIcon from '@/components/icons/AppIcon.vue'
 
 const { tab, selection, publish, size } = useDockPanel()
+
 const type = computed(() => tab.value.type)
 const keyword = ref('')
 const workshops = ['一号车间', '二号车间', '三号车间']

@@ -1,3 +1,4 @@
+import { instanceMode } from '../panels/instances'
 import { detach, tabs } from './tree'
 
 import type { DockNode, DockPanel, DockState, DockTab, Group } from '../types'
@@ -26,7 +27,10 @@ export function parseLayout(raw: string, catalog: Map<string, DockPanel>, center
         key(t.id)
         const p = catalog.get(t.type)
         if (!p) return fail()
-        if (!p.multiple) {
+        const mode = instanceMode(p)
+        // 关闭浏览器再恢复时，副屏的副本会作为浮窗回到工作台，保留其独立参数和状态。
+        const windowCopy = mode === 'window' && /^window-dock-[a-z0-9]+-\d+$/.test(t.id)
+        if (mode !== 'multiple' && !windowCopy) {
           // 中心组件从多开改为单例时，旧版加号生成的副本不应导致整个方案失效。
           if (t.type === centerId && /^dock-[a-z0-9]+-\d+$/.test(t.id))
             legacyCenters.push({ tab: t, group: n })

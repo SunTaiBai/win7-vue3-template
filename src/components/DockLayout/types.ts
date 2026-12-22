@@ -8,6 +8,9 @@ export interface DockOptions {
   enabled?: boolean
   group?: string
   order?: number
+  /** 默认每个浏览器窗口一份。global 在工作台内共享一份，multiple 允许重复添加。 */
+  instanceMode?: 'window' | 'global' | 'multiple'
+  /** 兼容旧配置。显式 true 等价于 multiple，false 等价于 global。 */
   multiple?: boolean
   position?: Position
   defaultMode?: 'dock' | 'float'

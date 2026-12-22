@@ -1,6 +1,7 @@
-import { onBeforeUnmount } from 'vue'
+import { onScopeDispose } from 'vue'
 
 import { allTabs, copy, group, insert, locate, oriented, uid, windowRoot } from '../layout/tree'
+import { instanceMode } from './instances'
 
 import type { DockProps } from '../types'
 import type { Placement } from '../windows/placement'
@@ -30,6 +31,16 @@ export function usePanelActions(props: DockProps, store: Workspace, placement: P
       if (frame) s.windows.push(...s.windows.splice(s.windows.indexOf(frame), 1))
     }, false)
   }
+  function moveToWindow(id: string, host: string, mode: 'dock' | 'float' = 'dock') {
+    if ((host && !popouts.targets.has(host)) || !allowed(id, 'move')) return
+    const { frame, tab } = locate(state.value, id)
+    if (!tab || owner(frame) === host || !placement.canReceive([tab], host)) return
+    const dockable = mode === 'dock' && !!windowRoot(state.value, host)
+    if (dockable || mode === 'float')
+      place(id, { ...rect(id, host), host: host || undefined, dockable })
+    else place(id, { side: 'center', target: host || undefined })
+    activate(id)
+  }
   function open(
     type: string,
     params?: Record<string, unknown>,
@@ -46,18 +57,20 @@ export function usePanelActions(props: DockProps, store: Workspace, placement: P
     const showWindow =
       panel.floatable !== false &&
       (dockable || (destination?.mode ?? panel.defaultMode) === 'float')
-    const existing = allTabs(state.value).find((t) => t.type === type)
-    if (existing && !panel.multiple) {
-      if (destination && host !== owner(locate(state.value, existing.id).frame)) {
-        if (showWindow) {
-          place(existing.id, { ...rect(existing.id, host), host: host || undefined, dockable })
-          activate(existing.id)
-        } else place(existing.id, { side: 'center', target: host || undefined })
-      } else activate(existing.id)
+    const policy = instanceMode(panel)
+    const instances = allTabs(state.value).filter((t) => t.type === type)
+    const existing =
+      policy === 'global'
+        ? instances[0]
+        : policy === 'window' &&
+          instances.find((t) => owner(locate(state.value, t.id).frame) === host)
+    if (existing) {
+      activate(existing.id)
       return existing.id
     }
     if (locked.value) return
-    const id = panel.multiple ? uid() : type
+    const id =
+      policy === 'multiple' ? uid() : locate(state.value, type).node ? `window-${uid()}` : type
     if (locate(state.value, id).node) return
     focused.value = id
     const node = group({ id, type, params: params ? copy(params) : undefined, title: label })
@@ -108,11 +121,13 @@ export function usePanelActions(props: DockProps, store: Workspace, placement: P
     window.clearTimeout(timeout)
     peek.value = id
   }
-  onBeforeUnmount(() => window.clearTimeout(timeout))
+  onScopeDispose(() => {
+    if (timeout !== undefined) window.clearTimeout(timeout)
+  })
   function focus(id: string) {
     const f = locate(state.value, id).frame
     if (f && !popouts.targets.has(f.id) && state.value.windows.at(-1)?.id !== f.id) activate(f.id)
     if (!f?.parked) show('')
   }
-  return { open, openInWindow, activate, focus, show, hideSoon, maximize, refresh }
+  return { open, openInWindow, moveToWindow, activate, focus, show, hideSoon, maximize, refresh }
 }

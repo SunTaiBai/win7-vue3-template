@@ -8,7 +8,7 @@ import type { DockPanel } from '@/components/DockLayout'
 const desk = ref<InstanceType<typeof DockLayout>>()
 const monitor = () => import('@/views/dock-lab/MonitorPanel.vue')
 const panels: DockPanel[] = [
-  { id: 'tree', title: '设备树', component: monitor },
+  { id: 'tree', title: '设备树', component: monitor, instanceMode: 'window' },
   { id: 'trend', title: '实时曲线', component: monitor },
   { id: 'info', title: '设备属性', component: monitor },
 ]

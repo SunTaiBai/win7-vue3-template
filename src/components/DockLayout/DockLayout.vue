@@ -78,6 +78,13 @@ defineExpose(dock)
         :container-width="0"
         @register="register"
       />
+      <div
+        v-if="message"
+        role="status"
+        class="dk-toast"
+      >
+        {{ message }}
+      </div>
     </Teleport>
     <Teleport
       v-for="v in instances"

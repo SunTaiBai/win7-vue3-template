@@ -21,7 +21,10 @@ import {
   workspace,
 } from '@/components/DockLayout/layout/tree'
 import { parseLayout } from '@/components/DockLayout/layout/validate'
+import { usePanelActions } from '@/components/DockLayout/panels/actions'
+import { instanceMode } from '@/components/DockLayout/panels/instances'
 import { catalog } from '@/components/DockLayout/panels/registry'
+import { usePlacement } from '@/components/DockLayout/windows/placement'
 import { usePersistence } from '@/components/DockLayout/workspace/persistence'
 import { useWorkspace } from '@/components/DockLayout/workspace/store'
 
@@ -38,6 +41,96 @@ const leaf = (id: string) => group(id)
 const four = () => split(split(leaf('a'), leaf('b'), 'x'), split(leaf('c'), leaf('d'), 'x'), 'y')
 const box = { x: 0, y: 0, w: 806, h: 506 }
 const panels = new Map(['a', 'b', 'c', 'd'].map((id) => [id, { id, title: id, component: {} }]))
+
+void test('窗口级组件保留主副屏各自的状态，只有明确移入才转移原实例', async () => {
+  const scope = effectScope()
+  const notice: string[] = []
+  const recalled: string[] = []
+  const props = {
+    storageKey: 'window-test',
+    storage: { load: () => null, save: () => {} },
+    initialLayout: workspace(group('b')),
+  }
+  const sources = catalog(
+    [
+      ...panels.values(),
+      { id: 'c', title: 'c', component: {}, instanceMode: 'global' },
+      { id: 'd', title: 'd', component: {}, multiple: true },
+    ],
+    [],
+  )
+  const session = scope.run(() => {
+    const { store } = useWorkspace(
+      props,
+      computed(() => sources),
+      (text) => notice.push(text),
+      () => {},
+    )
+    const placement = usePlacement(store, {
+      targets: new Map([['child', { ownerDocument: { defaultView: null } } as HTMLElement]]),
+      show: () => true,
+      recall: (id) => recalled.push(id),
+      recallAll: () => {},
+    })
+    return { ...store, ...placement, ...usePanelActions(props, store, placement) }
+  })
+  assert.ok(session)
+  try {
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    const { state, open, openInWindow, moveToWindow, popouts, owner } = session
+    const host = (id: string) => owner(locate(state.value, id).frame)
+    const first = open('a', { search: '水泵' })
+    assert.equal(first, 'a')
+    moveToWindow(first, 'child')
+    assert.equal(host(first), 'child')
+    const second = openInWindow('a', '', 'float')
+    assert.ok(second)
+    assert.notEqual(second, first)
+    assert.equal(host(first), 'child')
+    assert.equal(host(second), '')
+    assert.equal(open('a'), second)
+    assert.equal(openInWindow('a', 'child'), first)
+    assert.deepEqual(locate(state.value, first).tab?.params, { search: '水泵' })
+    assert.equal(locate(state.value, second).tab?.params, undefined)
+    const saved = JSON.stringify(state.value)
+    assert.deepEqual(parseLayout(saved, sources, 'a'), JSON.parse(saved))
+    const before = session.past.value.length
+    session.place(first, { side: 'right' })
+    session.place(second, { ...box, host: 'child' })
+    popouts.recall('child')
+    assert.equal(session.past.value.length, before)
+    assert.equal(notice.length, 3)
+    assert.deepEqual(recalled, [])
+    await session.close(second)
+    moveToWindow(first, '', 'float')
+    assert.equal(host(first), '')
+    assert.deepEqual(locate(state.value, first).tab?.params, { search: '水泵' })
+    assert.equal(popouts.targets.has('child'), true)
+    await session.undo()
+    assert.equal(host(first), 'child')
+    await session.redo()
+    assert.equal(host(first), '')
+    popouts.recall('child')
+    assert.deepEqual(recalled, ['child'])
+    assert.equal(openInWindow('c', 'child'), 'c')
+    assert.equal(open('c'), 'c')
+    assert.equal(host('c'), 'child')
+    assert.notEqual(open('d'), open('d'))
+    assert.deepEqual(parseLayout(JSON.stringify(state.value), sources), session.getLayout())
+  } finally {
+    scope.stop()
+  }
+})
+
+void test('实例策略兼容旧配置，全局单例禁止通过导入生成副本', () => {
+  assert.equal(instanceMode({}), 'window')
+  assert.equal(instanceMode({ multiple: false }), 'global')
+  assert.equal(instanceMode({ multiple: true }), 'multiple')
+  assert.equal(instanceMode({ multiple: true, instanceMode: 'window' }), 'window')
+  const state = workspace(group('a', { id: 'window-dock-123-1', type: 'a' }))
+  const registry = catalog([{ id: 'a', title: 'a', component: {}, instanceMode: 'global' }], [])
+  assert.throws(() => parseLayout(JSON.stringify(state), registry))
+})
 
 void test('副屏用自身窗口监听画布，样式加载后更新可用尺寸，卸载后释放监听', () => {
   let resize: (width: number, height: number) => void = () => assert.fail('副屏未监听尺寸')

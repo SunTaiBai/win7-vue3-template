@@ -63,28 +63,29 @@ import type { DockPanel, DockState, DockStorage, DockTab } from '@/components/Do
 
 手动注册时使用 `DockPanel`。路由的 `meta.dock` 可传 `true` 或 `DockOptions`，其中标题、图标、组件分别取自 `meta.title`、`meta.icon` 和默认视图。`beforeClose` 仅用于手动注册。
 
-| 字段                     | 说明                                                    | 类型                                            | 默认值                     |
-| ------------------------ | ------------------------------------------------------- | ----------------------------------------------- | -------------------------- |
-| `id`                     | 注册 ID，应在工作台内唯一                               | `string`                                        | 手动必填，路由用名称或路径 |
-| `title`                  | 抽屉和标签的默认名称                                    | `string`                                        | 手动必填，路由缺省用路径   |
-| `component`              | Vue 组件或懒加载函数                                    | `Component` 或异步加载函数                      | 手动必填                   |
-| `icon`                   | [离线图标名](../icons.md)                               | `string`                                        | `ion:cube-outline`         |
-| `enabled`                | 是否加入注册表                                          | `boolean`                                       | `true`                     |
-| `group`                  | 抽屉分组名                                              | `string`                                        | 组件                       |
-| `order`                  | 抽屉排列顺序，较小的在前                                | `number`                                        | `0`                        |
-| `multiple`               | 允许 [同一组件打开多份](../dock-layout.md#让面板联动)   | `boolean`                                       | `false`                    |
-| `defaultMode`            | 调用 `open()` 新建时的显示方式                          | `'dock' \| 'float'`                             | `'dock'`                   |
-| `position`               | 程序停靠时的方向                                        | `Position`                                      | `'center'`                 |
-| `width` / `height`       | 初始浮窗尺寸，单位 px。显式设置时也用于计算边缘停靠比例 | `number`                                        | 浮窗 460 × 320             |
-| `minWidth` / `minHeight` | 最小宽高，单位 px，同组取最大要求                       | `number`                                        | 150 / 100                  |
-| `closable`               | 允许关闭                                                | `boolean`                                       | `true`                     |
-| `draggable`              | 允许拖动和改变位置                                      | `boolean`                                       | `true`                     |
-| `floatable`              | 允许悬浮和移入独立窗口                                  | `boolean`                                       | `true`                     |
-| `resizable`              | 允许手动调整大小                                        | `boolean`                                       | `true`                     |
-| `maximizable`            | 允许最大化                                              | `boolean`                                       | `true`                     |
-| `keepAlive`              | 隐藏时保留已挂载的组件，关闭后仍会卸载                  | `boolean`                                       | `true`                     |
-| `props`                  | 静态属性，优先级低于实例 `params`，高于路由静态 props   | `Record<string, unknown>`                       | 无                         |
-| `beforeClose`            | 返回 `false` 阻止关闭，整组关闭将逐个检查               | `(tab: DockTab) => boolean \| Promise<boolean>` | 无                         |
+| 字段                     | 说明                                                                                    | 类型                                            | 默认值                     |
+| ------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------- |
+| `id`                     | 注册 ID，应在工作台内唯一                                                               | `string`                                        | 手动必填，路由用名称或路径 |
+| `title`                  | 抽屉和标签的默认名称                                                                    | `string`                                        | 手动必填，路由缺省用路径   |
+| `component`              | Vue 组件或懒加载函数                                                                    | `Component` 或异步加载函数                      | 手动必填                   |
+| `icon`                   | [离线图标名](../icons.md)                                                               | `string`                                        | `ion:cube-outline`         |
+| `enabled`                | 是否加入注册表                                                                          | `boolean`                                       | `true`                     |
+| `group`                  | 抽屉分组名                                                                              | `string`                                        | 组件                       |
+| `order`                  | 抽屉排列顺序，较小的在前                                                                | `number`                                        | `0`                        |
+| `instanceMode`           | [实例范围](#实例范围)                                                                   | `'window' \| 'global' \| 'multiple'`            | `'window'`                 |
+| `multiple`               | 兼容旧配置，显式 `true` 对应 `multiple`，`false` 对应 `global`。优先使用 `instanceMode` | `boolean`                                       | 未设置                     |
+| `defaultMode`            | 调用 `open()` 新建时的显示方式                                                          | `'dock' \| 'float'`                             | `'dock'`                   |
+| `position`               | 程序停靠时的方向                                                                        | `Position`                                      | `'center'`                 |
+| `width` / `height`       | 初始浮窗尺寸，单位 px。显式设置时也用于计算边缘停靠比例                                 | `number`                                        | 浮窗 460 × 320             |
+| `minWidth` / `minHeight` | 最小宽高，单位 px，同组取最大要求                                                       | `number`                                        | 150 / 100                  |
+| `closable`               | 允许关闭                                                                                | `boolean`                                       | `true`                     |
+| `draggable`              | 允许拖动和改变位置                                                                      | `boolean`                                       | `true`                     |
+| `floatable`              | 允许悬浮和移入独立窗口                                                                  | `boolean`                                       | `true`                     |
+| `resizable`              | 允许手动调整大小                                                                        | `boolean`                                       | `true`                     |
+| `maximizable`            | 允许最大化                                                                              | `boolean`                                       | `true`                     |
+| `keepAlive`              | 隐藏时保留已挂载的组件，关闭后仍会卸载                                                  | `boolean`                                       | `true`                     |
+| `props`                  | 静态属性，优先级低于实例 `params`，高于路由静态 props                                   | `Record<string, unknown>`                       | 无                         |
+| `beforeClose`            | 返回 `false` 阻止关闭，整组关闭将逐个检查                                               | `(tab: DockTab) => boolean \| Promise<boolean>` | 无                         |
 
 `Edge` 可取 `'left'`、`'right'`、`'top'`、`'bottom'`。`Position` 还可取 `'center'`，表示合并到标签组。关闭检查与 `closable` 的区别在于检查函数可按业务状态决定，例如有未保存内容时提示用户。
 
@@ -115,6 +116,26 @@ const readers = group(
 | `pinned`     | 保护当前标签，禁止关闭和移动               | `boolean`                 | `false`  |
 | `channel`    | 联动组，右键菜单提供 A、B、C、D            | `string`                  | `'A'`    |
 
+### 实例范围
+
+手动注册和路由的 `meta.dock` 都支持 `instanceMode`。选择范围时，按你希望用户再次勾选时发生什么来决定。
+
+| 选项             | 同一窗口                       | 其他窗口已有该组件                                 |
+| ---------------- | ------------------------------ | -------------------------------------------------- |
+| `window`（默认） | 再次调用打开方法会定位已有面板 | 在当前窗口创建独立实例。需要保留原实例时点「移入」 |
+| `global`         | 整个工作台共享一份             | 勾选框禁用，可点「移入」。调用打开方法会定位原件   |
+| `multiple`       | 点加号或调用打开方法可继续添加 | 每次添加都创建新实例                               |
+
+```ts
+const panels: DockPanel[] = [
+  { id: 'tree', title: '设备树', component: DeviceTree, instanceMode: 'window' },
+  { id: 'settings', title: '系统设置', component: Settings, instanceMode: 'global' },
+  { id: 'trend', title: '历史趋势', component: Trend, instanceMode: 'multiple' },
+]
+```
+
+请保存打开方法返回的实例 ID。主副屏的同类组件有相同的 `type` 和不同的 `id`。窗口级组件移入、拖拽或整组收回时，如果目标窗口已有同类组件，操作会停止，两边的内容都保留。刷新页面不会自动打开浏览器副屏，已保存的副屏实例会作为浮窗保留在主屏。
+
 ## 工作台方法
 
 可操作示例包括[指定停靠位置](./drag.md#停靠)、[悬浮打开](./drag.md#悬浮)、[合并标签](./drag.md#组合标签)、[拆分标签](./drag.md#拆分标签)和[跨窗口拖拽](./drag.md#独立窗口之间来回拖拽)。
@@ -125,20 +146,22 @@ const readers = group(
 
 `open` 接收**注册 ID**，返回**实例 ID**。下表的 `id` 和 `target` 都使用实例 ID，作用于整组时也可用布局中的组 ID。操作会遵守锁定、固定和面板权限。
 
-| 方法                          | 行为                                                                                               | 返回值                |
-| ----------------------------- | -------------------------------------------------------------------------------------------------- | --------------------- |
-| `open(type, params?, title?)` | 首次打开可传业务属性和标题。已有单实例时定位原件，不替换参数。未注册或不能新建时可能无返回值       | `string \| undefined` |
-| `activate(id)`                | 定位标签，恢复已最小化的组合，显示自动隐藏的面板                                                   | `void`                |
-| `refresh(id)`                 | 重新挂载业务组件，本地状态重建                                                                     | `void`                |
-| `close(id, others?)`          | 异步请求关闭，传 `true` 时尝试关闭同组其他可关闭标签                                               | `Promise<void>`       |
-| `dock(id, side, target?)`     | 按 `Position` 直接停靠，省略目标则相对主工作区                                                     | `void`                |
-| `merge(id, target)`           | 将来源并入目标标签组                                                                               | `void`                |
-| `float(id)`                   | 拆出为当前窗口内的自由浮窗                                                                         | `void`                |
-| `setMode(id, mode)`           | `'float'` 自由悬浮，`'dock'` 启用拖拽停靠。无停靠区时直接停靠                                      | `void`                |
-| `popout(id)`                  | 在[独立窗口](../dock-layout.md#独立窗口与跨窗口拖动)打开。放在直接点击事件中调用，避免被浏览器拦截 | `void`                |
-| `park(id, edge)`              | 传 `Edge` 自动隐藏到四边，传 `'bottom-bar'` 最小化                                                 | `void`                |
-| `restore(id)`                 | 恢复收起的面板或让浮窗重新停靠                                                                     | `void`                |
-| `maximize(id)`                | 在最大化和原尺寸间切换                                                                             | `void`                |
+| 方法                              | 行为                                                                                               | 返回值                |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------- |
+| `open(type, params?, title?)`     | 首次打开可传业务属性和标题。已有单实例时定位原件，不替换参数。未注册或不能新建时可能无返回值       | `string \| undefined` |
+| `activate(id)`                    | 定位标签，恢复已最小化的组合，显示自动隐藏的面板                                                   | `void`                |
+| `refresh(id)`                     | 重新挂载业务组件，本地状态重建                                                                     | `void`                |
+| `close(id, others?)`              | 异步请求关闭，传 `true` 时尝试关闭同组其他可关闭标签                                               | `Promise<void>`       |
+| `dock(id, side, target?)`         | 按 `Position` 直接停靠，省略目标则相对主工作区                                                     | `void`                |
+| `merge(id, target)`               | 将来源并入目标标签组                                                                               | `void`                |
+| `float(id)`                       | 拆出为当前窗口内的自由浮窗                                                                         | `void`                |
+| `setMode(id, mode)`               | `'float'` 自由悬浮，`'dock'` 启用拖拽停靠。无停靠区时直接停靠                                      | `void`                |
+| `openInWindow(type, host, mode?)` | 在指定窗口添加组件，默认 `'dock'`，也可传 `'float'`。空字符串表示主屏                              | `string \| undefined` |
+| `moveToWindow(id, host, mode?)`   | 将已有实例移入指定窗口，保留原参数和组件状态。窗口 ID 可从 `popouts.targets.keys()` 获取           | `void`                |
+| `popout(id)`                      | 在[独立窗口](../dock-layout.md#独立窗口与跨窗口拖动)打开。放在直接点击事件中调用，避免被浏览器拦截 | `void`                |
+| `park(id, edge)`                  | 传 `Edge` 自动隐藏到四边，传 `'bottom-bar'` 最小化                                                 | `void`                |
+| `restore(id)`                     | 恢复收起的面板或让浮窗重新停靠                                                                     | `void`                |
+| `maximize(id)`                    | 在最大化和原尺寸间切换                                                                             | `void`                |
 
 ### 布局与方案
 
