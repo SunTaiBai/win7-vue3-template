@@ -2,17 +2,18 @@
 import { ref } from 'vue'
 
 import { DockLayout, group, workspace } from '@/components/DockLayout'
+import DeviceTree from '@/views/dock-lab/panels/DeviceTree.vue'
+import LiveTrend from '@/views/dock-lab/panels/LiveTrend.vue'
 
-import type { DockPanel } from '@/components/DockLayout'
+import type { DockApi, DockPanel } from '@/components/DockLayout'
 
-const desk = ref<InstanceType<typeof DockLayout>>()
-const monitor = () => import('@/views/dock-lab/MonitorPanel.vue')
+const desk = ref<DockApi>()
 const panels: DockPanel[] = [
-  { id: 'trend', title: '实时曲线', component: monitor },
+  { id: 'trend', title: '实时曲线', component: LiveTrend },
   {
     id: 'tree',
     title: '设备树',
-    component: monitor,
+    component: DeviceTree,
     defaultMode: 'float',
     width: 320,
     height: 280,
@@ -25,7 +26,7 @@ const initial = workspace(group('trend'))
   <DockLayout
     ref="desk"
     context-menu
-    style="height: 100dvh"
+    style="height: 100vh"
     :panels="panels"
     :initial-layout="initial"
     storage-key="drag-floating"

@@ -2,15 +2,16 @@
 import { computed, ref } from 'vue'
 
 import { DockLayout, group, workspace } from '@/components/DockLayout'
+import HistoryTrend from '@/views/dock-lab/panels/HistoryTrend.vue'
+import LiveTrend from '@/views/dock-lab/panels/LiveTrend.vue'
 
 import type { DockApi, DockMenuConfig, DockPanel } from '@/components/DockLayout'
 
 const desk = ref<DockApi>()
 const enabled = ref(true)
-const monitor = () => import('@/views/dock-lab/MonitorPanel.vue')
 const panels: DockPanel[] = [
-  { id: 'trend', title: '实时曲线', component: monitor },
-  { id: 'history', title: '历史趋势', component: monitor, contextMenu: false },
+  { id: 'trend', title: '实时曲线', component: LiveTrend },
+  { id: 'history', title: '历史趋势', component: HistoryTrend, contextMenu: false },
 ]
 const initial = workspace(group('trend', 'history'))
 const menu: DockMenuConfig = [

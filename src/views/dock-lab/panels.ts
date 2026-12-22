@@ -1,13 +1,12 @@
 import type { DockPanel } from '@/components/DockLayout'
 
-const demo = () => import('./MonitorPanel.vue')
 export const panels = (
   [
     {
       id: 'tree',
       title: '设备树',
       icon: 'ion:git-network-outline',
-      component: demo,
+      component: () => import('./panels/DeviceTree.vue'),
       position: 'left',
       width: 300,
       minWidth: 184,
@@ -16,7 +15,7 @@ export const panels = (
       id: 'trend',
       title: '实时曲线',
       icon: 'ion:analytics-outline',
-      component: demo,
+      component: () => import('./panels/LiveTrend.vue'),
       defaultMode: 'float',
       width: 610,
       height: 410,
@@ -27,7 +26,7 @@ export const panels = (
       id: 'history',
       title: '历史趋势',
       icon: 'ion:calendar-outline',
-      component: demo,
+      component: () => import('./panels/HistoryTrend.vue'),
       minWidth: 260,
       minHeight: 180,
     },
@@ -35,7 +34,7 @@ export const panels = (
       id: 'info',
       title: '设备属性',
       icon: 'ion:settings-outline',
-      component: demo,
+      component: () => import('./panels/DeviceInfo.vue'),
       position: 'right',
       minWidth: 208,
     },
@@ -43,7 +42,7 @@ export const panels = (
       id: 'alarm',
       title: '报警记录',
       icon: 'ion:notifications-outline',
-      component: demo,
+      component: () => import('./panels/AlarmList.vue'),
       position: 'bottom',
       minWidth: 254,
     },
@@ -51,14 +50,14 @@ export const panels = (
       id: 'log',
       title: '系统日志',
       icon: 'ion:document-text-outline',
-      component: demo,
+      component: () => import('./panels/SystemLog.vue'),
       position: 'bottom',
     },
     {
       id: 'live',
       title: '实时数据',
       icon: 'ion:pulse-outline',
-      component: demo,
+      component: () => import('./panels/LiveData.vue'),
       position: 'right',
       minWidth: 208,
     },

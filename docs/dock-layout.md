@@ -27,7 +27,7 @@ import DockExample from './.vitepress/components/DockExample.vue'
 
 ### 接入一个业务页
 
-1. 展开「查看代码」，复制为 `src/views/EquipmentDesk.vue`。示例复用了项目的 [MonitorPanel.vue](../src/views/dock-lab/MonitorPanel.vue)，接入时可把每项的 `component` 换成自己的组件。
+1. 展开「查看代码」，复制为 `src/views/EquipmentDesk.vue`。示例分别注册了 `DeviceTree.vue`、`LiveTrend.vue`、`HistoryTrend.vue` 和 `DeviceInfo.vue`。接入时把 `component` 换成自己的组件即可。
 2. 在 [src/router/index.ts](../src/router/index.ts) 的 `routes` 数组中添加下列记录，打开 `/equipment-desk`。生产页面放在开发环境判断之外。
 3. 给工作台明确的高度。独立页面使用 `100vh`，支持动态视口的浏览器还可追加 `100dvh`。嵌入已有布局时给父容器确定高度，让工作台占 `100%`。
 

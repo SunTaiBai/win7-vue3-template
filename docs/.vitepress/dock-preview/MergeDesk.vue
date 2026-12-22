@@ -2,14 +2,15 @@
 import { ref } from 'vue'
 
 import { DockLayout, group, split, workspace } from '@/components/DockLayout'
+import DeviceInfo from '@/views/dock-lab/panels/DeviceInfo.vue'
+import LiveData from '@/views/dock-lab/panels/LiveData.vue'
 
-import type { DockPanel } from '@/components/DockLayout'
+import type { DockApi, DockPanel } from '@/components/DockLayout'
 
-const desk = ref<InstanceType<typeof DockLayout>>()
-const monitor = () => import('@/views/dock-lab/MonitorPanel.vue')
+const desk = ref<DockApi>()
 const panels: DockPanel[] = [
-  { id: 'info', title: '设备属性', component: monitor },
-  { id: 'live', title: '实时数据', component: monitor },
+  { id: 'info', title: '设备属性', component: DeviceInfo },
+  { id: 'live', title: '实时数据', component: LiveData },
 ]
 const initial = workspace(split(group('info'), group('live'), 'x'))
 </script>
@@ -18,7 +19,7 @@ const initial = workspace(split(group('info'), group('live'), 'x'))
   <DockLayout
     ref="desk"
     context-menu
-    style="height: 100dvh"
+    style="height: 100vh"
     :panels="panels"
     :initial-layout="initial"
     storage-key="drag-merge"

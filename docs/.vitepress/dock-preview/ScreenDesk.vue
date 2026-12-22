@@ -2,15 +2,17 @@
 import { computed, ref } from 'vue'
 
 import { DockLayout, group, split, workspace } from '@/components/DockLayout'
+import DeviceInfo from '@/views/dock-lab/panels/DeviceInfo.vue'
+import DeviceTree from '@/views/dock-lab/panels/DeviceTree.vue'
+import LiveTrend from '@/views/dock-lab/panels/LiveTrend.vue'
 
-import type { DockPanel } from '@/components/DockLayout'
+import type { DockApi, DockPanel } from '@/components/DockLayout'
 
-const desk = ref<InstanceType<typeof DockLayout>>()
-const monitor = () => import('@/views/dock-lab/MonitorPanel.vue')
+const desk = ref<DockApi>()
 const panels: DockPanel[] = [
-  { id: 'trend', title: '实时曲线', component: monitor },
-  { id: 'tree', title: '设备树', component: monitor },
-  { id: 'info', title: '设备属性', component: monitor },
+  { id: 'trend', title: '实时曲线', component: LiveTrend },
+  { id: 'tree', title: '设备树', component: DeviceTree },
+  { id: 'info', title: '设备属性', component: DeviceInfo },
 ]
 const initial = workspace(group('trend'), [
   {

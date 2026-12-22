@@ -2,17 +2,21 @@
 import { ref } from 'vue'
 
 import { DockLayout, group, split, workspace } from '@/components/DockLayout'
+import AlarmList from '@/views/dock-lab/panels/AlarmList.vue'
+import DeviceInfo from '@/views/dock-lab/panels/DeviceInfo.vue'
+import HistoryTrend from '@/views/dock-lab/panels/HistoryTrend.vue'
+import LiveData from '@/views/dock-lab/panels/LiveData.vue'
+import LiveTrend from '@/views/dock-lab/panels/LiveTrend.vue'
 
-import type { DockPanel } from '@/components/DockLayout'
+import type { DockApi, DockPanel } from '@/components/DockLayout'
 
-const dock = ref<InstanceType<typeof DockLayout>>()
-const monitor = () => import('@/views/dock-lab/MonitorPanel.vue')
+const dock = ref<DockApi>()
 const panels: DockPanel[] = [
-  { id: 'trend', title: '实时曲线', component: monitor },
-  { id: 'info', title: '设备属性', component: monitor },
-  { id: 'alarm', title: '报警记录', component: monitor },
-  { id: 'live', title: '实时数据', component: monitor },
-  { id: 'history', title: '历史趋势', component: monitor, defaultMode: 'float' },
+  { id: 'trend', title: '实时曲线', component: LiveTrend },
+  { id: 'info', title: '设备属性', component: DeviceInfo },
+  { id: 'alarm', title: '报警记录', component: AlarmList },
+  { id: 'live', title: '实时数据', component: LiveData },
+  { id: 'history', title: '历史趋势', component: HistoryTrend, defaultMode: 'float' },
 ]
 const initial = workspace(
   split(
@@ -34,7 +38,7 @@ function mergeHistory() {
   <DockLayout
     ref="dock"
     context-menu
-    style="height: 100dvh"
+    style="height: 100vh"
     :panels="panels"
     :initial-layout="initial"
     storage-key="monitor-desk"
