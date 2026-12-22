@@ -3,6 +3,7 @@ import { onClickOutside } from '@vueuse/core'
 import { computed, ref } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
+import { readTextFile } from '@/core/utils/readTextFile'
 
 import { useDockLayout } from '../workspace/controller'
 
@@ -54,7 +55,7 @@ async function upload() {
   if (!f || !file.value) return
   file.value.value = ''
   try {
-    await dock.loadLayout(await f.text())
+    await dock.loadLayout(await readTextFile(f))
   } catch {
     dock.notify('文件读取失败')
   }
