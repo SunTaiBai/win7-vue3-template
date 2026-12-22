@@ -1,8 +1,10 @@
 import type {
   Anchor,
   DockNode,
+  DockScreen,
   DockState,
   DockTab,
+  DockWindowOptions,
   FloatTarget,
   Frame,
   Group,
@@ -158,8 +160,46 @@ export function move(
   if ('w' in where) state.windows.push({ id: uid(), tree, origin, ...where })
   else insert(state, tree, where, emptyWindow)
 }
-export function workspace(root?: DockNode): DockState {
-  return { version: 1, root, windows: [], locked: false, fixed: false }
+/** 副屏根沿用同 ID 的分区树，浮窗使用 host 归属副屏。空副屏只有 screens 记录。 */
+export function appendScreen(state: DockState, options: DockWindowOptions) {
+  const { id = uid(), title, width, height, root, windows } = options
+  const screen: DockScreen = { id, title, width, height }
+  state.screens ??= []
+  state.screens.push(screen)
+  // group('tree') 可以在主副屏各写一次，显式指定的实例 ID 仍由调用者保证唯一。
+  const occupied = new Set(allTabs(state).map((t) => t.id))
+  function local(node: DockNode) {
+    const tree = copy(node)
+    for (const group of groups(tree)) {
+      for (const tab of group.tabs) {
+        if (tab.id !== tab.type || !occupied.has(tab.id)) continue
+        const next = `window-${uid()}`
+        if (group.active === tab.id) group.active = next
+        tab.id = next
+      }
+    }
+    return tree
+  }
+  if (root) {
+    state.windows.push({
+      id,
+      tree: local(root),
+      x: 20,
+      y: 20,
+      w: width ?? 900,
+      h: height ?? 600,
+      origin: { side: 'right' },
+    })
+  }
+  for (const frame of windows ?? [])
+    state.windows.push({ ...copy(frame), tree: local(frame.tree), host: id })
+  return screen
+}
+
+export function workspace(root?: DockNode, screens: readonly DockWindowOptions[] = []): DockState {
+  const state: DockState = { version: 1, root, windows: [], locked: false, fixed: false }
+  for (const screen of screens) appendScreen(state, screen)
+  return state
 }
 export function oriented(side: Position, size: number, total: number) {
   const ratio = Math.max(0.1, Math.min(0.9, size / Math.max(total, 1)))

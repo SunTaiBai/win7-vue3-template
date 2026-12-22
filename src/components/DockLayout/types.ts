@@ -78,10 +78,30 @@ export interface Frame extends Rect {
   origin?: Anchor
 }
 export type FloatTarget = Rect & Pick<Frame, 'host' | 'parked' | 'dockable'>
+/** 只有布局数据参与序列化，浏览器句柄由当前工作台维护。 */
+export interface DockScreen {
+  id: string
+  title?: string
+  width?: number
+  height?: number
+  /** 从页内浮窗弹出时，收回后保持悬浮。 */
+  floating?: boolean
+}
+export interface DockWindowOptions extends Omit<DockScreen, 'id' | 'floating'> {
+  id?: string
+  root?: DockNode
+  windows?: Frame[]
+}
+export interface DockWindowInfo extends DockScreen {
+  open: boolean
+  panelIds: string[]
+}
 export interface DockState {
   version: 1
   root?: DockNode
   windows: Frame[]
+  /** 副屏声明独立于内容，移走最后一个面板仍保留空窗口。 */
+  screens?: DockScreen[]
   fixed: boolean
   locked: boolean
 }
@@ -92,6 +112,8 @@ export interface DockStorage {
 export interface DockProps {
   panels?: DockPanel[]
   autoRegisterRoutes?: boolean
+  /** 同时打开的独立浏览器窗口数，默认 1，传 0 禁用。 */
+  maxWindows?: number
   /** 导出得到的布局对象或 JSON 文本。不会修改传入的对象。 */
   initialLayout?: DockState | string
   centerId?: string

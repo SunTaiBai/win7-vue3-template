@@ -70,7 +70,11 @@ export function usePanelActions(props: DockProps, store: Workspace, placement: P
     }
     if (locked.value) return
     const id =
-      policy === 'multiple' ? uid() : locate(state.value, type).node ? `window-${uid()}` : type
+      policy === 'multiple'
+        ? uid()
+        : locate(state.value, type).node || placement.screens.has(type)
+          ? `window-${uid()}`
+          : type
     if (locate(state.value, id).node) return
     focused.value = id
     const node = group({ id, type, params: params ? copy(params) : undefined, title: label })

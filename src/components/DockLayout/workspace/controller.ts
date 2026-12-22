@@ -39,21 +39,17 @@ export function createDock(props: DockProps) {
   onBeforeUnmount(() => window.clearTimeout(timer))
 
   // 恢复布局时先释放已有窗口。用户主动收回和关闭窗口时分别执行对应的布局操作。
-  const popouts = usePopouts(
-    notify,
-    (id) => windows.returnToDock(id),
-    (id) => windows.dismissWindow(id),
-  )
-  const { store, closeTabs } = useWorkspace(props, panels, notify, popouts.recallAll)
+  const popouts = usePopouts(notify, props, (id) => windows.closeWindow(id))
+  const { store } = useWorkspace(props, panels, notify, popouts.recallAll)
   const placement = usePlacement(store, popouts)
-  const windows = createWindowActions(store, placement, closeTabs)
+  const windows = createWindowActions(store, placement)
   const actions = usePanelActions(props, store, placement)
 
   const api = {
     ...store,
     ...placement,
     ...actions,
-    popout: windows.popout,
+    ...windows,
     message,
     notify,
     canvases: shallowReactive(new Map<string, DockCanvas>()),

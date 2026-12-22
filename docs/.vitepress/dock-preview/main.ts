@@ -21,6 +21,7 @@ import LinkedDesk from './linkage/LinkedDesk.vue'
 import MergeDesk from './MergeDesk.vue'
 import RouteDesk from './RouteDesk.vue'
 import { routes } from './routes'
+import ScreenDesk from './ScreenDesk.vue'
 import SplitDesk from './SplitDesk.vue'
 import WindowDesk from './WindowDesk.vue'
 
@@ -36,6 +37,7 @@ const demos = {
   split: SplitDesk,
   'float-group': FloatGroupDesk,
   windows: WindowDesk,
+  screens: ScreenDesk,
   joint: JointDesk,
 }
 const name = new URLSearchParams(location.search).get('demo')

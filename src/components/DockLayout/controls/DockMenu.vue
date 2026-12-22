@@ -66,14 +66,14 @@ defineExpose({ show, hide: () => (target.value = '') })
       </button>
       <button
         v-if="info.node && grouped && !wholeWindow"
-        :disabled="!allowed(info.node.id, 'float')"
+        :disabled="!allowed(info.node.id, 'float') || !dock.canOpenWindow()"
         @click="dock.popout(info.node.id)"
       >
         整组在独立窗口打开
       </button>
       <button
         v-if="!wholeWindow || grouped"
-        :disabled="!allowed(target, 'float')"
+        :disabled="!allowed(target, 'float') || !dock.canOpenWindow()"
         @click="dock.popout(target)"
       >
         在独立窗口打开
@@ -99,7 +99,7 @@ defineExpose({ show, hide: () => (target.value = '') })
     </template>
     <button
       v-if="info.frame && !info.tab && !remote"
-      :disabled="!allowed(target, 'float')"
+      :disabled="!allowed(target, 'float') || !dock.canOpenWindow()"
       @click="dock.popout(target)"
     >
       组合在独立窗口打开

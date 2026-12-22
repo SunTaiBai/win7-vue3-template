@@ -20,6 +20,7 @@ const initial = workspace(
 <template>
   <DockLayout
     ref="desk"
+    :max-windows="2"
     style="height: 100dvh"
     :panels="panels"
     :initial-layout="initial"

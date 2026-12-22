@@ -40,9 +40,11 @@ function bindHost(frame: Frame | undefined, el: Element | ComponentPublicInstanc
   else surface.value.hosts.delete(frame.id)
 }
 const max = computed(() => surface.value.maximized)
+const screenTitle = computed(() => state.value.screens?.find((s) => s.id === props.id)?.title)
 if (props.id) {
   watch(
     () =>
+      screenTitle.value ||
       [...tabs(surface.value.root).map(title), ...surface.value.frames.map((f) => f.title)].join(
         ' · ',
       ),
@@ -50,6 +52,7 @@ if (props.id) {
       const doc = dock.popouts.targets.get(props.id)?.ownerDocument
       if (doc) doc.title = value || '独立工作区'
     },
+    { immediate: true },
   )
 }
 onMounted(() => emit('register', props.id, plane.value, surface))
@@ -91,7 +94,7 @@ function escape() {
         @dragend="endDrag"
       >
         <AppIcon :name="surface.root ? 'ion:move-outline' : 'ion:albums-outline'" />
-        独立工作区
+        {{ screenTitle || '独立工作区' }}
       </strong>
       <div class="dk-space" />
       <button
@@ -110,7 +113,8 @@ function escape() {
       </button>
       <button
         title="收回到工作台"
-        @click="dock.popouts.recall(id)"
+        :disabled="locked"
+        @click="dock.recallWindow(id)"
       >
         <AppIcon name="ion:albums-outline" />
         收回到工作台

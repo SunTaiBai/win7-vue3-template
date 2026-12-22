@@ -24,9 +24,12 @@ import { parseLayout } from '@/components/DockLayout/layout/validate'
 import { usePanelActions } from '@/components/DockLayout/panels/actions'
 import { instanceMode } from '@/components/DockLayout/panels/instances'
 import { catalog } from '@/components/DockLayout/panels/registry'
+import { createWindowActions } from '@/components/DockLayout/windows/actions'
 import { usePlacement } from '@/components/DockLayout/windows/placement'
 import { usePersistence } from '@/components/DockLayout/workspace/persistence'
 import { useWorkspace } from '@/components/DockLayout/workspace/store'
+
+import type { DockProps } from '@/components/DockLayout/types'
 
 void test('标签组可混用注册 ID 和实例配置，保存再加载后保留顺序、参数和激活项', () => {
   const details = { id: 'second', type: 'b', params: { device: 2 }, channel: 'B' }
@@ -49,7 +52,7 @@ void test('窗口级组件保留主副屏各自的状态，只有明确移入才
   const props = {
     storageKey: 'window-test',
     storage: { load: () => null, save: () => {} },
-    initialLayout: workspace(group('b')),
+    initialLayout: workspace(group('b'), [{ id: 'child' }]),
   }
   const sources = catalog(
     [
@@ -68,11 +71,19 @@ void test('窗口级组件保留主副屏各自的状态，只有明确移入才
     )
     const placement = usePlacement(store, {
       targets: new Map([['child', { ownerDocument: { defaultView: null } } as HTMLElement]]),
+      limit: computed(() => 1),
       show: () => true,
-      recall: (id) => recalled.push(id),
+      release: (id) => {
+        recalled.push(id)
+      },
       recallAll: () => {},
     })
-    return { ...store, ...placement, ...usePanelActions(props, store, placement) }
+    return {
+      ...store,
+      ...placement,
+      ...createWindowActions(store, placement),
+      ...usePanelActions(props, store, placement),
+    }
   })
   assert.ok(session)
   try {
@@ -97,7 +108,7 @@ void test('窗口级组件保留主副屏各自的状态，只有明确移入才
     const before = session.past.value.length
     session.place(first, { side: 'right' })
     session.place(second, { ...box, host: 'child' })
-    popouts.recall('child')
+    session.recallWindow('child')
     assert.equal(session.past.value.length, before)
     assert.equal(notice.length, 3)
     assert.deepEqual(recalled, [])
@@ -110,16 +121,161 @@ void test('窗口级组件保留主副屏各自的状态，只有明确移入才
     assert.equal(host(first), 'child')
     await session.redo()
     assert.equal(host(first), '')
-    popouts.recall('child')
-    assert.deepEqual(recalled, ['child'])
     assert.equal(openInWindow('c', 'child'), 'c')
     assert.equal(open('c'), 'c')
     assert.equal(host('c'), 'child')
     assert.notEqual(open('d'), open('d'))
     assert.deepEqual(parseLayout(JSON.stringify(state.value), sources), session.getLayout())
+    session.recallWindow('child')
+    assert.deepEqual(recalled, ['child'])
   } finally {
     scope.stop()
   }
+})
+
+function createTestDesk(config: DockProps = {}) {
+  const scope = effectScope()
+  const notices: string[] = []
+  const targets = new Map<string, HTMLElement>()
+  const props: DockProps = { ...config, storage: false }
+  const session = scope.run(() => {
+    const { store } = useWorkspace(
+      props,
+      computed(() => panels),
+      (text) => notices.push(text),
+      () => targets.clear(),
+    )
+    const placement = usePlacement(store, {
+      targets,
+      limit: computed(() => props.maxWindows ?? 1),
+      show: ({ id }) => {
+        if (id === 'blocked') return false
+        targets.set(id, { ownerDocument: { defaultView: null } } as unknown as HTMLElement)
+        return true
+      },
+      release: (id) => {
+        targets.delete(id)
+      },
+      recallAll: () => targets.clear(),
+    })
+    return {
+      ...store,
+      ...placement,
+      ...usePanelActions(props, store, placement),
+      ...createWindowActions(store, placement),
+    }
+  })
+  assert.ok(session)
+  return { ...session, notices, dispose: () => scope.stop() }
+}
+
+void test('配置主屏与多个副屏，按需打开、复用、空屏收发和上限拦截共用一份状态', async () => {
+  const initial = workspace(group('a'), [
+    { id: 'aux', title: '监控', root: split(group('b'), group('c'), 'y') },
+    { id: 'blank' },
+  ])
+  const desk = createTestDesk({ initialLayout: initial })
+  try {
+    assert.deepEqual(
+      desk.getWindows().map((w) => [w.id, w.open, w.panelIds]),
+      [
+        ['aux', false, ['b', 'c']],
+        ['blank', false, []],
+      ],
+    )
+    assert.equal(desk.owner(locate(desk.state.value, 'b').frame), 'aux')
+    assert.equal(windowFrames(desk.state.value, desk.screens, '').length, 0)
+    assert.equal(desk.openWindow('aux'), 'aux')
+    assert.equal(desk.openWindow('aux'), 'aux')
+    assert.equal(desk.canOpenWindow('aux'), true)
+    assert.equal(desk.canOpenWindow(), false)
+    const saved = desk.getLayoutJSON()
+    assert.equal(desk.popout('a'), undefined)
+    assert.equal(desk.openWindow(), undefined)
+    assert.equal(desk.getLayoutJSON(), saved)
+    assert.equal(desk.past.value.length, 0)
+    assert.equal(desk.recallWindow('aux'), true)
+    assert.equal(desk.popouts.targets.size, 0)
+    assert.equal(desk.openWindow('blank'), 'blank')
+    desk.moveToWindow('a', 'blank')
+    assert.equal(windowRoot(desk.state.value, 'blank')?.id, locate(desk.state.value, 'a').node?.id)
+    await desk.close('a')
+    assert.ok(desk.popouts.targets.has('blank'))
+    assert.equal(windowRoot(desk.state.value, 'blank'), undefined)
+    assert.equal(await desk.closeWindow('blank'), true)
+    assert.equal(desk.getWindows().length, 0)
+    assert.equal(await desk.loadLayout(saved), true)
+    assert.equal(desk.getWindows()[0]?.open, false)
+    assert.deepEqual(desk.getWindows()[0]?.panelIds, ['b', 'c'])
+  } finally {
+    desk.dispose()
+  }
+})
+
+void test('弹窗被拦截、配置冲突或业务拒绝关闭时保留原布局，成功关闭后撤销不主动弹窗', async () => {
+  let allow = false
+  const desk = createTestDesk({
+    initialLayout: workspace(group('a')),
+    maxWindows: 2,
+    beforeClose: () => allow,
+  })
+  try {
+    const initial = desk.getLayoutJSON()
+    assert.equal(desk.openWindow({ id: 'blocked', root: group('b') }), undefined)
+    assert.equal(desk.openWindow({ id: 'a' }), undefined)
+    assert.equal(desk.openWindow({ id: 'bad', root: group('unregistered') }), undefined)
+    assert.equal(desk.getLayoutJSON(), initial)
+    const id = desk.openWindow({
+      id: 'tools',
+      root: group('a', 'c'),
+      windows: [{ id: 'float', tree: group('d'), ...box }],
+    })
+    assert.equal(id, 'tools')
+    assert.equal(desk.getWindows()[0]?.panelIds.length, 3)
+    assert.equal(desk.recallWindow(id), false)
+    assert.equal(await desk.closeWindow(id), false)
+    assert.ok(desk.popouts.targets.has(id))
+    const empty = desk.openWindow()
+    assert.ok(empty)
+    assert.equal(desk.popouts.targets.size, 2)
+    assert.equal(desk.openWindow(), undefined)
+    const snapshot = desk.getLayoutJSON()
+    assert.equal(await desk.loadLayout(snapshot), true)
+    allow = true
+    assert.equal(await desk.closeWindow(id), true)
+    assert.equal(desk.popouts.targets.has(id), false)
+    assert.equal(allTabs(desk.state.value).length, 1)
+    await desk.undo()
+    assert.equal(desk.getLayoutJSON(), snapshot)
+    assert.equal(desk.getWindows()[0]?.open, false)
+    assert.equal(desk.getWindows()[1]?.open, true)
+    assert.equal(desk.openWindow('tools'), id)
+    assert.ok(await desk.resetLayout())
+    assert.equal(desk.popouts.targets.size, 0)
+  } finally {
+    desk.dispose()
+  }
+})
+
+void test('按副屏校验实例与 ID，禁止越权导入全局单例和错误的窗口归属', () => {
+  const snapshot = workspace(group('a'), [{ id: 'test', root: group('a') }])
+  assert.equal(allTabs(snapshot).length, 2)
+  assert.deepEqual(parseLayout(snapshot, panels), JSON.parse(JSON.stringify(snapshot)))
+  const single = catalog([{ id: 'a', title: 'A', component: {}, instanceMode: 'global' }], [])
+  assert.throws(() => parseLayout(snapshot, single))
+  assert.throws(() => parseLayout(workspace(group('a'), [{ id: 'a' }]), panels))
+  assert.throws(() =>
+    parseLayout(workspace(group('a'), [{ id: 'duplicate' }, { id: 'duplicate' }]), panels),
+  )
+  assert.throws(() =>
+    parseLayout(
+      workspace(group('a'), [{ id: 'test', root: group('b', { id: 'copy', type: 'b' }) }]),
+      panels,
+    ),
+  )
+  const missing = workspace(group('a'), [{ id: 'test' }])
+  missing.windows.push({ id: 'child', host: 'unknown', tree: group('b'), ...box })
+  assert.throws(() => parseLayout(missing, panels))
 })
 
 void test('实例策略兼容旧配置，全局单例禁止通过导入生成副本', () => {

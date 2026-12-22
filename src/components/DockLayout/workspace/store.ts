@@ -165,6 +165,8 @@ export function useWorkspace(
   const store = {
     state,
     notify,
+    parse,
+    mayClose,
     panels,
     locked,
     focused,

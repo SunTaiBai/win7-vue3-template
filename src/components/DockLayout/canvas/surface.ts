@@ -16,7 +16,7 @@ export const cssBox = (r: Rect, zIndex?: number, origin?: Rect) => ({
   zIndex,
 })
 type SurfaceContext = Pick<Workspace, 'state' | 'panels' | 'max' | 'peek' | 'focused' | 'title'> &
-  Pick<Placement, 'popouts' | 'owner'>
+  Pick<Placement, 'screens' | 'owner'>
 
 /** 副屏样式可能在挂载后才生效。由画布所在的窗口监听尺寸，避免依赖主屏的绘制时机。 */
 export function useStageSize(stage: Ref<HTMLElement | undefined>) {
@@ -60,7 +60,7 @@ export function useSurface(
     const { w, h } = size.value
     const s = state.value
     const root = windowRoot(s, id)
-    const local = windowFrames(s, dock.popouts.targets, id)
+    const local = windowFrames(s, dock.screens, id)
     const maximized = max.value ? locate(s, max.value) : undefined
     const expandedHere = dock.owner(maximized?.frame) === id
     // 断点取外层宽度，避免滚动条或自动隐藏栏反过来切换布局模式。

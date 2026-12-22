@@ -11,6 +11,7 @@ const props = defineProps<{ centerId?: string; fullscreen: boolean }>()
 defineEmits<{ fullscreen: [] }>()
 const dock = useDockLayout()
 const { state, locked, past, future, plans } = dock
+const screens = computed(dock.getWindows)
 const centerName = computed(() => {
   const id = props.centerId ?? ''
   const tab = dock.selected(id)[0]
@@ -82,6 +83,15 @@ function save() {
         <AppIcon name="ion:chevron-down-outline" />
       </button>
       <button
+        v-if="dock.popouts.limit.value || screens.length"
+        :aria-expanded="menu === 'windows'"
+        title="管理副屏"
+        @click.stop="toggle('windows')"
+      >
+        <AppIcon name="ion:albums-outline" />
+        <span>副屏</span>
+      </button>
+      <button
         v-if="dock.storageEnabled.value"
         title="保存布局"
         :disabled="!dock.ready.value"
@@ -143,6 +153,36 @@ function save() {
         <AppIcon :name="fullscreen ? 'ion:contract-outline' : 'ion:expand-outline'" />
       </button>
       <slot name="tools" />
+    </div>
+    <div
+      v-if="menu === 'windows'"
+      class="dk-menu dk-screens"
+    >
+      <small>已打开 {{ dock.popouts.targets.size }} / {{ dock.popouts.limit.value }} 个副屏</small>
+      <div
+        v-for="(screen, i) in screens"
+        :key="screen.id"
+        class="dk-line"
+      >
+        <button
+          :disabled="!dock.canOpenWindow(screen.id)"
+          @click="dismiss(dock.openWindow(screen.id))"
+        >
+          {{ screen.open ? '定位' : '打开' }}{{ screen.title || '副屏 ' + (i + 1) }}
+        </button>
+        <button
+          :disabled="locked"
+          @click="dismiss(dock.recallWindow(screen.id))"
+        >
+          收回
+        </button>
+      </div>
+      <button
+        :disabled="!dock.canOpenWindow()"
+        @click="dismiss(dock.openWindow())"
+      >
+        新建空白副屏
+      </button>
     </div>
     <div
       v-if="menu === 'plans'"
