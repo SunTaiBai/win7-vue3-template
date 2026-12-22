@@ -9,14 +9,17 @@
   border: 1px solid var(--dk-line);
 }
 .dk-menu {
-  width: min(254px, 100%);
+  width: 100%;
+  max-width: 254px;
   max-height: 100%;
   overflow: auto;
   outline: none;
 }
 .dk-header .dk-menu {
   top: 100%;
+  left: 0;
   left: min(16%, max(0px, 100% - 255px));
+  max-height: 62vh;
   max-height: min(62vh, 440px);
 }
 .dk-menu > button {

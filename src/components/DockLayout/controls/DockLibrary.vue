@@ -294,9 +294,12 @@ function toggle(item: Row, event: Event) {
 
 <style scoped>
 .dk-library {
-  --drawer-width: min(344px, calc(100% - 34px));
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% - 34px);
+  max-width: 344px;
   z-index: 5;
   pointer-events: none;
 }
@@ -343,13 +346,15 @@ input:disabled {
   outline-offset: -2px;
 }
 .dk-library .dk-library-trigger[aria-expanded='true'] {
-  left: var(--drawer-width);
+  left: 100%;
 }
 .dk-drawer {
   position: absolute;
   pointer-events: auto;
-  inset: 0 auto 0 0;
-  width: var(--drawer-width);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   background: var(--dk-paper);
