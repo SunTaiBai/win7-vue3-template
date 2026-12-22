@@ -21,8 +21,9 @@ certutil -hashfile package-lock.json SHA256
 ```bat
 certutil -hashfile package-lock.json SHA256
 npm ci --offline --cache .npm-cache --no-audit --no-fund
+npm ls vite esbuild tsx rollup
 node -e "console.log(require('esbuild').transformSync('let x=1').code)"
-node -e "console.log(require('rollup').VERSION)"
+node -e "console.log(require('rollup/package.json').name, require('rollup').VERSION, require('rollup/parseAst').parseAst('let x=1').type)"
 npm run check
 npm run build
 npm run preview
@@ -33,5 +34,6 @@ npm run preview
 ## 故障定位
 
 - ENOTCACHED 时记录日志中缺少的包、版本和 tarball URL，核对缓存路径、npm 版本与锁文件。回同平台联网机用原锁在新缓存重跑准备步骤，整包替换交付缓存，再在空目录测试。
-- Windows x64 应检查 @esbuild/win32-x64@0.25.12 和 @rollup/rollup-win32-x64-msvc@4.71.1。使用 npm ls 查看依赖链，确认未省略 optional 依赖。若原生模块加载失败，核对系统架构、运行库和 DLL 错误。其他平台的 optional 包被跳过通常正常。
+- Windows x64 需要 `@esbuild/win32-x64@0.21.5`。保留 npm 的可选依赖。若提示 `esbuild.exe` 被占用，请先关闭本项目的开发和文档服务再安装。
+- Rollup 解析检查应输出 `@rollup/wasm-node 4.71.1 Program`。若仍提示缺少 `@rollup/rollup-win32-x64-msvc`，确认已同步 `package.json` 的 `overrides` 和锁文件，再重新安装。旧版缓存需要补齐 WASM 包和 tsx 4.16.5。
 - Windows 7 超出 Node 18 官方支持范围。若现有运行时或原生包无法启动，请保留原始报错，可在可用构建机生成 dist 部署到静态服务器，并单独验证旧浏览器。该路径不能证明 Win7 可开发。
