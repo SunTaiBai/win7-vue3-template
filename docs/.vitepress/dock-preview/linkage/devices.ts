@@ -6,3 +6,5 @@ export const devices = [
   { id: 'F-01', name: '风机 01', area: '风机房', rated: 22, rpm: 960, phase: 3 },
   { id: 'F-02', name: '风机 02', area: '风机房', rated: 37, rpm: 980, phase: 4 },
 ]
+
+export type Device = (typeof devices)[number]

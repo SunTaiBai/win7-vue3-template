@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { DockLayout, group, split, workspace } from '@/components/DockLayout'
 
-import SignalPanel from './SignalPanel.vue'
+import FlowReading from './FlowReading.vue'
+import PumpPicker from './PumpPicker.vue'
 
 import type { DockPanel } from '@/components/DockLayout'
 
 const panels: DockPanel[] = [
-  { id: 'picker', title: '选择设备', component: SignalPanel, props: { picker: true } },
-  { id: 'reader', title: '读数', component: SignalPanel, multiple: true },
+  { id: 'picker', title: '选择设备', component: PumpPicker },
+  { id: 'reader', title: '读数', component: FlowReading, instanceMode: 'multiple' },
 ]
 const initial = workspace(
   split(
@@ -25,10 +26,10 @@ const initial = workspace(
 
 <template>
   <DockLayout
-    context-menu
-    style="height: 100dvh"
+    :context-menu="['channel', 'refresh', 'close']"
+    style="height: 100vh"
     :panels="panels"
     :initial-layout="initial"
-    storage-key="signal-desk"
+    :storage="false"
   />
 </template>

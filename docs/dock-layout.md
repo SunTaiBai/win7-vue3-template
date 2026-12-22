@@ -171,25 +171,41 @@ const initial = workspace(split(group('tree'), group('trend', 'history'), 'x', 0
 
 ## 让面板联动
 
-打开[双设备树联动示例](./dock-layout/linkage.md)，可以分别控制实时曲线、设备属性和历史趋势，并在两个独立窗口之间同步设备选择。下面的简短示例演示如何发布和读取一个值。
+同组面板通过 `publish` 发送数据，通过 `selection` 读取本组最近一次收到的值。没有指定 `channel` 的实例属于 A 组。
 
-点左侧「水泵 02」。上方读数跟随变化，下方仍在等待。右键「下方读数」→「联动组」→「A」，它会立即收到同一条读数。拖分隔线还能看到每个组件的实际尺寸。
+1. 在左侧点「水泵 02」。上方的 A 组读数变为 **138.6 m³/h**，下方的 B 组仍显示「等待同组设备」。
+2. 右键「下方读数」，选择「联动组 → A」。两个面板现在显示同一条读数。再点「水泵 01」，观察两处一起更新。
 
-<DockExample demo="channels" title="多实例和按组联动" :height="430">
+<DockExample demo="channels" title="一个设备选择器和两个读数面板" :height="424">
 
 ::: code-group
 
-<<< @/.vitepress/dock-preview/ChannelDesk.vue [ChannelDesk.vue]
+<<< @/.vitepress/dock-preview/signal/ChannelDesk.vue [ChannelDesk.vue]
 
-<<< @/.vitepress/dock-preview/SignalPanel.vue [SignalPanel.vue]
+<<< @/.vitepress/dock-preview/signal/PumpPicker.vue [PumpPicker.vue]
+
+<<< @/.vitepress/dock-preview/signal/FlowReading.vue [FlowReading.vue]
+
+<<< @/.vitepress/dock-preview/signal/reading.ts [reading.ts]
 
 :::
 
 </DockExample>
 
-两个读数面板共用 `type: 'reader'`，各自有唯一的实例 ID 和联动组。左侧调用 `publish()`，右侧从 `selection` 读取本组最近一次发布的值。默认组为 A，切到 B、C、D 可隔离数据。
+展开「查看代码」，将四个文件放进同一目录。按数据流阅读即可。
 
-在抽屉中点读数旁的加号可再开一份。设置 `multiple: true` 后，每次 `open('reader')` 都返回新的实例 ID。保存这个 ID 以便单独移动、刷新或关闭。更多用法见 [useDockPanel](./dock-layout/api.md#面板上下文)。
+| 文件              | 看哪一行                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `ChannelDesk.vue` | `component: PumpPicker` 注册发送组件。`FlowReading` 注册一次，使用两个实例 ID 分别放进 A、B 组。 |
+| `PumpPicker.vue`  | `@click="publish(pump)"` 将选中的设备和流量发给本组，发送方无需知道有哪些接收方。                |
+| `FlowReading.vue` | 模板读取 `selection.flow`。还没有收到数据时，`selection` 为 `undefined`。                        |
+| `reading.ts`      | 共享 `Reading` 类型，约定 `device` 是设备名、`flow` 是流量。                                     |
+
+`useDockPanel<Reading>()` 让发送和接收都获得字段提示。脚本中用 `selection.value` 和 `channel.value`，模板中直接用 `selection` 和 `channel`。联动数据由当前工作台维护，晚打开的面板也能读到最近一次选择。
+
+在抽屉点「读数」旁的加号试试多开。面板注册时设置 `instanceMode: 'multiple'`，每次调用 `open('reader')` 都会得到新的实例 ID。可用 `setChannel(id, 'B')` 单独切换其中一个实例。
+
+[双设备树与跨窗口联动](./dock-layout/linkage.md) · [面板上下文 API](./dock-layout/api.md#面板上下文)
 
 ## 常见问题
 

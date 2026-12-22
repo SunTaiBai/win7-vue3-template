@@ -6,7 +6,7 @@ import { useDockPanel } from '@/components/DockLayout'
 import { devices } from './devices'
 
 const props = defineProps<{ initialId?: string }>()
-const { tab, selection, publish } = useDockPanel()
+const { channel, selection, publish } = useDockPanel<string>()
 const areas = [...new Set(devices.map((d) => d.area))]
 
 // 重新挂载时保留组内已有选择。
@@ -18,10 +18,10 @@ onMounted(() => {
 <template>
   <div
     class="linked-device"
-    :data-group="tab.channel ?? 'A'"
+    :data-group="channel"
   >
     <header>
-      <small>{{ tab.channel ?? 'A' }} 组</small>
+      <small>{{ channel }} 组</small>
       选择设备
     </header>
     <details

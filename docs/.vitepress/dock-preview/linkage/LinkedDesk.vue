@@ -3,17 +3,19 @@ import { ref } from 'vue'
 
 import { DockLayout, group, split, workspace } from '@/components/DockLayout'
 
+import DeviceInfo from './DeviceInfo.vue'
 import DeviceTree from './DeviceTree.vue'
-import DeviceView from './DeviceView.vue'
+import HistoryTrend from './HistoryTrend.vue'
+import LiveTrend from './LiveTrend.vue'
 
-import type { DockPanel } from '@/components/DockLayout'
+import type { DockApi, DockPanel } from '@/components/DockLayout'
 
-const desk = ref<InstanceType<typeof DockLayout>>()
+const desk = ref<DockApi>()
 const panels: DockPanel[] = [
-  { id: 'tree', title: '设备树', component: DeviceTree, multiple: true, minWidth: 205 },
-  { id: 'trend', title: '实时曲线', component: DeviceView },
-  { id: 'info', title: '设备属性', component: DeviceView },
-  { id: 'history', title: '历史趋势', component: DeviceView },
+  { id: 'tree', title: '设备树', component: DeviceTree, instanceMode: 'multiple', minWidth: 205 },
+  { id: 'trend', title: '实时曲线', component: LiveTrend },
+  { id: 'info', title: '设备属性', component: DeviceInfo },
+  { id: 'history', title: '历史趋势', component: HistoryTrend },
 ]
 
 const tree1 = group({
@@ -43,10 +45,10 @@ const initial = workspace(split(top, bottom, 'y'))
     ref="desk"
     context-menu
     :max-windows="2"
-    style="height: 100dvh"
+    style="height: 100vh"
     :panels="panels"
     :initial-layout="initial"
-    storage-key="linked-devices"
+    :storage="false"
   >
     <template #tools>
       <button
@@ -79,11 +81,12 @@ const initial = workspace(split(top, bottom, 'y'))
 .linked-device header {
   display: flex;
   align-items: center;
-  gap: 10px;
+
   margin-bottom: 8px;
   font-weight: 600;
 }
 .linked-device header small {
+  margin-right: 10px;
   color: var(--group-color);
   padding: 2px 7px;
   border: 1px solid currentColor;
