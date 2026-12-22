@@ -41,11 +41,18 @@
   },
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit",
-    "source.organizeImports": "never"
+    "source.fixAll.eslint": true,
+    "source.organizeImports": false
   },
   "typescript.format.enable": false,
   "javascript.format.enable": false,
   "typescript.tsdk": "node_modules/typescript/lib",
-  "eslint.useFlatConfig": true
+  "eslint.experimental.useFlatConfig": true,
+  "eslint.runtime": "node",
+  "eslint.validate": ["javascript", "typescript", "vue", "javascriptreact", "typescriptreact"],
+  "vue.codeActions.enabled": false,
+  "eslint.codeActionsOnSave.mode": "all",
+  "eslint.options": {
+    "overrideConfigFile": "configs/eslint/fast.js"
+  }
 }
