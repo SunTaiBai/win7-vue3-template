@@ -25,6 +25,7 @@ const fade = useTimeoutFn(() => {
 }, 5000)
 const query = ref('')
 const pending = ref(new Map<string, Mode>())
+const choosing = ref('')
 const dockHint = computed(() =>
   windowRoot(state.value, props.id)
     ? '勾选「停靠」后，拖动标题到目标区域。'
@@ -44,6 +45,7 @@ function hide() {
   wake()
   query.value = ''
   pending.value.clear()
+  choosing.value = ''
 }
 function outside(event: Event) {
   if (expanded.value && root.value && !event.composedPath().includes(root.value)) hide()
@@ -65,17 +67,30 @@ onBeforeUnmount(() => {
 })
 
 // 已用组件从当前布局计算，取消关闭、撤销或跨窗拖动都不需要同步第二份选中状态。
-function row(panel: DockPanel, tab?: DockTab, outsideTab?: DockTab, index = 0) {
+function moveSource(tab: DockTab) {
+  const host = dock.owner(locate(state.value, tab.id).frame)
+  const screens = state.value.screens ?? []
+  const index = screens.findIndex((s) => s.id === host)
+  const screen = screens[index]
+  const from = !screen ? '主屏' : screens.length === 1 ? '副屏' : `副屏 ${index + 1}`
+  const label = screen?.title ? `${from} · ${screen.title}` : from
+  return {
+    id: tab.id,
+    index,
+    from,
+    label,
+    hint: `将「${dock.title(tab)}」从${label}移到当前窗口，保留组件状态`,
+    disabled: !allowed(tab.id, props.id ? 'float' : 'move'),
+  }
+}
+function row(panel: DockPanel, tab?: DockTab, outside: DockTab[] = [], index = 0) {
   const frame = tab && locate(state.value, tab.id).frame
   const floating =
     frame && frame.id !== props.id && !frame.dockable && (!frame.parked || frame.wasFloating)
   const mode: Mode = tab ? (floating ? 'float' : 'dock') : (pending.value.get(panel.id) ?? 'dock')
   const title = (tab ? dock.title(tab) : panel.title) + (index ? ` ${index + 1}` : '')
-  const from = outsideTab
-    ? dock.owner(locate(state.value, outsideTab.id).frame)
-      ? '副屏'
-      : '主屏'
-    : ''
+  // 取配置中的副屏顺序，不随浮窗的前后顺序改变。
+  const sources = outside.map(moveSource).sort((a, b) => a.index - b.index)
   const policy = instanceMode(panel)
   const unavailable = locked.value || (!!props.id && panel.floatable === false)
   return {
@@ -85,13 +100,11 @@ function row(panel: DockPanel, tab?: DockTab, outsideTab?: DockTab, index = 0) {
     mode,
     index,
     key: tab?.id ?? panel.id,
-    from,
-    outsideTab,
+    sources,
     multiple: policy === 'multiple',
-    cannotMove: unavailable || !outsideTab || !allowed(outsideTab.id, props.id ? 'float' : 'move'),
-    hint: from ? `将「${title}」从${from}移到当前窗口，保留组件状态` : '',
+    cannotMove: unavailable || sources.every((s) => s.disabled),
     disabled:
-      unavailable || (tab ? !allowed(tab.id, 'close') : !!outsideTab && policy === 'global'),
+      unavailable || (tab ? !allowed(tab.id, 'close') : !!sources.length && policy === 'global'),
     fixed: unavailable || panel.floatable === false || (!!tab && !allowed(tab.id, 'float')),
   }
 }
@@ -100,13 +113,12 @@ const groups = computed(() => {
   const result = new Map<string, Row[]>()
   if (!expanded.value) return result
   const local = new Map<string, DockTab[]>()
-  const elsewhere = new Map<string, DockTab>()
+  const elsewhere = new Map<string, DockTab[]>()
   for (const tab of allTabs(state.value)) {
-    if (dock.owner(locate(state.value, tab.id).frame) === props.id) {
-      const items = local.get(tab.type) ?? []
-      items.push(tab)
-      local.set(tab.type, items)
-    } else elsewhere.set(tab.type, tab)
+    const map = dock.owner(locate(state.value, tab.id).frame) === props.id ? local : elsewhere
+    const items = map.get(tab.type) ?? []
+    items.push(tab)
+    map.set(tab.type, items)
   }
   const filter = query.value.trim().toLowerCase()
   const items = [...panels.value.values()].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -145,9 +157,8 @@ function add(item: Row) {
   pending.value.delete(item.panel.id)
   if (dock.viewport(props.id).w < 960) hide()
 }
-function moveHere(item: Row) {
-  if (!item.outsideTab || item.cannotMove) return
-  dock.moveToWindow(item.outsideTab.id, props.id, item.mode)
+function moveHere(item: Row, id: string) {
+  dock.moveToWindow(id, props.id, item.mode)
   pending.value.delete(item.panel.id)
   hide()
 }
@@ -254,7 +265,7 @@ function toggle(item: Row, event: Event) {
                 :title="
                   item.tab
                     ? '关闭此组件'
-                    : item.disabled && item.from
+                    : item.disabled && item.sources.length
                       ? '全局单例，请使用移入按钮'
                       : '添加到当前窗口'
                 "
@@ -270,15 +281,48 @@ function toggle(item: Row, event: Event) {
                 <span>{{ item.title }}</span>
               </button>
               <button
-                v-if="item.from"
+                v-if="item.sources.length === 1 && item.sources[0]"
                 class="dk-move-here"
                 :disabled="item.cannotMove"
-                :title="item.hint"
-                :aria-label="item.hint"
-                @click="moveHere(item)"
+                :title="item.sources[0].hint"
+                :aria-label="item.sources[0].hint"
+                @click="moveHere(item, item.sources[0].id)"
               >
-                从{{ item.from }}移入
+                从{{ item.sources[0].from }}移入
               </button>
+              <button
+                v-else-if="item.sources.length > 1"
+                class="dk-move-here"
+                :aria-expanded="choosing === item.key"
+                :disabled="item.cannotMove"
+                :title="'从其他窗口移入' + item.title"
+                :aria-label="'选择要移入的' + item.title + '来源窗口'"
+                @click="choosing = choosing === item.key ? '' : item.key"
+              >
+                移入
+                <AppIcon
+                  :name="
+                    choosing === item.key ? 'ion:chevron-up-outline' : 'ion:chevron-down-outline'
+                  "
+                />
+              </button>
+              <div
+                v-if="item.sources.length > 1 && choosing === item.key"
+                class="dk-move-sources"
+                role="group"
+                :aria-label="item.title + '的来源窗口'"
+              >
+                <button
+                  v-for="source in item.sources"
+                  :key="source.id"
+                  :title="source.hint"
+                  :disabled="item.cannotMove || source.disabled"
+                  @click="moveHere(item, source.id)"
+                >
+                  <span>{{ source.label }}</span>
+                  移入
+                </button>
+              </div>
               <button
                 v-if="item.multiple && item.tab && !item.index"
                 class="dk-another"
@@ -451,6 +495,7 @@ h3 {
   justify-content: space-between;
 }
 .dk-entry {
+  flex-wrap: wrap;
   padding: 7px 12px;
 }
 .dk-entry > * + * {
@@ -507,6 +552,29 @@ h3 {
   flex: none;
   color: var(--dk-blue);
   font-size: 12px;
+}
+.dk-entry > .dk-move-sources {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 6px 0 0;
+  padding: 4px;
+  background: var(--dk-soft);
+  border-radius: var(--dk-radius);
+}
+.dk-move-sources button {
+  width: 100%;
+  padding: 4px 8px;
+  color: var(--dk-blue);
+  font-size: 13px;
+}
+.dk-move-sources span {
+  flex: 1;
+  margin-right: 8px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dk-ink);
 }
 .dk-drawer p {
   font-size: 12px;
