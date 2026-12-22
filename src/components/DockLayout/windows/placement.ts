@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 
 import { centeredRect } from '../layout/geometry'
-import { detach, locate, move, tabs, uid, windowFrames, windowOf, windowRoot } from '../layout/tree'
-import { instanceMode } from '../panels/instances'
+import { detach, locate, move, tabs, uid, windowOf, windowRoot } from '../layout/tree'
+import { instanceConflict } from '../panels/instances'
 
 import type { Anchor, DockTab, FloatTarget, Frame, Position, Rect } from '../types'
 import type { Workspace } from '../workspace/store'
@@ -23,20 +23,7 @@ export function usePlacement(store: Workspace, popouts: ReturnType<typeof usePop
   const owner = (frame?: Frame) => windowOf(frame, screens)
   // 组合及整窗收回要一次检查全部标签，包括最小化和隐藏的浮窗。冲突时两边都不改。
   function canReceive(incoming: DockTab[], host: string) {
-    const types = new Set(
-      incoming
-        .filter((t) => {
-          const panel = panels.value.get(t.type)
-          return panel && instanceMode(panel) === 'window'
-        })
-        .map((t) => t.type),
-    )
-    if (!types.size) return true
-    const local = [
-      ...tabs(windowRoot(state.value, host)),
-      ...windowFrames(state.value, screens, host).flatMap((f) => tabs(f.tree)),
-    ]
-    const conflict = local.find((t) => types.has(t.type))
+    const conflict = instanceConflict(state.value, panels.value, incoming, host)
     if (!conflict) return true
     store.notify(`目标窗口已有「${store.title(conflict)}」，请先关闭其中一份再移入`)
     return false
@@ -78,6 +65,9 @@ export function usePlacement(store: Workspace, popouts: ReturnType<typeof usePop
   }
   function place(id: string, where: Anchor | FloatTarget) {
     const toPopup = 'side' in where && where.target && screens.has(where.target)
+    // 业务传入的标签或组可能已关闭。只有省略 target 才表示主屏根分区。
+    if ('side' in where && where.target && !toPopup && !locate(state.value, where.target).node)
+      return
     if ('w' in where && where.host && !screens.has(where.host)) return
     const toWindow =
       'w' in where

@@ -21,14 +21,12 @@ export function createWindowActions(store: Workspace, placement: Placement) {
       panelIds: windowTabs(s.id).map((t) => t.id),
     }))
   function canOpenWindow(id?: string) {
-    return (
-      ready.value &&
-      ((!!id && popouts.targets.has(id)) ||
-        (popouts.targets.size < popouts.limit.value && (!locked.value || !!(id && screen(id)))))
-    )
+    if (!ready.value || (id !== undefined && !screen(id))) return false
+    if (id && popouts.targets.has(id)) return true
+    return popouts.targets.size < popouts.limit.value && (id !== undefined || !locked.value)
   }
   function present(options: DockScreen, next?: DockState) {
-    if (!canOpenWindow(options.id)) {
+    if (!canOpenWindow(next ? undefined : options.id)) {
       if (popouts.targets.size >= popouts.limit.value)
         notify(
           popouts.limit.value
@@ -87,10 +85,12 @@ export function createWindowActions(store: Workspace, placement: Placement) {
     const before = state.value
     if (!screen(id) || locked.value) return false
     const list = windowTabs(id)
+    const target = popouts.targets.get(id)
     if (
       !list.every((t) => allowed(t.id, 'close')) ||
       !(await store.mayClose(list)) ||
-      before !== state.value
+      before !== state.value ||
+      target !== popouts.targets.get(id)
     )
       return false
     edit((s) => {

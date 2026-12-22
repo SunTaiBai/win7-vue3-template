@@ -1,21 +1,12 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 
-import {
-  allNodes,
-  allTabs,
-  copy,
-  group,
-  insert,
-  locate,
-  move,
-  tabs,
-  workspace,
-} from '../layout/tree'
+import { allNodes, allTabs, copy, group, insert, locate, move, workspace } from '../layout/tree'
 import { parseLayout } from '../layout/validate'
 import { createPanelAccess } from '../panels/access'
+import { instanceConflict } from '../panels/instances'
 import { usePersistence } from './persistence'
 
-import type { DockPanel, DockProps, DockState } from '../types'
+import type { DockPanel, DockProps, DockState, DockTab } from '../types'
 import type { ComputedRef } from 'vue'
 
 export type Workspace = ReturnType<typeof useWorkspace>['store']
@@ -36,16 +27,31 @@ export function useWorkspace(
   const channels = ref(new Map<string, unknown>())
   const past = shallowRef<DockState[]>([]),
     future = shallowRef<DockState[]>([])
-  function initial() {
-    const base = parseLayout(props.initialLayout ?? workspace(), panels.value, props.centerId, true)
-    if (props.fixedCenter !== undefined) base.fixed = props.fixedCenter
-    if (base.fixed && props.centerId && !tabs(base.root).some((t) => t.id === props.centerId)) {
-      if (locate(base, props.centerId).frame) move(base, props.centerId, { side: 'center' })
-      else if (panels.value.has(props.centerId))
-        insert(base, group({ id: props.centerId, type: props.centerId }), { side: 'center' })
-      else base.fixed = false
+  const defaults = () =>
+    parseLayout(props.initialLayout ?? workspace(), panels.value, props.centerId, true)
+  // 固定的是配置指定的实例，主屏已有同类副本时不能替换它，也不能把两份合到主屏。
+  function fixCenter(s: DockState, center: string, fallback?: DockTab) {
+    const { tab, frame, node } = locate(s, center)
+    const source = tab ?? fallback ?? { id: center, type: center }
+    const panel = panels.value.get(source.type)
+    if (!panel || (node && !tab) || s.screens?.some((w) => w.id === center)) {
+      notify('无法固定中心，请检查中心实例 ID 和组件注册')
+      return
     }
-    if (!props.centerId) base.fixed = false
+    const conflict = instanceConflict(s, panels.value, [source], '')
+    if (conflict) {
+      notify(`已有「${panel.title}」实例，请先关闭冲突的实例再固定中心`)
+      return
+    }
+    if (frame) move(s, center, { side: 'center' })
+    else if (!tab) insert(s, group(source), { side: 'center' })
+    s.fixed = true
+  }
+  function initial() {
+    const base = defaults()
+    const fixed = props.fixedCenter ?? base.fixed
+    base.fixed = false
+    if (fixed && props.centerId) fixCenter(base, props.centerId)
     return base
   }
   function reset(value?: DockState) {
@@ -132,21 +138,22 @@ export function useWorkspace(
   }
   function setFixed(fixed: boolean) {
     const center = props.centerId
-    if (!center) return
-    if (fixed && !locate(state.value, center).node) {
-      const t =
-        allTabs(initial()).find((t) => t.id === center) ??
-        (panels.value.has(center) ? { id: center, type: center } : undefined)
-      if (!t) return
-      edit((s) => {
-        insert(s, group(t), { side: 'center' })
-        s.fixed = true
-      })
-      return
-    }
+    if (!center || fixed === state.value.fixed) return
     edit((s) => {
-      if (fixed && locate(s, center).frame) move(s, center, { side: 'center' })
-      s.fixed = fixed
+      if (!fixed) {
+        s.fixed = false
+        return
+      }
+      let fallback: DockTab | undefined
+      if (!locate(s, center).node) {
+        try {
+          fallback = locate(defaults(), center).tab
+        } catch {
+          notify('默认布局无效，请检查组件注册和布局格式')
+          return
+        }
+      }
+      fixCenter(s, center, fallback)
     })
   }
   watch(

@@ -25,10 +25,7 @@ const modeHint = computed(() =>
 function switchMode() {
   const fixed = !state.value.fixed
   dock.setFixed(fixed)
-  if (state.value.fixed !== fixed) {
-    dock.notify('无法固定中心，请检查中心组件是否已注册')
-    return
-  }
+  if (state.value.fixed !== fixed) return
   dock.notify(fixed ? `已固定「${centerName.value}」，仍可调整分区大小` : '已切换到自由布局')
 }
 const menu = ref(''),

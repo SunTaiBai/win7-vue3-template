@@ -83,7 +83,8 @@ export function usePopouts(
       // 关闭检查可能异步返回。释放浏览器句柄后，受保护的面板仍归原副屏所有。
       release()
       try {
-        if (!(await dismiss(id))) notify('副屏内容受保护，已保留，可在「副屏」中重新打开')
+        if (!(await dismiss(id)) && !targets.has(id))
+          notify('副屏内容受保护，已保留，可在「副屏」中重新打开')
       } catch {
         notify('关闭检查失败，已保留副屏内容')
       }

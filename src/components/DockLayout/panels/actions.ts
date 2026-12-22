@@ -34,12 +34,12 @@ export function usePanelActions(props: DockProps, store: Workspace, placement: P
   function moveToWindow(id: string, host: string, mode: 'dock' | 'float' = 'dock') {
     if ((host && !popouts.targets.has(host)) || !allowed(id, 'move')) return
     const { frame, tab } = locate(state.value, id)
-    if (!tab || owner(frame) === host || !placement.canReceive([tab], host)) return
+    if (!tab || owner(frame) === host) return
     const dockable = mode === 'dock' && !!windowRoot(state.value, host)
     if (dockable || mode === 'float')
       place(id, { ...rect(id, host), host: host || undefined, dockable })
     else place(id, { side: 'center', target: host || undefined })
-    activate(id)
+    if (owner(locate(state.value, id).frame) === host) activate(id)
   }
   function open(
     type: string,

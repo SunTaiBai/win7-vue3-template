@@ -234,17 +234,17 @@ const menu: DockMenuConfig = [
 
 [配置主副屏并打开示例](./integration.md#配置主屏和副屏) · [练习跨窗拖拽](./drag.md#独立窗口之间来回拖拽)
 
-| 方法                              | 行为                                                                           | 返回值                |
-| --------------------------------- | ------------------------------------------------------------------------------ | --------------------- |
-| `openWindow()`                    | 创建空白副屏                                                                   | `string \| undefined` |
-| `openWindow(id)`                  | 打开已配置的副屏，已打开时定位。未知 ID 返回 `undefined`                       | `string \| undefined` |
-| `openWindow(options)`             | 按 `DockWindowOptions` 新建窗口，已有同 ID 时复用，不覆盖现有内容              | `string \| undefined` |
-| `canOpenWindow(id?)`              | 检查当前是否允许创建或定位，浏览器是否拦截需以实际返回值为准                   | `boolean`             |
-| `getWindows()`                    | 列出副屏配置、是否打开 `open` 及当前实例 ID 数组 `panelIds`，不含主屏          | `DockWindowInfo[]`    |
-| `openInWindow(type, host, mode?)` | 在已打开的屏幕添加组件，`host` 为空字符串表示主屏。默认 `dock`，也可传 `float` | `string \| undefined` |
-| `moveToWindow(id, host, mode?)`   | 移入一个已有实例，保留组件状态。目标为空且使用 `dock` 时直接铺满               | `void`                |
-| `recallWindow(id)`                | 将副屏内容收回主屏。发生冲突时两边都不改                                       | `boolean`             |
-| `closeWindow(id)`                 | 经过权限和关闭检查后删除该副屏与其中内容。只关闭组件请用 `close`               | `Promise<boolean>`    |
+| 方法                              | 行为                                                                             | 返回值                |
+| --------------------------------- | -------------------------------------------------------------------------------- | --------------------- |
+| `openWindow()`                    | 创建空白副屏                                                                     | `string \| undefined` |
+| `openWindow(id)`                  | 打开已配置的副屏，已打开时定位。未知 ID 返回 `undefined`                         | `string \| undefined` |
+| `openWindow(options)`             | 按 `DockWindowOptions` 新建窗口，已有同 ID 时复用，不覆盖现有内容                | `string \| undefined` |
+| `canOpenWindow(id?)`              | 不传 ID 检查能否新建，传 ID 检查已配置的副屏能否打开或定位。未知 ID 返回 `false` | `boolean`             |
+| `getWindows()`                    | 列出副屏配置、是否打开 `open` 及当前实例 ID 数组 `panelIds`，不含主屏            | `DockWindowInfo[]`    |
+| `openInWindow(type, host, mode?)` | 在已打开的屏幕添加组件，`host` 为空字符串表示主屏。默认 `dock`，也可传 `float`   | `string \| undefined` |
+| `moveToWindow(id, host, mode?)`   | 移入一个已有实例，保留组件状态。目标为空且使用 `dock` 时直接铺满                 | `void`                |
+| `recallWindow(id)`                | 将副屏内容收回主屏。发生冲突时两边都不改                                         | `boolean`             |
+| `closeWindow(id)`                 | 经过权限和关闭检查后删除该副屏与其中内容。只关闭组件请用 `close`                 | `Promise<boolean>`    |
 
 `DockWindowOptions` 适用于 `workspace(root, screens)` 和 `openWindow(options)`。各字段均可省略。
 
@@ -266,7 +266,7 @@ const menu: DockMenuConfig = [
 | `resetLayout()`                    | 恢复 `initial-layout`，保留命名方案                            | `Promise<boolean>`                        |
 | `isReady()`、`isLocked()`          | 查询存档读取和锁定状态。未就绪期间处于锁定状态                 | `boolean`                                 |
 | `setLocked(value)`、`toggleLock()` | 设定或切换工作台锁定状态                                       | `void`                                    |
-| `setFixed(fixed)`                  | 设置是否固定中心，要求已配置 `center-id`                       | `void`                                    |
+| `setFixed(fixed)`                  | 设置是否固定中心，要求已配置 `center-id`。实例冲突时保持原布局 | `void`                                    |
 | `equalize(id?)`                    | 均分可调整分区，可只指定一个分区 ID                            | `void`                                    |
 | `canUndo()`、`canRedo()`           | 查询是否允许撤销或重做                                         | `boolean`                                 |
 | `undo()`、`redo()`                 | 撤销或重做，无可用记录时跳过                                   | `Promise<boolean> \| undefined`           |

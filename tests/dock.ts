@@ -470,6 +470,76 @@ void test('副屏用自身窗口监听画布，样式加载后更新可用尺寸
   assert.equal(disconnected, true)
 })
 
+void test('主屏已有同类实例时重新固定中心不抢副屏，解决冲突后可恢复并导入', async () => {
+  const desk = createTestDesk({ centerId: 'a', initialLayout: workspace(group('a', 'b')) })
+  try {
+    const aux = desk.popout('a')
+    assert.ok(aux)
+    const local = desk.open('a')
+    assert.ok(local && local !== 'a')
+    const saved = desk.getLayoutJSON()
+    const count = desk.past.value.length
+    desk.setFixed(true)
+    assert.equal(desk.getLayoutJSON(), saved)
+    assert.equal(desk.past.value.length, count)
+    assert.match(desk.notices.at(-1) ?? '', /已有/)
+    assert.ok(await desk.close(local))
+    desk.setFixed(true)
+    assert.equal(desk.getPanelInfo('a')?.windowId, '')
+    assert.equal(desk.getLayout().fixed, true)
+    assert.deepEqual(desk.getWindows()[0]?.panelIds, [])
+    assert.ok(await desk.loadLayout(desk.getLayoutJSON()))
+  } finally {
+    desk.dispose()
+  }
+})
+
+void test('中心声明与已有实例、窗口 ID 冲突或默认文件无效时保留可用布局', async () => {
+  const custom = workspace(group({ id: 'sensor', type: 'a' }))
+  const preset = workspace(group('b'), [{ id: 'a' }])
+  for (const initialLayout of [custom, preset, '{']) {
+    const desk = createTestDesk({ centerId: 'a', fixedCenter: true, initialLayout })
+    try {
+      const saved = desk.getLayoutJSON()
+      assert.equal(desk.getLayout().fixed, false)
+      assert.equal(allTabs(desk.getLayout()).length, typeof initialLayout === 'string' ? 0 : 1)
+      desk.setFixed(true)
+      assert.equal(desk.getLayoutJSON(), saved)
+      assert.ok(await desk.loadLayout(saved))
+    } finally {
+      desk.dispose()
+    }
+  }
+})
+
+void test('已失效的目标不触发跨屏转移，异步关闭不影响重新打开的副屏', async () => {
+  let finish: (ok: boolean) => void = () => assert.fail('未进入关闭检查')
+  const desk = createTestDesk({
+    initialLayout: workspace(group('a'), [{ id: 'tools', root: group('b') }]),
+    beforeClose: () =>
+      new Promise<boolean>((resolve) => {
+        finish = resolve
+      }),
+  })
+  try {
+    assert.equal(desk.canOpenWindow('missing'), false)
+    assert.equal(desk.openWindow('tools'), 'tools')
+    const saved = desk.getLayoutJSON()
+    desk.merge('b', 'missing')
+    desk.dock('b', 'left', 'missing')
+    assert.equal(desk.getLayoutJSON(), saved)
+    desk.popouts.release('tools')
+    const closing = desk.closeWindow('tools')
+    assert.equal(desk.openWindow('tools'), 'tools')
+    finish(true)
+    assert.equal(await closing, false)
+    assert.equal(desk.getLayoutJSON(), saved)
+    assert.ok(desk.getWindows()[0]?.open)
+  } finally {
+    desk.dispose()
+  }
+})
+
 void test('固定中心与关闭检查保护整个标签组，只有成功的操作进入撤销历史', async () => {
   const scope = effectScope()
   let canClose = false
