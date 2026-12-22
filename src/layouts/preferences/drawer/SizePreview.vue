@@ -71,7 +71,8 @@ const url = location.href
   overflow: hidden;
 }
 header {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
   align-items: center;
   justify-content: space-between;
   gap: 10px;

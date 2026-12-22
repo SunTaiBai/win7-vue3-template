@@ -84,7 +84,8 @@ function toggle() {
 </template>
 <style scoped>
 .edge {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   width: 100%;
   align-items: center;
   gap: 4px;
@@ -92,7 +93,6 @@ function toggle() {
 .values {
   display: grid;
   gap: 4px;
-  flex: 1;
   min-width: 0;
 }
 button {

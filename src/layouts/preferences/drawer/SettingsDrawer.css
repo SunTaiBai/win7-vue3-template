@@ -15,19 +15,30 @@
 }
 header,
 nav,
-.actions,
-.prefs :deep(.layers),
 .prefs :deep(.segments),
 .prefs :deep(.pref-row),
 .prefs :deep(.upload) {
   display: flex;
   align-items: center;
+}
+.actions,
+.prefs :deep(.layers) {
+  display: grid;
+  align-items: center;
   gap: 8px;
+}
+.prefs :deep(.layers) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.scroll .actions {
+  grid-template-columns: repeat(2, max-content);
 }
 header {
   padding: 12px 16px;
-  gap: 2px;
   border-bottom: var(--edge);
+}
+header .icon + .icon {
+  margin-left: 2px;
 }
 .pref-heading {
   margin-right: auto;
@@ -89,7 +100,6 @@ nav,
   background: var(--muted);
   padding: 4px;
   border-radius: 8px;
-  gap: 0;
 }
 nav {
   margin: 16px 16px 6px;
@@ -99,7 +109,9 @@ nav {
 nav:before {
   content: '';
   position: absolute;
-  inset: 4px auto 4px 4px;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
   border-radius: 6px;
   width: calc((100% - 8px) / var(--count));
   background: rgb(var(--color-surface));
@@ -193,7 +205,6 @@ section {
 .prefs :deep(.pref-row) {
   margin: 18px 0;
   padding: 0 8px;
-  gap: 0;
 }
 .prefs :deep(.pref-row .n-select) {
   width: var(--control-width);
@@ -213,6 +224,7 @@ section {
   border-radius: 8px;
 }
 .prefs :deep(.upload img) {
+  margin-right: 8px;
   max-height: 72px;
   max-width: 48%;
 }
@@ -228,7 +240,6 @@ footer {
   text-align: center;
 }
 footer .actions {
-  display: grid;
   grid-template-columns: 32px auto 1fr 1fr;
 }
 .standard-prefs {
@@ -237,7 +248,6 @@ footer .actions {
   --field-gap: 8px;
   --switch-height: 18px;
   --switch-width: 32px;
-  container-type: inline-size;
 }
 .standard-prefs header {
   padding: 0 12px;
@@ -246,7 +256,6 @@ footer .actions {
 }
 .standard-prefs .pref-heading {
   display: flex;
-  gap: 6px;
   align-items: baseline;
 }
 .standard-prefs h2 {
@@ -254,12 +263,7 @@ footer .actions {
   letter-spacing: normal;
 }
 .standard-prefs .pref-heading p {
-  margin: 0;
-}
-@container (max-width: 325px) {
-  .pref-heading p {
-    display: none;
-  }
+  margin: 0 0 0 6px;
 }
 .standard-prefs nav {
   margin: 12px 20px 6px 12px;
@@ -269,7 +273,7 @@ footer .actions {
   color: rgb(var(--color-accent));
 }
 .standard-prefs .scroll {
-  padding-inline: 12px;
+  padding: 0 12px 22px;
   scrollbar-gutter: stable;
 }
 .standard-prefs :deep(h3) {
@@ -283,7 +287,8 @@ footer .actions {
 }
 @media (max-width: 365px) {
   header {
-    padding-inline: 10px;
+    padding-left: 10px;
+    padding-right: 10px;
   }
   .pref-heading p {
     display: none;

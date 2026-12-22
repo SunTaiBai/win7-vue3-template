@@ -291,10 +291,16 @@ function file(event: Event) {
   padding: 9px;
   border-radius: 8px;
   margin: 4px 0 12px;
-  --control-width: min(58%, 178px);
+  --control-width: 58%;
+}
+@supports (width: min(58%, 178px)) {
+  .fill-panel {
+    --control-width: min(58%, 178px);
+  }
 }
 .fill-panel :deep(.field) {
-  padding-inline: 2px;
+  padding-left: 2px;
+  padding-right: 2px;
 }
 .stop {
   display: grid;
@@ -304,7 +310,8 @@ function file(event: Event) {
   margin: 8px 0;
 }
 .more {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
   justify-content: center;
   align-items: center;
   gap: 6px;

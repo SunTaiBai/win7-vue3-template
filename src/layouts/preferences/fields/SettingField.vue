@@ -246,7 +246,8 @@ function changeNumber(value: number | null, suffix = unit.value) {
   line-height: 1.35;
 }
 .field-actions {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
   align-items: center;
   gap: 2px;
   grid-column: 2;
@@ -283,7 +284,8 @@ function changeNumber(value: number | null, suffix = unit.value) {
   box-shadow: 0 1px 2px #0000000d;
 }
 .control-box :deep(.n-input-number .n-input-wrapper) {
-  padding-inline: 6px;
+  padding-left: 6px;
+  padding-right: 6px;
 }
 .control-box :deep(.n-color-picker-trigger) {
   border-radius: 5px;

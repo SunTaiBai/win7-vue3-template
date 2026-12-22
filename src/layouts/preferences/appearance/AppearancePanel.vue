@@ -469,7 +469,6 @@ function description(field: Field) {
 .fill {
   width: 100%;
   display: flex;
-  gap: 6px;
   min-width: 0;
 }
 .fill-name,
@@ -484,6 +483,7 @@ function description(field: Field) {
 }
 .paint-toggle {
   display: grid;
+  margin-left: 6px;
   place-items: center;
   min-width: 32px;
   color: var(--accent);
@@ -579,7 +579,10 @@ function description(field: Field) {
 .objects button {
   display: flex;
   align-items: center;
-  gap: 6px;
+}
+.pick svg,
+.objects svg {
+  margin-right: 6px;
 }
 .object-title {
   justify-content: space-between;
@@ -602,6 +605,7 @@ function description(field: Field) {
 }
 .objects {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-columns: repeat(auto-fit, minmax(min(30%, 112px), 1fr));
   gap: 6px;
   margin-bottom: 14px;
@@ -655,14 +659,17 @@ details {
 summary {
   display: flex;
   align-items: center;
-  gap: 8px;
   cursor: pointer;
   padding: 13px 6px 10px;
   font-size: 14px;
   font-weight: 600;
 }
+summary::-webkit-details-marker {
+  display: none;
+}
 summary::before {
   content: '';
+  margin-right: 8px;
   width: 3px;
   height: 14px;
   background: rgb(var(--color-primary));
@@ -684,22 +691,20 @@ summary svg {
 .reset:hover {
   background: var(--muted);
 }
-@container (max-width: 370px) {
-  .appearance {
-    --control-width: 50%;
-  }
-  .appearance :deep(.field) {
-    padding-inline: 3px;
-    gap: 3px;
-  }
-  .appearance :deep(.field > span) {
-    font-size: 12px;
-  }
-  .appearance .reset {
-    padding: 2px;
-  }
-  .appearance :deep(.field-actions) {
-    gap: 0;
-  }
+.compact-prefs .appearance {
+  --control-width: 50%;
+}
+.compact-prefs .appearance :deep(.field) {
+  padding: 3px;
+  gap: 3px;
+}
+.compact-prefs .appearance :deep(.field > span) {
+  font-size: 12px;
+}
+.compact-prefs .appearance .reset {
+  padding: 2px;
+}
+.compact-prefs .appearance :deep(.field-actions) {
+  gap: 0;
 }
 </style>

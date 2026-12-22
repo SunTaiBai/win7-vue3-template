@@ -68,6 +68,8 @@ const fileInput = ref<HTMLInputElement>()
 const drawerWidth = ref(384),
   theme = ref(false),
   preview = ref(false)
+/** 拖动后的实际可用宽度，供窄屏控件和预览共用。 */
+const panelWidth = computed(() => Math.min(width.value, drawerWidth.value))
 /** 当前设置页签、背景目标和菜单组方向。 */
 const tab = ref('布局'),
   region = ref('顶部导航'),
@@ -318,7 +320,7 @@ if (editor)
   <NDrawer
     v-model:show="show"
     placement="right"
-    :width="Math.min(width, drawerWidth)"
+    :width="panelWidth"
     :min-width="Math.min(width, 340)"
     :max-width="Math.min(width, 720)"
     :show-mask="false"
@@ -330,12 +332,14 @@ if (editor)
   >
     <div
       class="prefs"
-      :class="{ 'standard-prefs': mode !== 'industrial' }"
+      :class="{ 'standard-prefs': mode !== 'industrial', 'compact-prefs': panelWidth <= 370 }"
     >
       <header>
         <div class="pref-heading">
           <h2>偏好设置</h2>
-          <p>{{ mode === 'industrial' ? '自定义偏好设置，实时预览' : '实时预览' }}</p>
+          <p v-if="panelWidth > 325">
+            {{ mode === 'industrial' ? '自定义偏好设置，实时预览' : '实时预览' }}
+          </p>
         </div>
         <NTooltip v-if="can('theme')">
           <template #trigger>
@@ -563,7 +567,7 @@ if (editor)
           :layout-root="target"
           :visible="show"
           :picked-item="pickedItem"
-          :drawer-width="Math.min(width, drawerWidth)"
+          :drawer-width="panelWidth"
           :pickable="policy.full"
           :initial-state="pickedState"
           :config="config"
@@ -715,7 +719,7 @@ if (editor)
     :trap-focus="false"
     :block-scroll="false"
     title="主题设置"
-    style="width: min(480px, 94vw); pointer-events: auto"
+    style="width: 480px; max-width: 94vw; pointer-events: auto"
     :content-style="{ padding: 0, maxHeight: 'calc(90vh - 72px)', overflow: 'auto' }"
   >
     <ThemePanel embedded />

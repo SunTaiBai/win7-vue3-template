@@ -38,7 +38,10 @@ provide(
   layoutStyleKey,
   computed(() => props.appearance),
 )
-const sampleItems = [{ key: 'sample', title: '菜单预览', icon: 'ion:layers-outline' }]
+/** 示例由预览状态决定样式，原生禁用可阻止旧内核用 Tab 进入示例按钮。 */
+const sampleItems = [
+  { key: 'sample', title: '菜单预览', icon: 'ion:layers-outline', disabled: true },
+]
 
 /** 只选取一个可见菜单。优先使用拾取目标，其次使用当前叶子。 */
 const item = computed(() => {
@@ -96,7 +99,7 @@ watchEffect((cleanup) => {
     <div
       v-else
       class="sample-menu"
-      inert
+      aria-hidden="true"
       :style="styleVariables(appearance)"
     >
       <LayoutMenu
