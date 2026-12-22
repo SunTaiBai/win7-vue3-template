@@ -139,6 +139,25 @@
   }
 }
 
+/* 旧内核的滚动条占据可用宽度，平板横屏仍要能操作右侧菜单。 */
+@media (min-width: 768px) and (max-width: 839px) {
+  .Layout .VPNavBarTitle .title {
+    font-size: 16px;
+  }
+  .VPNavBarSearch .DocSearch-Button-Placeholder {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+@media (max-width: 344px) {
+  body {
+    min-width: 0;
+  }
+}
+
 /* 折叠和激活状态由 VitePress 管理。 */
 .Layout .VPSidebar {
   border-right: 1px solid var(--vp-c-divider);
