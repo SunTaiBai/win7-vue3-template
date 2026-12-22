@@ -80,7 +80,7 @@ const columns = computed<DataTableColumns<Device>>(() => [
       <h1>{{ maintenance ? '检修记录' : '设备列表' }}</h1>
       <NInput
         v-model:value="keyword"
-        style="width: min(100%, 260px)"
+        style="width: 260px; max-width: 100%"
         clearable
         placeholder="搜索编号、设备或区域"
         :input-props="{ 'aria-label': '搜索设备' }"

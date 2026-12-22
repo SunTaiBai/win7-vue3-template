@@ -311,7 +311,9 @@ watch(
   width: max-content;
   align-items: flex-end;
   padding: var(--jsj-tab-inset, 4px) 10px 0;
-  gap: var(--_jsj-tabs-gap, 2px);
+}
+.jsj-tab + .jsj-tab {
+  margin-inline-start: var(--_jsj-tabs-gap, 2px);
 }
 button {
   font: inherit;
@@ -383,7 +385,6 @@ svg {
 }
 .label {
   position: relative;
-  gap: 5px;
   padding: 0 9px 0 15px;
   height: 100%;
   border-radius: 6px;
@@ -401,27 +402,32 @@ svg {
   opacity: 0;
   transition: opacity var(--tab-time);
 }
-.jsj-tab:not(:hover, [aria-current]) + .jsj-tab:not(:hover, [aria-current]) .label::before {
+.jsj-tab:not(:hover):not([aria-current]) + .jsj-tab:not(:hover):not([aria-current]) .label::before {
   opacity: 1;
 }
 .jsj-tab:not([aria-current]):hover {
   background: var(--_jsj-tabs-hover-background, rgb(var(--color-hover)));
   color: var(--_jsj-tabs-hover-color, inherit);
-  border-radius: min(var(--tab-radius), 6px);
+  border-radius: var(--tab-radius);
   box-shadow: inset 0 -2px var(--surface);
 }
+@supports (width: min(1px, 2px)) {
+  .jsj-tab:not([aria-current]):hover {
+    border-radius: min(var(--tab-radius), 6px);
+  }
+}
 [data-tab-style='card'] .jsj-strip {
-  padding-block: 4px;
+  padding: 4px 10px;
 }
 [data-tab-style='card'] .jsj-tab {
   border-radius: var(--tab-radius);
   box-shadow: none;
 }
-[data-tab-style='card'] .jsj-tab:not([aria-current], :hover) {
+[data-tab-style='card'] .jsj-tab:not([aria-current]):not(:hover) {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 [data-tab-style='line'] .jsj-strip {
-  padding-block: 0;
+  padding: 0 10px;
 }
 [data-tab-style='line'] .jsj-tab {
   border-radius: 0;
@@ -429,8 +435,10 @@ svg {
 [data-tab-style='line'] .jsj-tab[aria-current] {
   box-shadow: inset 0 -2px currentColor;
 }
-:is([data-tab-style='line'], [data-tab-style='card']) .jsj-tab::before,
-:is([data-tab-style='line'], [data-tab-style='card']) .jsj-tab::after,
+[data-tab-style='line'] .jsj-tab::before,
+[data-tab-style='line'] .jsj-tab::after,
+[data-tab-style='card'] .jsj-tab::before,
+[data-tab-style='card'] .jsj-tab::after,
 [data-tab-style='card'] .label::before,
 [data-tab-icons='false'] .glyph,
 [data-tab-close='never'] .jsj-close {
@@ -440,9 +448,12 @@ svg {
   padding-right: 15px;
 }
 @media (hover: hover) {
-  [data-tab-close='hover'] .jsj-tab:not(:hover, :focus-within) .jsj-close {
+  [data-tab-close='hover'] .jsj-tab:not(:hover):not(:focus-within) .jsj-close {
     opacity: 0;
   }
+}
+.glyph {
+  margin-inline-end: 5px;
 }
 .glyph,
 .glyph :deep(svg) {

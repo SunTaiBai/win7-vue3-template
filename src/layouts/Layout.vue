@@ -126,20 +126,25 @@ const drawer = ref(false),
 /** 窄屏打开后直接进入菜单，关闭后回到触发按钮。 */
 const rail = ref<HTMLElement>()
 const trigger = ref<HTMLButtonElement>()
+/** 不支持 inert 的内核中，避免 Tab 键把焦点移到遮罩下方的内容。 */
+function focusRail() {
+  if (!drawer.value) return
+  const menu = rail.value
+  if (!menu) return
+  const target =
+    menu.querySelector<HTMLElement>('button[aria-current="page"]:enabled') ??
+    menu.querySelector<HTMLElement>('button:enabled, a[href]') ??
+    menu
+  target.focus()
+}
 watch([isSmall, hasSide, () => c.value.mode, () => props.maximized, () => props.activeKey], () => {
   drawer.value = false
 })
 watch(
   drawer,
   (open) => {
-    if (!open) {
-      trigger.value?.focus({ preventScroll: true })
-      return
-    }
-    const target =
-      rail.value?.querySelector<HTMLElement>('button[aria-current="page"]:enabled') ??
-      rail.value?.querySelector<HTMLElement>('button:enabled, a[href]')
-    ;(target ?? rail.value)?.focus()
+    if (open) focusRail()
+    else trigger.value?.focus({ preventScroll: true })
   },
   { flush: 'post' },
 )
@@ -342,6 +347,7 @@ function chooseTop(key: string) {
         '--crumb-color':
           appearance && appearance.header.color !== 'foreground' ? 'currentColor' : undefined,
       }"
+      @focusin="focusRail"
     >
       <LayoutBackground
         :paint="appearance?.header.background"
@@ -438,6 +444,7 @@ function chooseTop(key: string) {
     <div
       class="jsj-body"
       :inert="drawer"
+      @focusin="focusRail"
     >
       <div
         v-if="c.tabbar?.enabled !== false && $slots.tabs"
@@ -554,10 +561,13 @@ main,
 header {
   display: flex;
   align-items: center;
-  gap: 12px;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
   z-index: 3;
+}
+/* 背景图层绝对定位，不参与顶栏各项的间距。 */
+header > :deep(:not(.jsj-paint) + *) {
+  margin-inline-start: 12px;
 }
 .jsj-toggle {
   display: grid;
@@ -573,7 +583,8 @@ header {
 @media (max-width: 680px) {
   .jsj-layout[data-layout-mode='industrial'] > header {
     min-height: var(--stacked-height, 0);
-    padding-inline: 2px;
+    padding-left: 2px;
+    padding-right: 2px;
   }
 }
 .jsj-toggle:hover {
@@ -598,7 +609,9 @@ main {
 .jsj-drawer,
 .jsj-mask {
   position: absolute;
-  inset: 0 auto 0 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
 }
 .jsj-standard {
   --line: rgb(var(--color-foreground, 30 41 59) / 10%);
@@ -651,12 +664,14 @@ main {
   background-color: var(--surface);
 }
 .jsj-standard aside[data-collapsed='true'] .jsj-list {
+  padding-left: var(--_jsj-sidebar-collapsed-padding);
+  padding-right: var(--_jsj-sidebar-collapsed-padding);
   padding-inline: min(var(--_jsj-sidebar-collapsed-padding), 20%);
 }
 .jsj-standard aside[data-collapsed='false'] :deep(.jsj-brand) {
   justify-content: flex-start;
   padding: 0 12px;
-  gap: 8px;
+  --brand-gap: 8px;
   font-weight: 600;
   overflow: hidden;
 }
@@ -702,18 +717,17 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   border-bottom: var(--_jsj-header-border);
   box-shadow: var(--_jsj-header-shadow);
   padding: 0 12px 0 8px;
-  gap: 12px;
 }
 .full-brand {
-  padding-inline: 8px;
+  padding: 0 8px;
   max-width: 45%;
   flex-shrink: 0;
 }
 @media (max-width: 540px) {
   .full-brand {
     font-size: 15px;
-    padding-inline: 2px;
-    gap: 6px;
+    padding: 0 2px;
+    --brand-gap: 6px;
   }
 }
 .jsj-standard .jsj-toggle {
@@ -725,9 +739,9 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
-  gap: 4px;
 }
 .jsj-crumb :deep(svg) {
+  margin-inline-end: 4px;
   width: 16px;
   height: 16px;
 }
@@ -739,7 +753,7 @@ aside[data-collapsed='true'] .jsj-rail-controls {
   border-right: 1px solid;
   border-bottom: 1px solid;
   opacity: 0.65;
-  margin: 0 10px 0 11px;
+  margin: 0 14px 0 11px;
 }
 .jsj-maximized > aside,
 .jsj-maximized > header,

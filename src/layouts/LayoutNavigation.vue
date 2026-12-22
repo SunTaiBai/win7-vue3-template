@@ -219,13 +219,16 @@ const groups = computed(() => {
   height: 100%;
   min-width: 0;
   flex: 1;
-  gap: var(--_jsj-menu-gap, var(--jsj-gap, 6px));
+  --group-gap: var(--_jsj-menu-gap, var(--jsj-gap, 6px));
 }
 .jsj-navigation {
   white-space: nowrap;
 }
+.jsj-navigation:not(.jsj-centered) > :deep(:not(.jsj-paint) + *) {
+  margin-inline-start: calc(var(--group-gap) + var(--flow-overlap, 0px));
+}
 .jsj-flow > :deep(.jsj-menu + .jsj-menu) {
-  margin-inline-start: var(--jsj-overlap);
+  --flow-overlap: var(--jsj-overlap);
 }
 .jsj-flow {
   overflow-x: auto;
@@ -245,6 +248,7 @@ const groups = computed(() => {
 }
 .jsj-centered {
   display: grid;
+  gap: var(--group-gap);
   grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
 }
 .jsj-centered :deep(.jsj-brand) {

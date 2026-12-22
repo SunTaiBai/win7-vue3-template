@@ -184,7 +184,7 @@ function appearance(m: LayoutMenuItem) {
       letterSpacing: lengthCss(item.letterSpacing),
       fontStyle: item.italic ? 'italic' : undefined,
       '--icon-size': lengthCss(item.iconSize),
-      gap: lengthCss(item.contentGap),
+      '--item-gap': lengthCss(item.contentGap),
       justifyContent: props.collapsed ? undefined : item.align,
       paddingLeft:
         props.collapsed || item.paddingLeft === undefined
@@ -344,24 +344,25 @@ const rows = computed(() => props.menus.map(appearance))
 .jsj-menu {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   min-width: 0;
+}
+.jsj-menu:not(.jsj-row) > div + div {
+  margin-top: var(--_jsj-menu-gap, 4px);
 }
 .jsj-row {
   flex-direction: row;
   align-items: center;
-  gap: var(--jsj-gap, 6px);
   justify-content: var(--jsj-align, flex-start);
   flex: 1 0 auto;
 }
 .jsj-row > div + div {
-  margin-inline-start: var(--jsj-overlap, 0px);
+  margin-inline-start: calc(var(--_jsj-menu-gap, var(--jsj-gap, 6px)) + var(--jsj-overlap, 0px));
 }
 .jsj-row > div {
   flex: none;
 }
 .jsj-row > div > button > svg {
-  margin-left: 0;
+  margin-left: var(--item-gap, 10px);
 }
 button {
   overflow: hidden;
@@ -369,7 +370,6 @@ button {
   isolation: isolate;
   display: flex;
   align-items: center;
-  gap: 10px;
   padding: 0 14px;
   border: none;
   background: transparent;
@@ -379,9 +379,15 @@ button {
   transition: background 0.16s;
   white-space: nowrap;
 }
+.jsj-glyph:not(:empty) + .jsj-label {
+  margin-inline-start: var(--item-gap, 10px);
+}
 .jsj-label {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.jsj-menu:not(.jsj-row) > div > button[aria-expanded] .jsj-label {
+  margin-inline-end: var(--item-gap, 10px);
 }
 .jsj-row > div > button,
 .jsj-mini {
@@ -398,7 +404,10 @@ button.jsj-image-menu {
   background: transparent;
   transition: none;
 }
-button.jsj-image-menu:not(.jsj-current):enabled:is(:hover, :focus-visible) :deep(.jsj-menu-art) {
+button.jsj-image-menu:not(.jsj-current):enabled:hover :deep(.jsj-menu-art) {
+  filter: brightness(1.28);
+}
+button.jsj-image-menu:not(.jsj-current):enabled:focus-visible :deep(.jsj-menu-art) {
   filter: brightness(1.28);
 }
 button:disabled {
@@ -415,6 +424,7 @@ button > svg {
 .jsj-flyout {
   position: fixed;
   z-index: 100;
+  min-width: 180px;
   min-width: min(180px, 100vw);
   max-width: 100vw;
   max-height: 80vh;
@@ -433,9 +443,6 @@ button > svg {
 }
 .jsj-glyph:empty {
   display: none;
-}
-.jsj-plain {
-  gap: var(--_jsj-menu-gap);
 }
 .jsj-plain .jsj-flyout {
   isolation: isolate;
@@ -460,7 +467,7 @@ button > svg {
   font-weight: var(--_jsj-menu-font-weight);
   font-style: var(--_jsj-menu-italic);
   letter-spacing: var(--_jsj-menu-letter-spacing);
-  gap: 8px;
+  --item-gap: 8px;
   padding: 0 12px 0 calc(8px + var(--jsj-indent));
   font-size: var(--_jsj-menu-font-size);
   transition:
@@ -522,7 +529,7 @@ button > svg {
   > button[data-state='active'][aria-expanded]:not(.jsj-mini):not(:hover) {
   background: transparent;
 }
-.jsj-plain button:focus-visible {
+.jsj-plain button:focus {
   outline-offset: -2px;
 }
 .unfold-enter-active,

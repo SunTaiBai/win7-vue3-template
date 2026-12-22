@@ -62,12 +62,14 @@ const layout = inject(layoutStyleKey, undefined)
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   min-width: 0;
   height: 100%;
   font-size: 18px;
   font-weight: 650;
   white-space: nowrap;
+}
+.jsj-brand > :deep(:not(.jsj-paint) + *) {
+  margin-inline-start: var(--brand-gap, 10px);
 }
 img {
   max-height: 80%;
