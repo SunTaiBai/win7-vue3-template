@@ -13,6 +13,8 @@ import DockExample from '../.vitepress/components/DockExample.vue'
 
 [停靠](#停靠) · [悬浮](#悬浮) · [组合](#组合标签) · [拆分](#拆分标签) · [组合浮窗](#组合和拆分浮窗) · [跨窗口拖拽](#独立窗口之间来回拖拽) · [交叉点](#交叉点调整大小)
 
+每段源码都可以直接放到本项目的业务页面中。示例引用的设备面板在 `src/views/dock-lab/panels/`，替换 `component` 就能改用自己的组件。第一次接入可以先看[基础用法](../dock-layout.md#基础用法)。
+
 ## 停靠
 
 「设备属性」已浮在曲线上方，标题栏显示「拖动标题停靠」。
@@ -22,11 +24,15 @@ import DockExample from '../.vitepress/components/DockExample.vue'
 
 <DockExample demo="docking" title="拖动设备属性停靠到曲线右侧" :height="464">
 
-<<< @/.vitepress/dock-preview/DockingDesk.vue
+::: code-group
+
+<<< @/.vitepress/dock-preview/DockingDesk.vue [DockingDesk.vue]
+
+:::
 
 </DockExample>
 
-`initial.windows` 中的 `dockable: true` 让浮窗等待用户选位。撤销后点「直接靠右」，可以对比 `dock('info', 'right', 'trend')` 直接指定位置的效果。[从抽屉添加时如何选位](../dock-layout.md#从左侧添加组件)
+`initial.windows` 中的 `dockable: true` 让浮窗等待用户选位。撤销后点「直接靠右」，可以对比 [`dock('info', 'right', 'trend')`](./api.md#方法-dock) 直接指定位置的效果。[从抽屉添加时如何选位](../dock-layout.md#从左侧添加组件)
 
 ## 悬浮
 
@@ -35,11 +41,15 @@ import DockExample from '../.vitepress/components/DockExample.vue'
 
 <DockExample demo="floating" title="打开、移动和缩放自由浮窗" :height="488">
 
-<<< @/.vitepress/dock-preview/FloatingDesk.vue
+::: code-group
+
+<<< @/.vitepress/dock-preview/FloatingDesk.vue [FloatingDesk.vue]
+
+:::
 
 </DockExample>
 
-`defaultMode: 'float'` 决定 `open('tree')` 首次打开的方式，`width` 和 `height` 设置初始尺寸。树是单实例，再点「打开设备树」会定位原窗口。要改为停靠，点浮窗的图钉，再拖标题选位。
+`defaultMode: 'float'` 决定 [`open('tree')`](./api.md#方法-open) 首次打开的方式，`width` 和 `height` 设置初始尺寸。树是单实例，再点「打开设备树」会定位原窗口。要改为停靠，点浮窗的图钉，再拖标题选位。
 
 ## 组合标签
 
@@ -49,11 +59,15 @@ import DockExample from '../.vitepress/components/DockExample.vue'
 
 <DockExample demo="merge" title="将两个停靠面板合并成标签组" :height="410">
 
-<<< @/.vitepress/dock-preview/MergeDesk.vue
+::: code-group
+
+<<< @/.vitepress/dock-preview/MergeDesk.vue [MergeDesk.vue]
+
+:::
 
 </DockExample>
 
-`split` 创建初始分区。工具栏「合并为标签」调用 `merge('live', 'info')`，第一个参数是要移动的实例，第二个是接收它的实例。
+`split` 创建初始分区。工具栏「合并为标签」调用 [`merge('live', 'info')`](./api.md#方法-merge)，第一个参数是要移动的实例，第二个是接收它的实例。
 
 ## 拆分标签
 
@@ -64,11 +78,15 @@ import DockExample from '../.vitepress/components/DockExample.vue'
 
 <DockExample demo="split" title="将标签拆到独立分区" :height="486">
 
-<<< @/.vitepress/dock-preview/SplitDesk.vue
+::: code-group
+
+<<< @/.vitepress/dock-preview/SplitDesk.vue [SplitDesk.vue]
+
+:::
 
 </DockExample>
 
-`group('info', 'live')` 直接创建标签组。「上下分屏」调用 `dock('live', 'bottom', 'info')`。拖动标签栏的空白处会移动整组，要拆出单个面板请抓住标签名。
+`group('info', 'live')` 直接创建标签组。「上下分屏」调用 `dock('live', 'bottom', 'info')`。要相对当前组拆分，也可以用 [`splitTab('live', 'bottom')`](./api.md#方法-splitTab)。拖动标签栏的空白处会移动整组，要拆出单个面板请抓住标签名。
 
 ## 组合和拆分浮窗
 
@@ -78,11 +96,15 @@ import DockExample from '../.vitepress/components/DockExample.vue'
 
 <DockExample demo="float-group" title="组合两个浮窗，再拆出一个标签" :height="490">
 
-<<< @/.vitepress/dock-preview/FloatGroupDesk.vue
+::: code-group
+
+<<< @/.vitepress/dock-preview/FloatGroupDesk.vue [FloatGroupDesk.vue]
+
+:::
 
 </DockExample>
 
-`initial.windows` 放入两个不同的浮窗，每个浮窗都有自己的位置、尺寸和 `tree`。浮窗里的布局也能使用 `group` 和 `split`，下方的停靠曲线始终保留。
+`initial.windows` 放入两个不同的浮窗，每个浮窗都有自己的位置、尺寸和 `tree`。浮窗里的布局也能使用 `group` 和 `split`，下方的停靠曲线始终保留。[查看浮窗配置](./api.md#窗口配置) · [整组悬浮方法](./api.md#方法-floatGroup)
 
 ## 独立窗口之间来回拖拽
 
@@ -99,15 +121,27 @@ import DockExample from '../.vitepress/components/DockExample.vue'
 
 <DockExample demo="windows" title="在主工作台和两个独立窗口之间往返拖动" :height="542">
 
-<<< @/.vitepress/dock-preview/WindowDesk.vue
+::: code-group
+
+<<< @/.vitepress/dock-preview/WindowDesk.vue [WindowDesk.vue]
+
+:::
 
 </DockExample>
 
-**对比添加和移入**　重新开始示例，在设备树中输入「水泵」，再弹出设备树。打开主屏抽屉，选「悬浮」并勾选设备树。主屏出现一棵搜索框为空的新树，副屏的搜索内容仍是「水泵」。拖动新树的标题，确认它保持不透明。取消主屏勾选，再点「从副屏移入」，主屏会显示带原搜索内容的树，空副屏仍能接收拖动。
+::: details 在不同窗口添加同类组件，或移入原来的组件
 
-**从两个副屏选择来源**　回到初始布局，依次弹出设备树和设备属性。在设备属性所在的副屏打开抽屉，勾选添加另一棵设备树。两棵树分别搜索「水泵」和「风机」。在主屏抽屉点设备树旁的「移入」，选择「副屏 1」或「副屏 2」。主屏只会移入选中的那棵树，另一份留在原窗口。副屏编号按「副屏」菜单中的顺序排列，配置了窗口标题时也会显示标题。
+重新开始示例，在设备树中输入「水泵」，再弹出设备树。打开主屏抽屉，选「悬浮」并勾选设备树。主屏出现一棵搜索框为空的新树，副屏的搜索内容仍是「水泵」。拖动新树的标题，确认它保持不透明。取消主屏勾选，再点「从副屏移入」，主屏会显示带原搜索内容的树，空副屏仍能接收拖动。
 
-两个按钮分别在点击时调用 `popout('tree')` 和 `popout('info')`。拖动时抓住面板标签即可移动一个组件，拖副屏顶栏「独立工作区」则带走全部停靠分区。[收回窗口与关闭组件的区别](../dock-layout.md#独立窗口与跨窗口拖动)
+:::
+
+::: details 从两个副屏中选择要移入的实例
+
+回到初始布局，依次弹出设备树和设备属性。在设备属性所在的副屏打开抽屉，勾选添加另一棵设备树。两棵树分别搜索「水泵」和「风机」。在主屏抽屉点设备树旁的「移入」，选择「副屏 1」或「副屏 2」。主屏只会移入选中的那棵树，另一份留在原窗口。副屏编号按「副屏」菜单中的顺序排列，配置了窗口标题时也会显示标题。
+
+:::
+
+两个按钮分别在点击时调用 [`popout('tree')`](./api.md#方法-popout) 和 `popout('info')`。拖动时抓住面板标签即可移动一个组件，拖副屏顶栏「独立工作区」则带走全部停靠分区。[收回窗口与关闭组件的区别](../dock-layout.md#独立窗口与跨窗口拖动)
 
 ## 交叉点调整大小
 
@@ -127,6 +161,6 @@ import DockExample from '../.vitepress/components/DockExample.vue'
 
 </DockExample>
 
-`JointDesk.vue` 用两次横向 `split` 生成两排，再用纵向 `split` 组合。两排采用相同的初始比例，竖线就会对齐。`SizePanel.vue` 从 [useDockPanel()](./api.md#面板上下文) 读取 `size`，显示的是扣除标题栏后的内容区尺寸。
+`JointDesk.vue` 用两次横向 `split` 生成两排，再用纵向 `split` 组合。两排采用相同的初始比例，竖线就会对齐。`SizePanel.vue` 从 `useDockPanel()` 读取 [`size`](./api.md#上下文成员-size)，显示的是扣除标题栏后的内容区尺寸。需要用按钮均分分区时可调用 [`equalize()`](./api.md#方法-equalize)。
 
 [返回接入指南](../dock-layout.md) · [查询工作台方法](./api.md#工作台方法)

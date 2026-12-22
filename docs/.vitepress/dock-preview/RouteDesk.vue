@@ -5,7 +5,7 @@ import { DockLayout } from '@/components/DockLayout'
 <template>
   <DockLayout
     context-menu
-    style="height: 100dvh"
+    style="height: 100vh"
     auto-register-routes
     storage-key="workshop-desk"
   />

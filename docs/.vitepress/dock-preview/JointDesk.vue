@@ -19,7 +19,7 @@ const initial = workspace(
 <template>
   <DockLayout
     context-menu
-    style="height: 100dvh"
+    style="height: 100vh"
     :panels="panels"
     :initial-layout="initial"
     storage-key="drag-joint"
