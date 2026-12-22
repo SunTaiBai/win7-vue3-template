@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { cssBox, useStageSize } from '@/components/DockLayout/canvas/surface'
-import { menuRows } from '@/components/DockLayout/controls/menu'
+import { hasMenu, menuRows } from '@/components/DockLayout/controls/menu'
 import { floatPosition } from '@/components/DockLayout/interactions/floatDrag'
 import { arrange, centeredRect, fit, ratios, resize } from '@/components/DockLayout/layout/geometry'
 import {
@@ -235,6 +235,35 @@ void test('未开菜单时 API 仍然可以管理分组、联动、置顶、还�
     assert.equal(api.getPanelInfo('a')?.maximized, false)
     assert.equal(await api.closeGroup('b'), true)
     assert.equal(api.getWindows()[0]?.open, true)
+  } finally {
+    desk.dispose()
+  }
+})
+
+void test('只配置条件命令时隐藏空菜单入口，拆分和悬浮后按实际可见项重新计算', () => {
+  const desk = createTestDesk({
+    initialLayout: workspace(group('a', 'b')),
+    contextMenu: [
+      'restore',
+      'split',
+      'split',
+      { label: '不显示', visible: () => false, onSelect: () => {} },
+    ],
+  })
+  try {
+    assert.equal(hasMenu(desk, 'a', 'a'), true)
+    assert.deepEqual(
+      menuRows(desk, 'a').map((row) => row.key),
+      ['split'],
+    )
+    desk.splitTab('a', 'right')
+    assert.equal(hasMenu(desk, 'a', 'a'), false)
+    desk.float('a')
+    assert.equal(hasMenu(desk, 'a', 'a'), true)
+    assert.deepEqual(
+      menuRows(desk, 'a').map((row) => row.key),
+      ['restore'],
+    )
   } finally {
     desk.dispose()
   }

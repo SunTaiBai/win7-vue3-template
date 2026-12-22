@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import AppIcon from '@/components/icons/AppIcon.vue'
 
+import { hasMenu } from '../controls/menu'
 import { useDockLayout } from '../workspace/controller'
 import { cssBox } from './surface'
 
@@ -32,13 +33,14 @@ const max = computed(() => props.surface.maximized)
 const nativePane = computed(
   () => props.native && (props.layer.frame?.parked || props.layer.frame?.tree !== props.pane.group),
 )
-function menuEnabled(type?: string) {
-  const config = dock.menuFor(type)
-  return config === true || (Array.isArray(config) && config.length > 0)
-}
-const activeMenu = computed(() =>
-  menuEnabled(props.pane.group.tabs.find((t) => t.id === props.pane.group.active)?.type),
-)
+const activeMenu = computed(() => {
+  const { active, tabs } = props.pane.group
+  return hasMenu(dock, active, tabs.find((t) => t.id === active)?.type)
+})
+const frameMenu = computed(() => {
+  const frame = props.layer.frame
+  return frame && hasMenu(dock, frame.id)
+})
 // 只在确实有工作台菜单时拦截浏览器右键，未启用时保留外层页面的处理。
 function contextMenu(event: MouseEvent) {
   const target = (event.target as Element).closest<HTMLElement>('[data-menu-target]')
@@ -98,7 +100,7 @@ function toggleMode(id: string, frame?: Frame) {
         ('axis' in layer.frame.tree || pane.group.tabs.length > 1)
       "
       class="dk-grip"
-      :title="menuEnabled() ? '拖动整个悬浮组合，点击打开组合菜单' : '拖动整个悬浮组合'"
+      :title="frameMenu ? '拖动整个悬浮组合，点击打开组合菜单' : '拖动整个悬浮组合'"
       :data-menu-target="layer.frame.id"
       :draggable="native && !!layer.frame.parked && allowed(layer.frame.id, 'move')"
       @mousedown.prevent

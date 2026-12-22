@@ -18,11 +18,16 @@ export interface MenuRow {
 }
 const edges: Record<Edge, string> = { left: '左', right: '右', top: '上', bottom: '下' }
 
+type MenuController = DockApi & Pick<DockController, 'state' | 'menuFor' | 'linkChannels'>
+
+/** 只配置了条件命令时，标题栏也跟随筛选结果隐藏空菜单入口。 */
+export function hasMenu(dock: MenuController, id: string, type?: string) {
+  const config = dock.menuFor(type)
+  return config === true || (!!config && config.length > 0 && menuRows(dock, id).length > 0)
+}
+
 /** 命令只负责显示与调用。同样的业务权限在公开方法内部也会检查。 */
-export function menuRows(
-  dock: DockApi & Pick<DockController, 'state' | 'menuFor' | 'linkChannels'>,
-  id: string,
-): MenuRow[] {
+export function menuRows(dock: MenuController, id: string): MenuRow[] {
   const context = dock.getPanelInfo(id)
   if (!context) return []
   const { tab, groupId, grouped, windowId, floating, top, locked, maximized } = context
@@ -107,7 +112,7 @@ export function menuRows(
       button('关闭整组', () => dock.closeGroup(id), !groupId || !dock.allowed(groupId, 'close')),
     close: button('关闭', () => dock.close(id), !dock.allowed(id, 'close')),
   }
-  const entries = config === true ? (Object.keys(items) as DockMenuKey[]) : config
+  const entries = config === true ? (Object.keys(items) as DockMenuKey[]) : new Set(config)
   const rows: MenuRow[] = []
   for (const item of entries) {
     if (typeof item === 'string') {
