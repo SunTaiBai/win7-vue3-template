@@ -72,9 +72,9 @@
   background: var(--solid-hover);
 }
 
-.n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(.n-button--disabled):is(
-    :active,
-    .n-button--pressed
-  ) {
+.n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(.n-button--disabled):active,
+.n-button[style*='var(--button-solid-color)']:not(.n-button--color):not(
+    .n-button--disabled
+  ).n-button--pressed {
   background: var(--solid-pressed);
 }

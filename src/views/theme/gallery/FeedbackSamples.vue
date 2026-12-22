@@ -122,13 +122,14 @@ const titles = { success: '成功', info: '提示', warning: '警告', error: '�
       v-model:show="modal"
       preset="card"
       title="模态框示例"
-      style="width: min(420px, 90vw)"
+      style="width: 90vw; max-width: 420px"
     >
       弹窗内容
     </NModal>
     <NDrawer
       v-model:show="drawer"
-      width="min(350px,90vw)"
+      width="90vw"
+      style="max-width: 350px"
     >
       <NDrawerContent
         title="抽屉预览"

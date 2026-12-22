@@ -50,12 +50,12 @@ const sections = computed(() => [...new Set(visible.value.map(([, card]) => card
         placeholder="搜索名称，如 NSelect、表格"
       />
     </div>
-    <div class="my-4 flex flex-wrap gap-2">
+    <div class="-mx-1 my-3 flex flex-wrap">
       <button
         v-for="(label, id) in categories"
         :key="id"
         :aria-pressed="category === id && !query"
-        class="rounded-control px-3 py-1.5 text-sm"
+        class="m-1 rounded-control px-3 py-1.5 text-sm"
         :class="category === id && !query ? 'bg-primary text-on-primary' : 'bg-hover'"
         @click="selectCategory(id)"
       >

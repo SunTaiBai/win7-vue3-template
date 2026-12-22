@@ -248,6 +248,7 @@ async function upload() {
 </template>
 <style scoped>
 .list {
+  max-height: 52vh;
   max-height: clamp(300px, 52vh, 720px);
   overflow: auto;
   overscroll-behavior: contain;

@@ -77,7 +77,7 @@ function changeHex(event: Event) {
     >
       主题设置
     </h2>
-    <div class="m-3 flex gap-1 rounded-control bg-hover p-1">
+    <div class="m-3 flex space-x-1 rounded-control bg-hover p-1">
       <button
         v-for="(name, i) in sections"
         :key="name"
@@ -111,7 +111,7 @@ function changeHex(event: Event) {
             help="应用一套现有皮肤，替换当前自定义主色。"
           />
         </h3>
-        <div class="flex flex-wrap gap-4 p-1">
+        <div class="grid grid-cols-[repeat(auto-fill,2.5rem)] gap-4 p-1">
           <button
             v-for="(preset, key) in presets"
             :key="key"
@@ -138,7 +138,7 @@ function changeHex(event: Event) {
             help="选择颜色或输入六位 HEX 色值，用于按钮和菜单高亮。"
           />
         </h3>
-        <div class="control flex items-center gap-3 border border-default px-2">
+        <div class="control flex items-center space-x-3 border border-default px-2">
           <NColorPicker
             style="width: 26px; height: 24px"
             :value="tokens.colors.primary"
@@ -172,7 +172,7 @@ function changeHex(event: Event) {
             "
           />
         </h3>
-        <div class="flex items-center gap-4">
+        <div class="flex items-center space-x-4">
           <NSlider
             :min="s.min"
             :max="s.max"

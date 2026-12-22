@@ -20,14 +20,17 @@ const modes = { light: '浅色', dark: '深色', system: '系统' }
       :aria-pressed="preferences.mode === key"
       :class="
         cn(
-          'control flex flex-1 items-center justify-center gap-1',
+          'control flex flex-1 items-center justify-center',
           preferences.mode === key &&
             'bg-primary text-on-primary hover:bg-primary-hover hover:text-on-hover active:bg-primary-pressed active:text-on-pressed',
         )
       "
       @click="setMode(key)"
     >
-      <BaseIcon :name="key" />
+      <BaseIcon
+        class="mr-1"
+        :name="key"
+      />
       {{ label }}
     </button>
   </div>

@@ -129,7 +129,8 @@ if (import.meta.env.DEV) {
   background: rgb(var(--color-foreground) / 0.028);
 }
 .wrap {
-  width: min(1080px, 90%);
+  width: 90%;
+  max-width: 1080px;
   margin: auto;
 }
 header {
@@ -141,7 +142,6 @@ strong,
 button {
   display: flex;
   align-items: center;
-  gap: 10px;
 }
 header .wrap {
   height: 66px;
@@ -149,6 +149,9 @@ header .wrap {
 }
 strong {
   font-size: 18px;
+}
+strong svg {
+  margin-right: 10px;
 }
 strong svg,
 h2 span {
@@ -162,6 +165,7 @@ button:hover {
   background: rgb(var(--color-hover));
 }
 main {
+  padding: 10vh 0;
   padding: clamp(42px, 10vh, 110px) 0;
 }
 h1 {
@@ -170,8 +174,13 @@ h1 {
 }
 nav {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(238px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(238px, 1fr));
   gap: 22px;
+}
+@media (max-width: 265px) {
+  nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 a {
   color: inherit;

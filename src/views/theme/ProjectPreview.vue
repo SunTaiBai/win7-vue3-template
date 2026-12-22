@@ -81,7 +81,7 @@ function showDialog() {
 <template>
   <section class="min-w-0">
     <div class="mb-4 flex items-center justify-between border-b border-default pb-3">
-      <h3 class="flex items-center gap-2 font-semibold">
+      <h3 class="flex items-center space-x-2 font-semibold">
         项目组件与交互
         <HelpTip
           label="项目组件"
@@ -89,15 +89,18 @@ function showDialog() {
         />
       </h3>
       <button
-        class="control flex items-center gap-2 border border-primary px-3 text-accent hover:bg-primary/20"
+        class="control flex items-center border border-primary px-3 text-accent hover:bg-primary/20"
         @click="visible = true"
       >
-        <BaseIcon name="open" />
+        <BaseIcon
+          class="mr-2"
+          name="open"
+        />
         打开弹窗
       </button>
     </div>
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 text-accent">
+      <div class="flex items-center space-x-3 text-accent">
         <span class="text-sm text-secondary">BaseIcon</span>
         <BaseIcon
           v-for="name in ['layers', 'reset', 'open', 'light', 'dark', 'system'] as const"
@@ -110,12 +113,12 @@ function showDialog() {
     <div
       role="group"
       aria-label="实心按钮预览"
-      class="mb-4 flex flex-wrap gap-3"
+      class="-mx-1.5 -mt-1.5 mb-2.5 flex flex-wrap"
     >
       <div
         v-for="type in buttonTypes"
         :key="type"
-        class="grid gap-1.5 text-center"
+        class="m-1.5 grid gap-1.5 text-center"
       >
         <NButton
           :type="type"
@@ -126,13 +129,13 @@ function showDialog() {
         <span class="text-xs text-secondary">{{ type }}</span>
       </div>
     </div>
-    <div class="mb-4 flex flex-wrap gap-2">
+    <div class="mb-4 flex space-x-2">
       <NButton disabled>禁用按钮</NButton>
       <NPopover trigger="click">
         <template #trigger><NButton>浮层预览</NButton></template>
         <div
           class="grid gap-3"
-          style="width: min(560px, 75vw)"
+          style="width: 75vw; max-width: 560px"
         >
           <ModeSwitch />
           <PreviewTable />
@@ -149,7 +152,7 @@ function showDialog() {
     />
     <div
       v-if="tab === 'basic'"
-      class="flex flex-wrap gap-2"
+      class="flex space-x-2"
     >
       <button
         class="control bg-primary/20 px-3"
@@ -210,7 +213,7 @@ function showDialog() {
     v-model:show="visible"
     preset="card"
     title="组件预览"
-    style="width: min(680px, 94vw)"
+    style="width: 94vw; max-width: 680px"
   >
     <div class="grid gap-4">
       <ModeSwitch />

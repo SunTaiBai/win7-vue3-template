@@ -161,7 +161,6 @@ function choose(key: string, alpha = token.value?.alpha ?? 100) {
 label {
   display: flex;
   align-items: center;
-  gap: 8px;
   min-width: 0;
   font-size: 13px;
 }
@@ -171,6 +170,9 @@ label {
   padding: 0 9px;
   border: 1px solid rgb(var(--color-foreground) / 16%);
   border-radius: 6px;
+}
+label {
+  gap: 8px;
 }
 .color-trigger span {
   overflow: hidden;
@@ -182,6 +184,7 @@ label {
   flex: none;
 }
 i {
+  margin-right: 8px;
   width: 16px;
   height: 16px;
   flex: none;
@@ -221,12 +224,14 @@ i {
   padding: 3px;
 }
 .swatches {
+  max-height: 350px;
   max-height: min(350px, calc(100vh - 180px));
   overflow-y: auto;
   scrollbar-width: thin;
 }
 @media (max-width: 560px) {
   .swatches {
+    max-height: 30vh;
     max-height: clamp(68px, calc(50vh - 164px), 300px);
   }
 }

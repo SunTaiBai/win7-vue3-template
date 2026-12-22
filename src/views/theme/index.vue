@@ -40,9 +40,9 @@ function showGallery(useNaive: boolean) {
 <template>
   <div class="lab bg-background text-body text-foreground">
     <header class="border-b border-default bg-surface">
-      <div class="wrap flex items-center justify-between gap-2 py-3">
+      <div class="wrap flex items-center justify-between space-x-2 py-3">
         <h1
-          class="flex min-w-0 items-center gap-3 text-base sm:text-xl"
+          class="flex min-w-0 items-center space-x-3 text-base sm:text-xl"
           :title="version"
         >
           <RouterLink
@@ -55,15 +55,18 @@ function showGallery(useNaive: boolean) {
           <span class="truncate">{{ title }}</span>
         </h1>
         <button
-          class="control flex shrink-0 items-center gap-2 text-sm text-accent"
+          class="control flex shrink-0 items-center text-sm text-accent"
           @click="resetTheme"
         >
-          <BaseIcon name="reset" />
+          <BaseIcon
+            class="mr-2"
+            name="reset"
+          />
           恢复默认
         </button>
       </div>
       <nav
-        class="wrap flex gap-2 pb-2 text-sm md:hidden"
+        class="wrap flex space-x-2 pb-2 text-sm md:hidden"
         aria-label="实验室快捷导航"
       >
         <button
@@ -94,7 +97,7 @@ function showGallery(useNaive: boolean) {
       >
         <section class="rounded-lg border border-default bg-surface p-4">
           <h2>主色色阶</h2>
-          <div class="mt-4 flex gap-0.5 sm:gap-1">
+          <div class="mt-4 flex space-x-0.5 sm:space-x-1">
             <div
               v-for="(color, level) in tokens.scale"
               :key="level"
@@ -118,7 +121,7 @@ function showGallery(useNaive: boolean) {
             class="-mx-4 -mt-4 flex flex-wrap items-center justify-between gap-3 rounded-t-lg border-b border-default bg-surface px-4 py-3 md:sticky md:top-0 md:z-20"
           >
             <h2>组件预览</h2>
-            <div class="flex gap-1 rounded-control bg-hover p-1">
+            <div class="flex space-x-1 rounded-control bg-hover p-1">
               <button
                 v-for="(name, i) in ['自定义组件', 'Naive UI 组件']"
                 :key="name"
@@ -164,8 +167,10 @@ function showGallery(useNaive: boolean) {
   padding-right: 14px;
 }
 .wrap {
-  width: min(1410px, 95%);
-  margin-inline: auto;
+  width: 95%;
+  max-width: 1410px;
+  margin-left: auto;
+  margin-right: auto;
 }
 @media (max-width: 767px) {
   .wrap {
