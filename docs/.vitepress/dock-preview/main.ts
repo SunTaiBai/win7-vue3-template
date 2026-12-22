@@ -21,6 +21,7 @@ import LinkedDesk from './linkage/LinkedDesk.vue'
 import MenuDesk from './MenuDesk.vue'
 import MergeDesk from './MergeDesk.vue'
 import QuickDesk from './quick/QuickDesk.vue'
+import WindowApiDesk from './quick/WindowApiDesk.vue'
 import RouteDesk from './RouteDesk.vue'
 import { routes } from './routes'
 import ScreenDesk from './ScreenDesk.vue'
@@ -44,6 +45,7 @@ const demos = {
   'float-group': FloatGroupDesk,
   windows: WindowDesk,
   screens: ScreenDesk,
+  'window-api': WindowApiDesk,
   joint: JointDesk,
 }
 const name = new URLSearchParams(location.search).get('demo')

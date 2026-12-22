@@ -24,7 +24,7 @@ const initial = workspace(group('trend'), [
   },
 ])
 const screen = computed(() => desk.value?.getWindows().find((w) => w.id === 'monitor'))
-function blank() {
+function openTrendWindow() {
   const id = desk.value?.openWindow()
   if (id) desk.value?.openInWindow('trend', id)
 }
@@ -45,7 +45,7 @@ function blank() {
       >
         {{ screen?.open ? '定位设备副屏' : '打开设备副屏' }}
       </button>
-      <button @click="blank">新建副屏并放入曲线</button>
+      <button @click="openTrendWindow">新建副屏并放入曲线</button>
       <button
         :disabled="!screen"
         @click="desk?.recallWindow('monitor')"
@@ -54,5 +54,33 @@ function blank() {
       </button>
       <button @click="desk?.resetLayout()">重置示例</button>
     </template>
+    <template #empty="{ windowId, locked }">
+      <button
+        type="button"
+        class="open-curve"
+        :disabled="locked"
+        @click="desk?.openInWindow('trend', windowId)"
+      >
+        {{ windowId ? '在副屏打开曲线' : '在主屏打开曲线' }}
+      </button>
+    </template>
   </DockLayout>
 </template>
+
+<style scoped>
+.open-curve {
+  padding: 7px 14px;
+  border-radius: 6px;
+  background: var(--dk-paper);
+  border: 1px solid var(--dk-blue);
+  color: var(--dk-blue);
+  cursor: pointer;
+}
+.open-curve:hover {
+  background: var(--dk-soft);
+}
+.open-curve:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+</style>
