@@ -112,6 +112,8 @@ const device = computed(() => devices.find((d) => d.id === selection.value))
 
 ### 4. 将实例弹到独立窗口
 
+本例显式开启 `context-menu` 并设置 `:max-windows="2"`。业务代码也能通过 `desk.value?.setChannel('trend', 'B')` 改变曲线所属组。参见[菜单与 API 对照表](./api.md#菜单命令对照表)。
+
 在用户点击按钮时调用 `desk?.popout('tree-1')` 和 `desk?.popout('trend')`，参数是实例 ID。主工作台和它弹出的窗口共用同一份联动数据，无需再转发消息。
 
 **联动范围**　每个工作台独立维护各组的最新值。两次「单独运行」创建的是两个工作台，即使组名相同也不会互通。保存布局可以保留组别，设备选择只保存在当前会话中。刷新整个页面后，本示例会重新使用初始设备。

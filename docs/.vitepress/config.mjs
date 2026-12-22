@@ -42,6 +42,7 @@ const guides = [
     collapsed: false,
     items: [
       { text: '工作台接入', link: '/dock-layout' },
+      { text: '菜单、副屏与默认布局', link: '/dock-layout/integration' },
       { text: '拖拽操作示例', link: '/dock-layout/drag' },
       { text: '联动组与独立窗口', link: '/dock-layout/linkage' },
     ],

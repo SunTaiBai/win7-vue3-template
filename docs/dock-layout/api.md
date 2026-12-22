@@ -18,18 +18,23 @@ import type { DockPanel, DockState, DockStorage, DockTab } from '@/components/Do
 
 ### 属性
 
-| 属性                   | 说明                                                                            | 类型                                            | 默认值              |
-| ---------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------- |
-| `panels`               | [手动注册](../dock-layout.md#手动注册和初始布局)的组件列表                      | `DockPanel[]`                                   | `[]`                |
-| `auto-register-routes` | 读取路由自身的 [meta.dock](../dock-layout.md#在路由里注册)                      | `boolean`                                       | `false`             |
-| `initial-layout`       | 首次布局和恢复默认布局的来源，已有存档优先                                      | `DockState`                                     | `workspace()`       |
-| `center-id`            | 指定中心**实例** ID，提供后显示[模式切换](../dock-layout.md#自由布局和固定中心) | `string`                                        | 无                  |
-| `fixed-center`         | 初始固定中心，显式传值会覆盖初始布局的 `fixed`，需要 `center-id`                | `boolean`                                       | 沿用初始布局        |
-| `storage-key`          | 页面或工作台标识，同页多个工作台请分别指定                                      | `string`                                        | `location.pathname` |
-| `user-id`              | 隔离不同用户的布局和方案                                                        | `string`                                        | 空字符串            |
-| `storage`              | 自定义[存储接口](#存储接口)                                                     | `DockStorage`                                   | `localStorage`      |
-| `auto-save`            | 操作后自动保存，关闭时仍可手动保存和读取                                        | `boolean`                                       | `false`             |
-| `before-close`         | 每个待关闭实例的检查，在面板自身的检查后执行                                    | `(tab: DockTab) => boolean \| Promise<boolean>` | 无                  |
+| 属性                   | 说明                                                                                            | 类型                                            | 默认值              |
+| ---------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------- |
+| `panels`               | [手动注册](../dock-layout.md#手动注册和初始布局)的组件列表                                      | `DockPanel[]`                                   | `[]`                |
+| `auto-register-routes` | 读取路由自身的 [meta.dock](../dock-layout.md#在路由里注册)                                      | `boolean`                                       | `false`             |
+| `initial-layout`       | [默认文件或布局对象](./integration.md#替换默认文件)，用于首次加载和恢复默认，有存档时优先读存档 | `DockState \| string`                           | `workspace()`       |
+| `context-menu`         | [启用并编排标题菜单](#自定义菜单)，`true` 打开全部内置命令                                      | `DockMenuConfig`                                | `false`             |
+| `link-channels`        | 联动组菜单的选项，按顺序显示                                                                    | `readonly string[]`                             | `['A','B','C','D']` |
+| `toolbar`              | 显示主屏内置工具栏及其插槽                                                                      | `boolean`                                       | `true`              |
+| `library`              | 显示各屏左侧的添加组件抽屉                                                                      | `boolean`                                       | `true`              |
+| `max-windows`          | [同时打开的独立窗口数量](#独立窗口)，主屏和页内浮窗不计入，0 禁止新开                           | `number`                                        | `1`                 |
+| `center-id`            | 指定中心**实例** ID，提供后显示[模式切换](../dock-layout.md#自由布局和固定中心)                 | `string`                                        | 无                  |
+| `fixed-center`         | 初始固定中心，显式传值会覆盖初始布局的 `fixed`，需要 `center-id`                                | `boolean`                                       | 沿用初始布局        |
+| `storage-key`          | 页面或工作台标识，同页多个工作台请分别指定                                                      | `string`                                        | `location.pathname` |
+| `user-id`              | 隔离不同用户的布局和方案                                                                        | `string`                                        | 空字符串            |
+| `storage`              | 自定义[存储接口](#存储接口)，传 `false` 关闭内置读写、保存按钮和命名方案                        | `DockStorage \| false`                          | `localStorage`      |
+| `auto-save`            | 操作后自动保存，关闭时仍可手动保存和读取                                                        | `boolean`                                       | `false`             |
+| `before-close`         | 每个待关闭实例的检查，在面板自身的检查后执行                                                    | `(tab: DockTab) => boolean \| Promise<boolean>` | 无                  |
 
 ### 插槽
 
@@ -45,19 +50,20 @@ import type { DockPanel, DockState, DockStorage, DockTab } from '@/components/Do
 
 | 事件     | 参数                         | 触发时机                                                                                        |
 | -------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `ready`  | `(state: DockState) => void` | 默认布局或存档加载完成后触发，切换用户或存储键重新加载时也触发。                                |
 | `change` | `(state: DockState) => void` | 布局状态改变后发送独立快照。调整大小时可能连续触发，写入后端可使用 `auto-save` 配合 `storage`。 |
 
 ## 布局与实例
 
 ### 创建布局
 
-| 函数                        | 返回值      | 说明                                                                             |
-| --------------------------- | ----------- | -------------------------------------------------------------------------------- |
-| `group(...items)`           | `Group`     | 参数是一个或多个注册 ID 或 `DockTab`，首项默认激活。                             |
-| `split(a, b, axis, ratio?)` | `DockNode`  | 两侧均可放组或分屏。`'x'` 左右，`'y'` 上下。`ratio` 是第一块的占比，默认 `0.5`。 |
-| `workspace(root?)`          | `DockState` | 传入根节点，或省略得到空白工作区。默认无浮窗、未锁定、未固定。                   |
+| 函数                         | 返回值      | 说明                                                                             |
+| ---------------------------- | ----------- | -------------------------------------------------------------------------------- |
+| `group(...items)`            | `Group`     | 参数是一个或多个注册 ID 或 `DockTab`，首项默认激活。                             |
+| `split(a, b, axis, ratio?)`  | `DockNode`  | 两侧均可放组或分屏。`'x'` 左右，`'y'` 上下。`ratio` 是第一块的占比，默认 `0.5`。 |
+| `workspace(root?, screens?)` | `DockState` | 主屏分区和[副屏配置](#独立窗口)数组。可省略参数得到空白工作区。                  |
 
-`DockNode` 是标签组 `Group` 或分区 `Split`。`DockState` 包含 `version`、`root`、`windows`、`locked` 和 `fixed`。建议用以上函数创建初始布局，后续用 [getLayout](#布局与方案) 获取快照。
+`DockNode` 是标签组 `Group` 或分区 `Split`。`DockState` 包含 `version`、`root`、`windows`、`locked`、`fixed` 和可选的 `screens`。`screens` 记录副屏 ID 与窗口选项，`windows` 中同 ID 的分区树是该屏的停靠区，带 `host` 的浮窗属于对应的副屏。建议用以上函数创建初始布局，后续用 [getLayout](#布局与方案) 获取快照。
 
 ### 面板配置
 
@@ -72,6 +78,7 @@ import type { DockPanel, DockState, DockStorage, DockTab } from '@/components/Do
 | `enabled`                | 是否加入注册表                                                                          | `boolean`                                       | `true`                     |
 | `group`                  | 抽屉分组名                                                                              | `string`                                        | 组件                       |
 | `order`                  | 抽屉排列顺序，较小的在前                                                                | `number`                                        | `0`                        |
+| `contextMenu`            | 单独覆盖此组件的右键和「…」菜单，传 `false` 关闭                                        | `DockMenuConfig`                                | 继承工作台                 |
 | `instanceMode`           | [实例范围](#实例范围)                                                                   | `'window' \| 'global' \| 'multiple'`            | `'window'`                 |
 | `multiple`               | 兼容旧配置，显式 `true` 对应 `multiple`，`false` 对应 `global`。优先使用 `instanceMode` | `boolean`                                       | 未设置                     |
 | `defaultMode`            | 调用 `open()` 新建时的显示方式                                                          | `'dock' \| 'float'`                             | `'dock'`                   |
@@ -134,48 +141,140 @@ const panels: DockPanel[] = [
 ]
 ```
 
-请保存打开方法返回的实例 ID。主副屏的同类组件有相同的 `type` 和不同的 `id`。窗口级组件移入、拖拽或整组收回时，如果目标窗口已有同类组件，操作会停止，两边的内容都保留。刷新页面不会自动打开浏览器副屏，已保存的副屏实例会作为浮窗保留在主屏。
+请保存打开方法返回的实例 ID。主副屏的同类组件有相同的 `type` 和不同的 `id`。窗口级组件移入、拖拽或整组收回时，如果目标窗口已有同类组件，操作会停止，两边的内容都保留。刷新后已保存的副屏仍保留自己的布局。在「副屏」中重新打开即可。
 
 ## 工作台方法
 
-可操作示例包括[指定停靠位置](./drag.md#停靠)、[悬浮打开](./drag.md#悬浮)、[合并标签](./drag.md#组合标签)、[拆分标签](./drag.md#拆分标签)和[跨窗口拖拽](./drag.md#独立窗口之间来回拖拽)。
+父页面用 `ref<DockApi>()`，在模板上绑定 `<DockLayout ref="desk" />`。工作台子组件可以在 `setup` 中调用 `useDockLayout()`。两种入口和自定义菜单的第二个参数提供相同的方法。
 
-在父组件中使用 `ref<InstanceType<typeof DockLayout>>()` 绑定 `<DockLayout ref="dock">`，由 `dock.value` 调用。工作台子组件可以在 `setup` 中调用 `useDockLayout()` 获取同一个 `DockController`。完整用例见[业务按钮示例](../dock-layout.md#业务接口)。
+```ts
+import { ref } from 'vue'
+import type { DockApi } from '@/components/DockLayout'
+
+const desk = ref<DockApi>()
+
+function showTrend() {
+  const id = desk.value?.open('trend')
+  if (id) desk.value?.setChannel(id, 'B')
+}
+```
 
 ### 打开与移动
 
-`open` 接收**注册 ID**，返回**实例 ID**。下表的 `id` 和 `target` 都使用实例 ID，作用于整组时也可用布局中的组 ID。操作会遵守锁定、固定和面板权限。
+`open` 使用注册 ID，返回值是实例 ID。下面的 `id` 和 `target` 使用实例 ID，作用于整组时也可用布局中的组 ID。位置参数 `side` 见 [面板配置](#面板配置)。
 
-| 方法                              | 行为                                                                                               | 返回值                |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------- |
-| `open(type, params?, title?)`     | 首次打开可传业务属性和标题。已有单实例时定位原件，不替换参数。未注册或不能新建时可能无返回值       | `string \| undefined` |
-| `activate(id)`                    | 定位标签，恢复已最小化的组合，显示自动隐藏的面板                                                   | `void`                |
-| `refresh(id)`                     | 重新挂载业务组件，本地状态重建                                                                     | `void`                |
-| `close(id, others?)`              | 异步请求关闭，传 `true` 时尝试关闭同组其他可关闭标签                                               | `Promise<void>`       |
-| `dock(id, side, target?)`         | 按 `Position` 直接停靠，省略目标则相对主工作区                                                     | `void`                |
-| `merge(id, target)`               | 将来源并入目标标签组                                                                               | `void`                |
-| `float(id)`                       | 拆出为当前窗口内的自由浮窗                                                                         | `void`                |
-| `setMode(id, mode)`               | `'float'` 自由悬浮，`'dock'` 启用拖拽停靠。无停靠区时直接停靠                                      | `void`                |
-| `openInWindow(type, host, mode?)` | 在指定窗口添加组件，默认 `'dock'`，也可传 `'float'`。空字符串表示主屏                              | `string \| undefined` |
-| `moveToWindow(id, host, mode?)`   | 将已有实例移入指定窗口，保留原参数和组件状态。窗口 ID 可从 `popouts.targets.keys()` 获取           | `void`                |
-| `popout(id)`                      | 在[独立窗口](../dock-layout.md#独立窗口与跨窗口拖动)打开。放在直接点击事件中调用，避免被浏览器拦截 | `void`                |
-| `park(id, edge)`                  | 传 `Edge` 自动隐藏到四边，传 `'bottom-bar'` 最小化                                                 | `void`                |
-| `restore(id)`                     | 恢复收起的面板或让浮窗重新停靠                                                                     | `void`                |
-| `maximize(id)`                    | 在最大化和原尺寸间切换                                                                             | `void`                |
+| 方法                          | 行为                                                                                      | 返回值                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------ |
+| `open(type, params?, title?)` | 按注册配置和实例范围打开，已存在时定位且保留原参数                                        | `string \| undefined`          |
+| `activate(id)`                | 定位标签，恢复已最小化的组合或显示自动隐藏的面板                                          | `void`                         |
+| `getPanelInfo(id)`            | 读取实例和所属组、窗口、悬浮、置顶、最大化及锁定状态                                      | `DockMenuContext \| undefined` |
+| `setTitle(id, title)`         | 更新实例标题，面板内部也可用 `useDockPanel().setTitle()`                                  | `void`                         |
+| `allowed(id, action)`         | 按锁定、固定和面板权限判断是否可操作。可查 `move`、`float`、`close`、`resize`、`maximize` | `boolean`                      |
+| `dock(id, side, target?)`     | 相对目标或主屏直接停靠，`center` 表示合并                                                 | `void`                         |
+| `merge(id, target)`           | 将来源并入目标标签组                                                                      | `void`                         |
+| `setMode(id, mode)`           | `float` 自由悬浮，`dock` 启用拖拽停靠。无停靠区时直接停靠                                 | `void`                         |
+| `park(id, edge)`              | 传 `Edge` 自动隐藏到四边，传 `bottom-bar` 最小化                                          | `void`                         |
+
+### 菜单命令对照表
+
+`context-menu` 接受布尔值或有序数组。数组中的字符串使用下列命令名。多个标签才会出现拆分操作，浮窗才会出现置顶等操作。隐藏菜单不限制直接调用。打开窗口和关闭组件还会检查窗口上限、浏览器弹窗权限和关闭钩子。
+
+| 菜单键        | 菜单项                             | 直接调用                                                 |
+| ------------- | ---------------------------------- | -------------------------------------------------------- |
+| `refresh`     | 刷新组件                           | `refresh(id)`，重新挂载实例                              |
+| `moveToMain`  | 移回主工作台                       | `moveToMain(id, edge?)`，默认右侧                        |
+| `popoutGroup` | 整组在独立窗口打开                 | `popoutGroup(id)`，传组内任一标签 ID                     |
+| `popout`      | 在独立窗口打开、组合在独立窗口打开 | `popout(id)`，组合手柄传浮窗 ID                          |
+| `pin`         | 固定组件、解除固定                 | `setPinned(id, true)` 或 `setPinned(id, false)`          |
+| `channel`     | 联动组                             | `setChannel(id, 'B')`，也可用自定义非空组名              |
+| `alwaysOnTop` | 窗口置顶、取消置顶                 | `setAlwaysOnTop(id, true)` 或 `false`，只影响页内浮窗    |
+| `restore`     | 重新停靠                           | `restore(id)`，也能恢复已收起的面板                      |
+| `float`       | 独立悬浮、窗口内悬浮               | `float(id)`，在所在屏内自由悬浮                          |
+| `floatGroup`  | 整组悬浮                           | `floatGroup(id)`                                         |
+| `maximize`    | 最大化、还原                       | `maximize(id)` 在两种状态间切换，`unmaximize()` 直接还原 |
+| `minimize`    | 最小化                             | `minimize(id)`                                           |
+| `dock`        | 整体停靠、窗口内停靠               | `dockToEdge(id, 'right')`，相对当前屏幕                  |
+| `split`       | 拆分标签                           | `splitTab(id, 'bottom')`，相对所属标签组                 |
+| `autoHide`    | 自动隐藏                           | `autoHide(id, 'left')`                                   |
+| `closeOthers` | 关闭组内其他标签                   | `closeOthers(id)`，跳过受保护的同组标签                  |
+| `closeGroup`  | 关闭整组                           | `closeGroup(id)`，有任一项受保护时保留整组               |
+| `close`       | 关闭                               | `close(id)`，传 `close(id, true)` 等同于关闭其他标签     |
+
+`close`、`closeGroup`、`closeOthers` 返回 `Promise<boolean>`，只有实际关闭成功才为 `true`。`popout` 和 `popoutGroup` 返回窗口 ID 或 `undefined`。其余菜单方法直接执行，无返回值。
+
+### 自定义菜单
+
+`DockMenuConfig` 可以混排内置命令和自定义项。[试用菜单示例](./integration.md#配置标题菜单)
+
+```ts
+import type { DockMenuConfig } from '@/components/DockLayout'
+
+const menu: DockMenuConfig = [
+  'refresh',
+  {
+    label: '移到下方',
+    visible: ({ grouped }) => grouped,
+    disabled: ({ locked, tab }) => locked || !!tab?.pinned,
+    onSelect: ({ id }, api) => api.splitTab(id, 'bottom'),
+  },
+  'close',
+]
+```
+
+| 自定义项    | 类型                                              | 用途                         |
+| ----------- | ------------------------------------------------- | ---------------------------- |
+| `label`     | `string`                                          | 显示文字                     |
+| `visible?`  | `(ctx: DockMenuContext) => boolean`               | 返回 `false` 时隐藏          |
+| `disabled?` | `boolean \| ((ctx: DockMenuContext) => boolean)`  | 禁用但仍显示                 |
+| `onSelect`  | `(ctx: DockMenuContext, api: DockApi) => unknown` | 执行业务操作，可返回 Promise |
+
+`DockMenuContext` 提供 `id`、`tab?`、`groupId?`、`grouped`、`windowId`、`frameId?`、`floating`、`top`、`maximized`、`locked`。主屏的 `windowId` 是空字符串。组合手柄可能没有单个 `tab`。修改上下文中的副本不会改变布局。
+
+### 独立窗口
+
+[配置主副屏并打开示例](./integration.md#配置主屏和副屏) · [练习跨窗拖拽](./drag.md#独立窗口之间来回拖拽)
+
+| 方法                              | 行为                                                                           | 返回值                |
+| --------------------------------- | ------------------------------------------------------------------------------ | --------------------- |
+| `openWindow()`                    | 创建空白副屏                                                                   | `string \| undefined` |
+| `openWindow(id)`                  | 打开已配置的副屏，已打开时定位。未知 ID 返回 `undefined`                       | `string \| undefined` |
+| `openWindow(options)`             | 按 `DockWindowOptions` 新建窗口，已有同 ID 时复用，不覆盖现有内容              | `string \| undefined` |
+| `canOpenWindow(id?)`              | 检查当前是否允许创建或定位，浏览器是否拦截需以实际返回值为准                   | `boolean`             |
+| `getWindows()`                    | 列出副屏配置、是否打开 `open` 及当前实例 ID 数组 `panelIds`，不含主屏          | `DockWindowInfo[]`    |
+| `openInWindow(type, host, mode?)` | 在已打开的屏幕添加组件，`host` 为空字符串表示主屏。默认 `dock`，也可传 `float` | `string \| undefined` |
+| `moveToWindow(id, host, mode?)`   | 移入一个已有实例，保留组件状态。目标为空且使用 `dock` 时直接铺满               | `void`                |
+| `recallWindow(id)`                | 将副屏内容收回主屏。发生冲突时两边都不改                                       | `boolean`             |
+| `closeWindow(id)`                 | 经过权限和关闭检查后删除该副屏与其中内容。只关闭组件请用 `close`               | `Promise<boolean>`    |
+
+`DockWindowOptions` 适用于 `workspace(root, screens)` 和 `openWindow(options)`。各字段均可省略。
+
+| 字段              | 说明                                                          |
+| ----------------- | ------------------------------------------------------------- |
+| `id`              | 稳定的窗口 ID。省略时自动生成，可通过 `getWindows()` 查询     |
+| `title`           | 副屏标题。省略时浏览器标题随组件变化                          |
+| `width`、`height` | 请求的初始窗口尺寸，默认 900 × 600 px，实际以浏览器为准       |
+| `root`            | 副屏停靠树，传 `group`、`split` 或省略留空                    |
+| `windows`         | 副屏中的页内浮窗列表，类型为 `Frame[]`，工作台自动填写 `host` |
 
 ### 布局与方案
 
-| 方法                | 行为                                       | 返回值                       |
-| ------------------- | ------------------------------------------ | ---------------------------- |
-| `setFixed(fixed)`   | 设置是否固定中心，要求已配置 `center-id`   | `void`                       |
-| `toggleLock()`      | 切换工作台锁定状态                         | `void`                       |
-| `equalize()`        | 均分支持调整的分区                         | `void`                       |
-| `undo()` / `redo()` | 撤销或重做，无可用记录时跳过               | `Promise<void> \| undefined` |
-| `getLayout()`       | 返回布局快照，可用 `JSON.stringify` 导出   | `DockState`                  |
-| `loadLayout(json)`  | 读取单份布局的 JSON **字符串**并校验       | `Promise<void>`              |
-| `saveLayout(name?)` | 保存当前布局，非空名称会创建或覆盖同名方案 | `Promise<void>`              |
-| `removePlan(name)`  | 删除命名方案并触发保存                     | `void`                       |
-| `resetLayout()`     | 恢复初始布局，保留命名方案                 | `Promise<void>`              |
+| 方法                               | 行为                                                           | 返回值                                    |
+| ---------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| `getLayout()`                      | 独立快照，修改返回值不影响页面                                 | `DockState`                               |
+| `getLayoutJSON(pretty?)`           | 获取单份布局的 JSON 字符串，传 `true` 使用与文件导出相同的缩进 | `string`                                  |
+| `loadLayout(layout)`               | 应用布局对象或 JSON 文本，校验或关闭检查未通过时保留原状态     | `Promise<boolean>`                        |
+| `resetLayout()`                    | 恢复 `initial-layout`，保留命名方案                            | `Promise<boolean>`                        |
+| `isReady()`、`isLocked()`          | 查询存档读取和锁定状态。未就绪期间处于锁定状态                 | `boolean`                                 |
+| `setLocked(value)`、`toggleLock()` | 设定或切换工作台锁定状态                                       | `void`                                    |
+| `setFixed(fixed)`                  | 设置是否固定中心，要求已配置 `center-id`                       | `void`                                    |
+| `equalize(id?)`                    | 均分可调整分区，可只指定一个分区 ID                            | `void`                                    |
+| `canUndo()`、`canRedo()`           | 查询是否允许撤销或重做                                         | `boolean`                                 |
+| `undo()`、`redo()`                 | 撤销或重做，无可用记录时跳过                                   | `Promise<boolean> \| undefined`           |
+| `getPlans()`                       | 获取内置命名方案的副本                                         | `Array<{ name: string, layout: string }>` |
+| `saveLayout(name?)`                | 使用内置存储保存当前布局，非空名称会创建或覆盖同名方案         | `Promise<void>`                           |
+| `removePlan(name)`                 | 删除命名方案并触发保存                                         | `void`                                    |
+
+只保存业务布局时使用 `getLayoutJSON()` 即可。[替换项目默认文件](./integration.md#替换默认文件) · [单份 JSON 往返示例](./integration.md#获取和应用-json)
 
 ## 面板上下文
 
@@ -219,7 +318,7 @@ watch(
 
 ## 存储接口
 
-`storage` 接受 `DockStorage`，工作台会生成包含用户和页面的键。下例改为仅在当前浏览器会话保存，传入 `<DockLayout :storage="storage" auto-save />` 即可使用。替换为后端时，`load` 和 `save` 也可返回 Promise。
+`storage` 省略时默认使用本地存储。传 `false` 后不读写内置存档，`auto-save` 和 `saveLayout()` 不会写入。传 `DockStorage` 可自定义存储位置，工作台会生成包含用户和页面的键。下例改为仅在当前浏览器会话保存，传入 `<DockLayout :storage="storage" auto-save />` 即可使用。替换为后端时，`load` 和 `save` 也可返回 Promise。
 
 ```ts
 import type { DockStorage } from '@/components/DockLayout'
@@ -230,12 +329,12 @@ const storage: DockStorage = {
 }
 ```
 
-| 接口                               | 数据约定                                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `load(key)`                        | 返回之前保存的完整字符串，没有记录时返回 `null`。                                                     |
-| `save(key, data)`                  | 原样保存 `data`，其中包含当前布局和所有命名方案。                                                     |
-| `getLayout()` / `loadLayout(json)` | 只处理单份布局，用于[导入与导出](../dock-layout.md#保存与恢复)。不要把存储记录直接传给 `loadLayout`。 |
+| 接口                                   | 数据约定                                                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `load(key)`                            | 返回之前保存的完整字符串，没有记录时返回 `null`。                                                     |
+| `save(key, data)`                      | 原样保存 `data`，其中包含当前布局和所有命名方案。                                                     |
+| `getLayoutJSON()` / `loadLayout(json)` | 只处理单份布局，用于[导入与导出](../dock-layout.md#保存与恢复)。不要把存储记录直接传给 `loadLayout`。 |
 
-布局包含分区、实例 ID、参数、活动标签、浮窗位置、隐藏和锁定状态。请勿把敏感信息放入实例参数。表单内容、联动数据、浏览器窗口句柄和撤销历史不随布局恢复。刷新主页面后，独立窗口中的分区会作为页内浮窗恢复。
+布局包含分区、实例 ID、参数、活动标签、浮窗位置、隐藏和锁定状态。请勿把敏感信息放入实例参数。表单内容、联动数据、浏览器窗口句柄和撤销历史不随布局恢复。重新载入含 `screens` 的快照时，副屏等待点击「打开」后显示。没有副屏记录的旧版快照仍按页内浮窗恢复。
 
 类型定义见 [types.ts](../../src/components/DockLayout/types.ts)，工作台控制器入口见 [controller.ts](../../src/components/DockLayout/workspace/controller.ts)。
