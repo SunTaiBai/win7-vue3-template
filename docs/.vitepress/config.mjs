@@ -155,7 +155,7 @@ export default defineConfig({
     lineNumbers: true,
     config(md) {
       // 为表格保留表头，窄屏时每条记录按字段纵向排列。
-      md.core.ruler.after('inline', 'field-labels', ({ tokens }) => {
+      md.core.ruler.after('inline', 'field-labels', ({ tokens, env }) => {
         let headers = []
         let column = 0
         for (const [index, token] of tokens.entries()) {
@@ -166,6 +166,17 @@ export default defineConfig({
           } else if (token.type === 'tr_open') {
             column = 0
           } else if (token.type === 'td_open') {
+            // 工作台接口表的首列既是检索名称，也是指向具体方法或字段的链接。
+            if (column === 0 && env.frontmatter?.pageClass === 'dock-reference') {
+              const name = tokens[index + 1].children
+                ?.find((part) => part.type === 'code_inline')
+                ?.content.match(/^[\w-]+/)?.[0]
+              if (name) {
+                const row = tokens[index - 1]
+                row.attrSet('id', `${headers[0]}-${name}`)
+                row.attrSet('tabindex', '-1')
+              }
+            }
             token.attrSet('data-label', headers[column++])
           }
         }
