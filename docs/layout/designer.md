@@ -19,8 +19,8 @@ import LayoutPreview from '../.vitepress/components/LayoutPreview.vue'
 </main>
 
 <style scoped>
-.design-page{max-width:1720px;margin:auto;padding:26px clamp(12px,2.6vw,44px) 40px}
-.design-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.design-page{max-width:1720px;margin:auto;padding:26px 2.6vw 40px;padding:26px clamp(12px,2.6vw,44px) 40px}
+.design-title{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
 .design-title h1{font-size:24px;line-height:1.5;font-weight:650}
 .design-title a{font-size:14px;color:var(--vp-c-brand-1)}
 .design-page p{margin-top:6px;font-size:14px;line-height:1.6;color:var(--vp-c-text-2)}

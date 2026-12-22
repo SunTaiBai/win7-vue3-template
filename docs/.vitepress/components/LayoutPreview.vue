@@ -62,6 +62,8 @@ const input = ref<HTMLInputElement>()
 const source = ref<HTMLTextAreaElement>()
 const device = ref(0)
 const width = ref(0)
+/** 以整个设计器决定分栏，以画布宽度决定缩放，避免展开源码时反复切换。 */
+const studioWidth = ref(0)
 const wide = ref(false)
 const expanded = ref(!!props.designer)
 const notice = ref('')
@@ -84,9 +86,13 @@ let observer: ResizeObserver
 let timer: ReturnType<typeof setTimeout>
 onMounted(() => {
   if (window.innerWidth < 640) device.value = 2
-  observer = new ResizeObserver(([entry]) => {
-    width.value = entry?.contentRect.width ?? 0
+  observer = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.target === root.value) studioWidth.value = entry.contentRect.width
+      else width.value = entry.contentRect.width
+    }
   })
+  if (root.value) observer.observe(root.value)
   if (stage.value) observer.observe(stage.value)
   document.addEventListener('fullscreenchange', syncFullscreen)
 })
@@ -189,7 +195,15 @@ function settings() {
 <template>
   <section
     ref="root"
-    :class="['vp-raw', 'studio', { designer, wide, expanded }]"
+    :class="[
+      'vp-raw',
+      'studio',
+      {
+        wide,
+        split: (designer || wide) && expanded && studioWidth >= 1050,
+        narrow: studioWidth <= 600,
+      },
+    ]"
     aria-label="布局设计器"
   >
     <div class="tools">

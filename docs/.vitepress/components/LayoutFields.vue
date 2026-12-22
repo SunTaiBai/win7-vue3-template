@@ -177,21 +177,22 @@ function hint(field: Field, value: unknown) {
 </template>
 <style scoped>
 .lookup {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 12px;
   border-bottom: 1px solid var(--vp-c-divider);
 }
 .lookup input[type='search'] {
-  flex: 1;
   min-width: 0;
   background: var(--vp-c-bg-soft);
   border-radius: 6px;
   padding: 6px 9px;
 }
 .lookup label {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
   align-items: center;
   gap: 5px;
 }

@@ -23,6 +23,15 @@
 
 运行 `npm run dev`，在应用地址后加 `/admin`。看到“设备列表”就说明父路由和子页面已经接通。正式接入时把 `DevicePage.vue` 换成自己的业务页。
 
+::: tip 在 Chromium 72 上验证
+Vite 开发服务的热更新脚本包含旧内核无法解析的可选链语法。如果控制台提示 `@vite/client` 出现 `Unexpected token .`，请使用生产预览。
+
+- 试用内置演示时，依次运行 `npm run docs:build` 和 `npm run preview -- --outDir docs/.vitepress/dist`，在终端显示的本地地址后打开 [`/layout/designer.html`](./designer.md)。应用中的 `/layout` 演示路由仅在开发时注册。
+- 验证自己的路由时，按上例接入 `/admin`，依次运行 `npm run build` 和 `npm run preview`，打开预览地址下的 `/admin`。修改源码后需重新构建。
+
+项目入口已加载 [浏览器兼容补丁](../../src/core/browser.ts)。在独立入口复用布局时，也要在应用初始化前加载该模块。
+:::
+
 ## 以后只改一个文件
 
 打开[布局设计器](./designer.md)，修改配置后下载 `layout.ts`，替换 `src/config/layout.ts`。也可以手写以下内容。

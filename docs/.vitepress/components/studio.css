@@ -14,11 +14,13 @@
   color: var(--vp-c-text-1);
   font-size: 13px;
   line-height: 1.55;
-  container-type: inline-size;
 }
 .studio.wide {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 100;
   margin: 0;
   overflow: auto;
@@ -36,7 +38,14 @@
 .studio :deep(button) {
   display: flex;
   align-items: center;
-  gap: 6px;
+}
+.studio .primary svg,
+.options input {
+  margin-right: 6px;
+}
+.foot select,
+.bar span {
+  margin-left: 8px;
 }
 .tools,
 .foot,
@@ -45,7 +54,6 @@
 .buttons {
   flex-wrap: wrap;
   padding: 11px 14px;
-  gap: 10px;
 }
 .tools,
 .bar,
@@ -60,7 +68,10 @@
 .choices,
 .actions {
   flex-wrap: wrap;
-  gap: 2px;
+}
+.choices button,
+.actions button {
+  margin: 1px;
 }
 .tools .choices {
   background: var(--tint);
@@ -167,7 +178,6 @@
 }
 .tabs {
   padding: 0 10px;
-  gap: 2px;
   border-bottom: 1px solid var(--stroke);
   flex-wrap: wrap;
 }
@@ -184,12 +194,15 @@
 .options {
   min-height: 44px;
   font-size: 12px;
-  gap: 16px;
   color: var(--vp-c-text-2);
   padding: 7px 16px;
 }
 .options button {
   padding: 4px 8px;
+}
+.options > * + *,
+.buttons > * + * {
+  margin-left: 10px;
 }
 .options input {
   accent-color: var(--vp-c-brand-1);
@@ -249,48 +262,38 @@
 .buttons button:first-child {
   border: 1px solid var(--stroke);
 }
-@container (min-width:1050px) {
-  .designer.expanded .workspace,
-  .wide.expanded .workspace {
-    grid-template-columns: minmax(0, 1fr) clamp(340px, 29%, 460px);
-  }
-  .designer .editor,
-  .wide .editor {
-    height: auto;
-    min-height: 0;
-    border-top: 0;
-    border-left: 1px solid var(--stroke);
-    contain: size;
-  }
+.split .workspace {
+  grid-template-columns: minmax(0, 1fr) 32%;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 29%, 460px);
 }
-@container (max-width:600px) {
-  .tools {
-    padding: 9px;
-    gap: 7px;
-  }
-  .studio :deep(button) {
-    font-size: 12px;
-    padding: 6px;
-  }
-  .tools .choices {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .foot {
-    gap: 6px;
-  }
-  .foot span {
-    width: 100%;
-    order: 3;
-  }
-  .tabs {
-    padding: 4px 6px;
-    justify-content: space-between;
-  }
-  .bar {
-    gap: 5px;
-  }
-  .editor {
-    height: 440px;
-  }
+.split .editor {
+  height: auto;
+  min-height: 0;
+  border-top: 0;
+  border-left: 1px solid var(--stroke);
+  contain: size;
+}
+.narrow .tools {
+  padding: 9px;
+}
+.studio.narrow :deep(button) {
+  font-size: 12px;
+  padding: 6px;
+}
+.narrow .tools .choices {
+  width: 100%;
+  margin-bottom: 7px;
+  justify-content: space-between;
+}
+.narrow .foot span {
+  margin-top: 6px;
+  width: 100%;
+  order: 3;
+}
+.narrow .tabs {
+  padding: 4px 6px;
+  justify-content: space-between;
+}
+.narrow .editor {
+  height: 440px;
 }
