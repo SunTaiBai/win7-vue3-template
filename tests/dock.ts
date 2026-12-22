@@ -213,6 +213,47 @@ void test('固定中心与关闭检查保护整个标签组，只有成功的操
   }
 })
 
+void test('业务管理布局时不访问存储，默认 JSON、对象、导入与重置使用相同校验', async () => {
+  const scope = effectScope()
+  const notices: string[] = []
+  const initial = workspace(split(group('a'), group('b'), 'x', 0.35))
+  const session = scope.run(() =>
+    useWorkspace(
+      { initialLayout: JSON.stringify(initial), storage: false, autoSave: true },
+      computed(() => panels),
+      (msg) => notices.push(msg),
+      () => {},
+    ),
+  )
+  assert.ok(session)
+  try {
+    const { store } = session
+    assert.equal(store.ready.value, true)
+    assert.equal(store.storageEnabled.value, false)
+    assert.deepEqual(store.getLayout(), initial)
+    assert.equal(store.getLayoutJSON(true), JSON.stringify(initial, null, 2))
+    const saved = store.getLayout()
+    saved.windows.push({ id: 'float', tree: group('c'), ...box })
+    assert.equal(store.getLayout().windows.length, 0)
+    assert.equal(await store.loadLayout(saved), true)
+    saved.windows.length = 0
+    assert.equal(store.getLayout().windows.length, 1)
+    await store.saveLayout('不会写入本地')
+    assert.equal(store.plans.value.length, 0)
+    assert.deepEqual(notices, [])
+    const before = store.getLayoutJSON()
+    assert.equal(await store.loadLayout('{"version":1}'), false)
+    assert.equal(store.getLayoutJSON(), before)
+    assert.equal(notices.length, 1)
+    assert.equal(await store.resetLayout(), true)
+    assert.deepEqual(store.getLayout(), initial)
+    assert.equal(await store.loadLayout(before), true)
+    assert.equal(store.getLayoutJSON(), before)
+  } finally {
+    scope.stop()
+  }
+})
+
 void test('异步存储按用户和页面隔离，并忽略上一用户延迟返回的布局', async () => {
   const scope = effectScope()
   const store = new Map<string, string>()

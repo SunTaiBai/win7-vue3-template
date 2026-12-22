@@ -27,7 +27,7 @@ export function useWorkspace(
   notify: (text: string) => void,
   recallAll: () => void,
 ) {
-  const parse = (s: string) => parseLayout(s, panels.value, props.centerId)
+  const parse = (s: string | DockState) => parseLayout(s, panels.value, props.centerId)
   const state = shallowRef<DockState>(workspace())
   const focused = ref(props.centerId ?? '')
   const max = ref('')
@@ -37,7 +37,7 @@ export function useWorkspace(
   const past = shallowRef<DockState[]>([]),
     future = shallowRef<DockState[]>([])
   function initial() {
-    const base = copy(props.initialLayout ?? workspace())
+    const base = parseLayout(props.initialLayout ?? workspace(), panels.value, props.centerId, true)
     if (props.fixedCenter !== undefined) base.fixed = props.fixedCenter
     if (base.fixed && props.centerId && !tabs(base.root).some((t) => t.id === props.centerId)) {
       if (locate(base, props.centerId).frame) move(base, props.centerId, { side: 'center' })
@@ -50,7 +50,12 @@ export function useWorkspace(
   }
   function reset(value?: DockState) {
     recallAll()
-    state.value = value ?? initial()
+    try {
+      state.value = value ?? initial()
+    } catch {
+      state.value = workspace()
+      notify('默认布局无效，请检查组件注册和布局格式')
+    }
     focused.value = props.centerId ?? ''
     past.value = []
     future.value = []
@@ -82,26 +87,40 @@ export function useWorkspace(
   const { mayClose, closeTabs, ...access } = createPanelAccess(props, panels, state, ready, edit)
   async function replaceLayout(next: DockState, direction?: 'undo' | 'redo') {
     const before = state.value
-    if (locked.value) return
+    if (locked.value) return false
     const ids = new Map(allTabs(next).map((t) => [t.id, t.type]))
     const removed = allTabs(before).filter((t) => ids.get(t.id) !== t.type)
-    if (!(await mayClose(removed)) || before !== state.value) return
+    if (!(await mayClose(removed)) || before !== state.value) return false
     if (!direction) {
       commit(next)
-      return
+      return true
     }
     const [from, to] = direction === 'undo' ? [past, future] : [future, past]
     from.value = from.value.slice(0, -1)
     to.value = [...to.value, before]
     max.value = peek.value = ''
     commit(next, before, false)
+    return true
   }
-  async function loadLayout(raw: string) {
+  async function loadLayout(raw: string | DockState) {
+    let next: DockState
     try {
-      await replaceLayout(parse(raw))
+      next = parse(raw)
     } catch {
       notify('方案无效，请检查组件注册和布局格式')
+      return false
     }
+    return replaceLayout(next)
+  }
+  async function resetLayout() {
+    let next: DockState
+    try {
+      next = initial()
+    } catch {
+      notify('默认布局无效，请检查组件注册和布局格式')
+      return false
+    }
+    return replaceLayout(next)
   }
   function undo() {
     const last = past.value.at(-1)
@@ -166,7 +185,7 @@ export function useWorkspace(
     toggleLock: () => edit((s) => (s.locked = !s.locked), false),
     getLayout: () => copy(state.value),
     loadLayout,
-    resetLayout: () => replaceLayout(initial()),
+    resetLayout,
   }
   return { store, closeTabs }
 }

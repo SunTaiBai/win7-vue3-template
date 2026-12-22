@@ -44,7 +44,7 @@ function dismiss(_result: unknown) {
 function download() {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(
-    new Blob([JSON.stringify(dock.getLayout(), null, 2)], { type: 'application/json' }),
+    new Blob([dock.getLayoutJSON(true)], { type: 'application/json' }),
   )
   link.download = '工作台布局.json'
   link.click()
@@ -82,7 +82,9 @@ function save() {
         <AppIcon name="ion:chevron-down-outline" />
       </button>
       <button
+        v-if="dock.storageEnabled.value"
         title="保存布局"
+        :disabled="!dock.ready.value"
         @click="dock.saveLayout('')"
       >
         <AppIcon name="ion:save-outline" />
@@ -147,6 +149,7 @@ function save() {
       class="dk-menu dk-plans"
     >
       <form
+        v-if="dock.storageEnabled.value"
         class="dk-line"
         @submit.prevent="save"
       >

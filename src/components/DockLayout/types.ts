@@ -92,12 +92,14 @@ export interface DockStorage {
 export interface DockProps {
   panels?: DockPanel[]
   autoRegisterRoutes?: boolean
-  initialLayout?: DockState
+  /** 导出得到的布局对象或 JSON 文本。不会修改传入的对象。 */
+  initialLayout?: DockState | string
   centerId?: string
   fixedCenter?: boolean
   storageKey?: string
   userId?: string
-  storage?: DockStorage
+  /** 传 false 关闭内置读写，由业务保存 getLayoutJSON() 的结果。 */
+  storage?: DockStorage | false
   autoSave?: boolean
   beforeClose?: DockPanel['beforeClose']
 }

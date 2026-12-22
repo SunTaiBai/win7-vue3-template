@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "root": {
+    "id": "main-row",
+    "axis": "x",
+    "ratio": 0.195,
+    "a": {
+      "id": "group-tree",
+      "tabs": [
+        {
+          "id": "tree",
+          "type": "tree"
+        }
+      ],
+      "active": "tree"
+    },
+    "b": {
+      "id": "data-column",
+      "axis": "y",
+      "ratio": 0.595,
+      "a": {
+        "id": "top-row",
+        "axis": "x",
+        "ratio": 0.635,
+        "a": {
+          "id": "group-trend",
+          "tabs": [
+            {
+              "id": "trend",
+              "type": "trend"
+            },
+            {
+              "id": "history",
+              "type": "history"
+            }
+          ],
+          "active": "trend"
+        },
+        "b": {
+          "id": "group-info",
+          "tabs": [
+            {
+              "id": "info",
+              "type": "info"
+            }
+          ],
+          "active": "info"
+        }
+      },
+      "b": {
+        "id": "bottom-row",
+        "axis": "x",
+        "ratio": 0.635,
+        "a": {
+          "id": "group-alarm",
+          "tabs": [
+            {
+              "id": "alarm",
+              "type": "alarm"
+            },
+            {
+              "id": "log",
+              "type": "log"
+            }
+          ],
+          "active": "alarm"
+        },
+        "b": {
+          "id": "group-live",
+          "tabs": [
+            {
+              "id": "live",
+              "type": "live"
+            }
+          ],
+          "active": "live"
+        }
+      }
+    }
+  },
+  "windows": [],
+  "fixed": false,
+  "locked": false
+}

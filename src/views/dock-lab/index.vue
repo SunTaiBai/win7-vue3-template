@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 
-import { DockLayout, group, split, workspace } from '@/components/DockLayout'
+import { DockLayout } from '@/components/DockLayout'
 import AppIcon from '@/components/icons/AppIcon.vue'
 import { useTheme } from '@/core'
+
+// “布局方案 → 导出 JSON”得到的文件可以直接替换这里的默认值。
+import initial from './default-layout.json?raw'
 
 import type { DockPanel } from '@/components/DockLayout'
 
@@ -72,19 +75,6 @@ const panels = (
     },
   ] satisfies DockPanel[]
 ).map((p) => ({ ...p, group: '设备监控' }))
-const initial = workspace(
-  split(
-    group('tree'),
-    split(
-      split(group('trend', 'history'), group('info'), 'x', 0.635),
-      split(group('alarm', 'log'), group('live'), 'x', 0.635),
-      'y',
-      0.595,
-    ),
-    'x',
-    0.195,
-  ),
-)
 </script>
 <template>
   <DockLayout

@@ -8,7 +8,13 @@ const fail = (): never => {
 }
 const sides = ['left', 'right', 'top', 'bottom']
 // 外部文件和缓存使用同一入口，禁止重名节点、递归过深和未注册组件。
-export function parseLayout(raw: string, catalog: Map<string, DockPanel>, centerId?: string) {
+export function parseLayout(
+  input: string | DockState,
+  catalog: Map<string, DockPanel>,
+  centerId?: string,
+  initial = false,
+) {
+  const raw = typeof input === 'string' ? input : JSON.stringify(input)
   if (raw.length > 2_000_000) fail()
   const state = JSON.parse(raw) as DockState
   const keys = new Set<string>(),
@@ -99,6 +105,6 @@ export function parseLayout(raw: string, catalog: Map<string, DockPanel>, center
     }
     for (const { tab } of legacyCenters) detach(state, tab.id)
   }
-  if (state.fixed && !tabs(state.root).some((t) => t.id === centerId)) fail()
+  if (!initial && state.fixed && !tabs(state.root).some((t) => t.id === centerId)) fail()
   return state
 }

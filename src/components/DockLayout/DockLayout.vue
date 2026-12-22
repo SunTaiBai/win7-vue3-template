@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementSize, useFullscreen } from '@vueuse/core'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import DockCanvas from './canvas/DockCanvas.vue'
 import { cssBox } from './canvas/surface'
@@ -12,8 +12,11 @@ import { createDock } from './workspace/controller'
 import type { Surface } from './canvas/surface'
 import type { DockProps } from './types'
 
-const props = withDefaults(defineProps<DockProps>(), { fixedCenter: undefined })
-const emit = defineEmits<{ change: [state: ReturnType<typeof dock.getLayout>] }>()
+const props = withDefaults(defineProps<DockProps>(), { fixedCenter: undefined, storage: undefined })
+const emit = defineEmits<{
+  change: [state: ReturnType<typeof dock.getLayout>]
+  ready: [state: ReturnType<typeof dock.getLayout>]
+}>()
 const root = ref<HTMLElement>()
 const dock = createDock(props)
 const { state, peek, versions, message, focus, show, hideSoon } = dock
@@ -41,6 +44,15 @@ const instances = computed(() =>
     }
   }),
 )
+onMounted(() => {
+  watch(
+    dock.ready,
+    (ready) => {
+      if (ready) emit('ready', dock.getLayout())
+    },
+    { immediate: true, flush: 'post' },
+  )
+})
 watch(state, () => {
   emit('change', dock.getLayout())
 })
