@@ -35,6 +35,9 @@ export function usePointer(
     const dragRoot =
       onDrop && start.pointerType === 'mouse' ? stage.value?.closest('.dk-root') : null
     const before = state.value
+    // 捕获在按下的标题上，保留普通点击，拖出当前浏览器后仍可收到移动和松手。
+    const capture = dragRoot ? (start.currentTarget as HTMLElement | null) : null
+    capture?.setPointerCapture?.(start.pointerId)
     let moved = false
     function move(e: PointerEvent) {
       if (e.pointerId !== start.pointerId) return
@@ -58,6 +61,9 @@ export function usePointer(
       win.removeEventListener('pointercancel', abort)
       win.removeEventListener('blur', abort)
       win.removeEventListener('keydown', key)
+      capture?.removeEventListener('lostpointercapture', abort)
+      if (capture?.hasPointerCapture?.(start.pointerId))
+        capture.releasePointerCapture(start.pointerId)
       cancel = undefined
       if (moved) {
         dragRoot?.classList.remove('dk-grabbing')
@@ -79,6 +85,7 @@ export function usePointer(
       if (e.key === 'Escape') abort()
     }
     cancel = abort
+    capture?.addEventListener('lostpointercapture', abort)
     win.addEventListener('pointermove', move)
     win.addEventListener('pointerup', up)
     win.addEventListener('pointercancel', abort)

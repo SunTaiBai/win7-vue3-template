@@ -60,7 +60,7 @@ const rails = ['top', 'left', 'right', 'bottom', 'bottom-bar'] as const
 function begin(e: PointerEvent, id: string) {
   if (surface.value.compact && !locate(state.value, id).frame) return
   focus(id)
-  if (!native.value || e.pointerType !== 'mouse') drag(e, id)
+  drag(e, id)
 }
 function openMenu(event: MouseEvent, id: string) {
   menu.value?.show(event, id)

@@ -28,6 +28,10 @@ const dock = useDockLayout()
 const { state, allowed, title, panels: registry, show, hideSoon } = dock
 const max = computed(() => props.surface.maximized)
 
+// 整个浮窗由指针捕获驱动。拆分内部区域或单个标签时保留原生跨窗口拖放。
+const nativePane = computed(
+  () => props.native && (props.layer.frame?.parked || props.layer.frame?.tree !== props.pane.group),
+)
 function activeTitle(g: Group) {
   const tab = g.tabs.find((t) => t.id === g.active)
   return tab ? title(tab) : '组件'
@@ -66,7 +70,7 @@ function toggleMode(id: string, frame?: Frame) {
       'dk-narrow': pane.w < 280,
     }"
     :style="cssBox({ ...pane, h: 0 }, layer.z + 2, layer.origin)"
-    :draggable="native && allowed(pane.group.id, 'move')"
+    :draggable="nativePane && allowed(pane.group.id, 'move')"
     @mouseenter="layer.frame?.parked && show(layer.frame.id)"
     @mouseleave="layer.frame?.parked && hideSoon()"
     @pointerdown="emit('begin', $event, pane.group.id)"
@@ -83,7 +87,8 @@ function toggleMode(id: string, frame?: Frame) {
       "
       class="dk-grip"
       title="拖动整个悬浮组合，点击打开组合菜单"
-      :draggable="native && allowed(layer.frame.id, 'move')"
+      :draggable="native && !!layer.frame.parked && allowed(layer.frame.id, 'move')"
+      @mousedown.prevent
       @pointerdown.stop="emit('begin', $event, layer.frame.id)"
       @dragstart.stop="emit('startDrag', $event, layer.frame.id)"
       @dragend.stop="emit('endDrag')"
@@ -111,7 +116,9 @@ function toggleMode(id: string, frame?: Frame) {
           :data-tab-id="t.id"
           role="tab"
           :aria-selected="pane.group.active === t.id"
-          :draggable="native && allowed(t.id, 'move')"
+          :draggable="
+            (nativePane || (native && pane.group.tabs.length > 1)) && allowed(t.id, 'move')
+          "
           @pointerdown.stop="emit('begin', $event, t.id)"
           @dragstart.stop="emit('startDrag', $event, t.id)"
           @dragend.stop="emit('endDrag')"

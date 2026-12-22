@@ -7,7 +7,10 @@
     grab;
 }
 /* 标题拖动经过按钮、图表和分隔线时，保持同一只抓手。 */
-:is(.dk-bar, .dk-tabs [role='tab'], .dk-grip, .dk-popup-header strong):active,
+.dk-bar:active,
+.dk-tabs [role='tab']:active,
+.dk-grip:active,
+.dk-popup-header strong[draggable='true']:active,
 .dk-root.dk-grabbing,
 .dk-root.dk-grabbing * {
   cursor:
@@ -25,15 +28,12 @@
 .dk-mirror {
   user-select: none;
 }
-.dk-window.dk-moving:has(.dk-dragging) {
+.dk-window.dk-moving.dk-docking {
   background: transparent;
   box-shadow: none;
 }
-.dk-window.dk-in-flight {
-  opacity: 0;
-  pointer-events: none;
-}
-.dk-window:is(.dk-moving, .dk-in-flight) .dk-handle:before {
+.dk-mirror *,
+.dk-window.dk-moving .dk-handle:before {
   pointer-events: none;
 }
 .dk-x {
@@ -111,6 +111,7 @@
   left: 0;
   z-index: 10001;
   pointer-events: none;
+  max-width: 320px;
   max-width: min(320px, 80vw);
   padding: 5px 10px;
   overflow: hidden;

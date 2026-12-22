@@ -28,7 +28,7 @@ function edge(r: Rect, x: number, y: number, d: number): Position | undefined {
 export function useDropTargets(
   dock: DockController,
   surface: Surface,
-  stage: Ref<HTMLElement | undefined>,
+  stage: Pick<Ref<HTMLElement | undefined>, 'value'>,
 ) {
   const { state } = dock
   function startPoint(event: MouseEvent, id: string): DragSource | undefined {
@@ -56,7 +56,10 @@ export function useDropTargets(
     }
   }
   // 两种拖动方式共用目标命中逻辑。坐标总是相对接收窗口，不依赖屏幕位置或缩放比例。
-  function project(event: MouseEvent, source: DragSource): DropTarget | undefined {
+  function project(
+    event: Pick<MouseEvent, 'clientX' | 'clientY' | 'shiftKey' | 'altKey'>,
+    source: DragSource,
+  ): DropTarget | undefined {
     const el = stage.value
     const { layers, rootBox, id: destination } = surface.value
     const { id } = source

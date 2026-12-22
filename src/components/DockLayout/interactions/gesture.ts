@@ -1,6 +1,5 @@
-import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
 
-import { clamp } from '../layout/geometry'
 import { startFloatDrag } from './floatDrag'
 import { usePointer } from './pointer'
 import { useDropTargets } from './targets'
@@ -22,7 +21,7 @@ function dragTitle(host: HTMLElement, text: string) {
     height = el.offsetHeight
   return {
     el,
-    follow({ clientX: x, clientY: y }: MouseEvent) {
+    follow({ clientX: x, clientY: y }: Pick<MouseEvent, 'clientX' | 'clientY'>) {
       const left =
         x + width + 16 <= doc.documentElement.clientWidth ? x + 14 : Math.max(0, x - width - 14)
       const top =
@@ -37,32 +36,35 @@ export function useGesture(
   surface: Surface,
   stage: Ref<HTMLElement | undefined>,
 ) {
-  const { locked, transfer } = dock
-  const drop = shallowRef<DropTarget>()
+  const { transfer } = dock
+  const { preview } = dock
+  const drop = computed(() =>
+    preview.value?.host === surface.value.id ? preview.value.target : undefined,
+  )
   let badge: ReturnType<typeof dragTitle> | undefined
   let moving: HTMLElement | undefined
-  let stopFloatDrag: (() => void) | undefined
+  let motion: ReturnType<typeof startFloatDrag> | undefined
   const { track, divide, stretch } = usePointer(dock, surface, stage, clearPreview)
   const { startPoint, project, apply } = useDropTargets(dock, surface, stage)
   const native = computed(() => dock.popouts.targets.size > 0)
   const type = 'application/x-jsj-dock'
   function clearPreview() {
-    stopFloatDrag?.()
-    stopFloatDrag = undefined
+    motion?.dispose()
+    motion = undefined
     badge?.el.remove()
     badge = undefined
     if (dock.dragging.value.size) dock.dragging.value = new Set()
     if (moving) {
-      moving.classList.remove('dk-moving', 'dk-in-flight')
+      moving.classList.remove('dk-moving', 'dk-docking')
       moving.style.removeProperty('transform')
       moving = undefined
     }
-    drop.value = undefined
+    preview.value = undefined
   }
   // 浮窗本身已经是预览。只有命中新的停靠位置时才刷新指示器。
-  function showDrop(target?: DropTarget) {
+  function showDrop(target?: DropTarget, host = surface.value.id) {
     if (target?.moving && !target.anchor && !target.guide) target = undefined
-    const last = drop.value
+    const last = preview.value?.host === host ? preview.value.target : undefined
     if (
       last &&
       target &&
@@ -72,18 +74,29 @@ export function useGesture(
       last.anchor?.side === target.anchor?.side
     )
       return
-    drop.value = target
+    preview.value = target ? { host, target } : undefined
   }
-  function projectDrag(e: MouseEvent, source: DragSource) {
-    const target = project(e, source)
-    showDrop(target)
-    if (source.floating && target?.moving) {
+  function projectDrag(e: PointerEvent, source: DragSource) {
+    const { floating } = source
+    if (!motion && floating && dock.canvases.size > 1) {
+      const host = surface.value.hosts.get(floating.id)
+      if (host) motion = startFloatDrag(host, dock.canvases.values(), floating.box, source)
+    }
+    const remote = motion?.follow(e, !!floating?.dockable && !e.altKey)
+    const point = remote
+      ? { clientX: remote.clientX, clientY: remote.clientY, altKey: e.altKey, shiftKey: e.shiftKey }
+      : e
+    const receiver = remote && useDropTargets(dock, remote.surface, { value: remote.stage })
+    const target = (receiver?.project ?? project)(point, source)
+    showDrop(target, remote?.surface.value.id)
+    if (!motion && floating && target?.moving) {
       if (!moving) {
-        moving = surface.value.hosts.get(source.floating.id)
+        moving = surface.value.hosts.get(floating.id)
         moving?.classList.add('dk-moving')
       }
       if (moving) {
-        const { x, y } = source.floating.box
+        moving.classList.toggle('dk-docking', !!target.dockable)
+        const { x, y } = floating.box
         moving.style.transform = `translate3d(${target.moving.x - x}px, ${target.moving.y - y}px, 0)`
       }
     }
@@ -92,61 +105,45 @@ export function useGesture(
     } else if (!dock.dragging.value.size) {
       dock.dragging.value = new Set(dock.selected(source.id).map((t) => t.id))
     }
-    return target
+    const parent = remote?.stage ?? stage.value
+    if ((!target?.moving || target.dockable) && parent) {
+      if (badge?.el.parentElement !== parent) {
+        badge?.el.remove()
+        badge = dragTitle(parent, source.label)
+      }
+      badge.follow(point)
+    } else if (badge) {
+      badge.el.remove()
+      badge = undefined
+    }
+    return () => {
+      if (!remote || dock.canvases.has(remote.surface.value.id))
+        (receiver?.apply ?? apply)(source.id, target)
+    }
   }
   function drag(e: PointerEvent, id: string) {
     const source = startPoint(e, id)
-    if (!source) return
-    let target: DropTarget | undefined
+    if (!source || (native.value && e.pointerType === 'mouse' && !source.floating)) return
+    let finish: (() => void) | undefined
     track(
       e,
       (_dx, _dy, event) => {
-        target = projectDrag(event, source)
-        if ((!target?.moving || target.dockable) && stage.value) {
-          badge ??= dragTitle(stage.value, source.label)
-          badge.follow(event)
-        } else if (badge) {
-          badge.el.remove()
-          badge = undefined
-        }
+        finish = projectDrag(event, source)
       },
-      () => apply(id, target),
+      () => finish?.(),
     )
   }
   // 仅传递本次手势标识。布局对象、参数与组件实例始终留在同一 Vue 应用中。
   function startDrag(event: DragEvent, id: string) {
     const source = startPoint(event, id)
-    if (!source || !event.dataTransfer || !native.value) {
+    if (!source || source.floating || !event.dataTransfer || !native.value) {
       event.preventDefault()
       return
     }
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData(type, source.token)
     const win = stage.value?.ownerDocument.defaultView ?? window
-    const { floating, offsetX, offsetY } = source
-    const host = floating && surface.value.hosts.get(floating.id)
-    if (host && floating && (!floating.dockable || event.altKey)) {
-      stopFloatDrag = startFloatDrag(
-        event.dataTransfer,
-        host,
-        dock.canvases.values(),
-        floating.box,
-        source,
-      )
-    } else if (host && floating) {
-      // 只有停靠拖动使用半透明的系统拖影。
-      const label = dragTitle(host, source.label).el
-      const left = clamp(offsetX + 14, 0, Math.max(0, floating.box.w - label.offsetWidth))
-      label.style.left = `${left}px`
-      label.style.top = `${offsetY + 18}px`
-      event.dataTransfer.setDragImage(host, offsetX, offsetY)
-      moving = host
-      // 必须在浏览器完成截图之后隐藏原件，保留拖动源直到 drop 或 dragend。
-      win.setTimeout(() => {
-        label.remove()
-        if (transfer.value === source) host.classList.add('dk-in-flight')
-      }, 0)
-    } else if (stage.value) {
+    if (stage.value) {
       const { el } = dragTitle(stage.value, source.label)
       event.dataTransfer.setDragImage(el, -14, -18)
       win.setTimeout(() => el.remove(), 0)
@@ -157,12 +154,6 @@ export function useGesture(
     const source = transfer.value
     if (!source || !event.dataTransfer?.types.includes(type)) return
     event.preventDefault()
-    // 自由悬浮时直到松手才需要计算落点，移出与移入窗口都不重排组件。
-    if (source.floating && !source.floating.dockable && !event.shiftKey && !locked.value) {
-      drop.value = undefined
-      event.dataTransfer.dropEffect = 'move'
-      return
-    }
     const target = project(event, source)
     showDrop(target)
     event.dataTransfer.dropEffect = target ? 'move' : 'none'
@@ -176,8 +167,8 @@ export function useGesture(
     apply(source.id, result)
   }
   function leave(event: DragEvent) {
-    if (!stage.value?.contains(event.relatedTarget as Node | null)) {
-      drop.value = undefined
+    if (drop.value && !stage.value?.contains(event.relatedTarget as Node | null)) {
+      preview.value = undefined
     }
   }
   function endDrag() {
