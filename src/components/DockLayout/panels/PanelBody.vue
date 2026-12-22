@@ -3,7 +3,7 @@ import { useElementSize } from '@vueuse/core'
 import { computed, onErrorCaptured, provide, ref, watch } from 'vue'
 
 import { useDockLayout } from '../workspace/controller'
-import { panelKey } from './panel'
+import { createPanelLink, panelKey } from './panel'
 
 import type { DockTab } from '../types'
 
@@ -13,7 +13,7 @@ const shown = computed(() => props.visible)
 const body = ref<HTMLElement>()
 const { width, height } = useElementSize(body)
 const panel = computed(() => dock.panels.value.get(props.tab.type))
-const channel = computed(() => props.tab.channel ?? 'A')
+const tab = computed(() => props.tab)
 const error = ref(false),
   mounted = ref(false)
 watch(
@@ -28,11 +28,10 @@ onErrorCaptured(() => {
   return false
 })
 provide(panelKey, {
-  tab: computed(() => props.tab),
+  tab,
   visible: shown,
   size: computed(() => ({ width: width.value, height: height.value })),
-  selection: computed(() => dock.channels.value.get(channel.value)),
-  publish: (data) => dock.channels.value.set(channel.value, data),
+  ...createPanelLink(tab, dock.channels),
   setTitle: (title) => dock.setTitle(props.tab.id, title),
 })
 </script>

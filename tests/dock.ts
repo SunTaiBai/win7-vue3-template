@@ -1,4 +1,4 @@
-import { computed, effectScope, reactive, shallowRef } from 'vue'
+import { computed, effectScope, reactive, ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import assert from 'node:assert/strict'
@@ -25,6 +25,7 @@ import { parseLayout } from '@/components/DockLayout/layout/validate'
 import { usePanelActions } from '@/components/DockLayout/panels/actions'
 import { createPanelCommands } from '@/components/DockLayout/panels/commands'
 import { instanceMode } from '@/components/DockLayout/panels/instances'
+import { createPanelLink } from '@/components/DockLayout/panels/panel'
 import { catalog } from '@/components/DockLayout/panels/registry'
 import { createWindowActions } from '@/components/DockLayout/windows/actions'
 import { usePlacement } from '@/components/DockLayout/windows/placement'
@@ -33,6 +34,36 @@ import { usePersistence } from '@/components/DockLayout/workspace/persistence'
 import { useWorkspace } from '@/components/DockLayout/workspace/store'
 
 import type { DockProps } from '@/components/DockLayout/types'
+
+void test('联动面板可直接读取默认组名，切组后只读写目标组，后挂载的面板也能读到选择', () => {
+  const channels = ref(new Map<string, unknown>())
+  const linked = (id: string, channel?: string) => {
+    const tab = ref({ id, type: 'sensor', channel })
+    return {
+      tab,
+      ...createPanelLink(
+        computed(() => tab.value),
+        channels,
+      ),
+    }
+  }
+  const tree = linked('tree')
+  const other = linked('other', 'B')
+  assert.equal(tree.channel.value, 'A')
+  assert.equal(tree.selection.value, undefined)
+  tree.publish('P-01')
+  other.publish('F-01')
+  const view = linked('view')
+  assert.equal(view.selection.value, 'P-01')
+  view.tab.value.channel = 'B'
+  assert.equal(view.channel.value, 'B')
+  assert.equal(view.selection.value, 'F-01')
+  view.publish('F-02')
+  assert.equal(other.selection.value, 'F-02')
+  assert.equal(tree.selection.value, 'P-01')
+  view.tab.value.channel = 'C'
+  assert.equal(view.selection.value, undefined)
+})
 
 void test('标签组可混用注册 ID 和实例配置，保存再加载后保留顺序、参数和激活项', () => {
   const details = { id: 'second', type: 'b', params: { device: 2 }, channel: 'B' }

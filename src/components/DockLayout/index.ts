@@ -1,6 +1,6 @@
 export { default as DockLayout } from './DockLayout.vue'
 export { group, split, workspace } from './layout/tree'
-export { useDockPanel } from './panels/panel'
+export { type DockPanelContext, useDockPanel } from './panels/panel'
 export type * from './types'
 export type { DockApi, DockApi as DockController } from './workspace/api'
 export { useDockApi as useDockLayout } from './workspace/api'
