@@ -335,6 +335,12 @@ const special: Record<string, string> = {
 }
 /** 优先匹配特殊名称，再按词组合变量说明。 */
 export function describe(key: string) {
+  // 字段来自组件库固定清单，说明与当前肤色无关，切换时复用翻译结果。
+  return (descriptions[key] ??= translate(key))
+}
+const descriptions: Record<string, string> = Object.create(null)
+
+function translate(key: string) {
   if (special[key]) return special[key]
   const terms = key.match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+/g) ?? []
   // 组件库常将类型、尺寸、交互状态放在属性名末尾。中文说明将它们移到属性前面。

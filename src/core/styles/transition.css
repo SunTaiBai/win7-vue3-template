@@ -2,6 +2,14 @@
  * @file 公共过渡动画。
  * @author SGJ
  */
+/* 换肤时让组件与根背景同步更新，避免深浅色交替时短暂出现反色。
+   保留弹层、抽屉等进入和离开的过渡。 */
+html.theme-switching body,
+html.theme-switching .control,
+html.theme-switching [class^='n-']:not([class*='-enter-active']):not([class*='-leave-active']),
+html.theme-switching [class*=' n-']:not([class*='-enter-active']):not([class*='-leave-active']) {
+  transition: none !important;
+}
 @media (prefers-reduced-motion: no-preference) {
   .control {
     transition: background-color var(--duration);

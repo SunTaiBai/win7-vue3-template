@@ -20,6 +20,10 @@ const VariableEditor = defineAsyncComponent(() => import('./theme/VariableEditor
 const sections = ['基础设置', '项目样式', 'Naive UI']
 /** 当前分区索引。 */
 const section = ref(0)
+// Chromium 72 能调用 matchMedia，但深浅两种查询都不会命中。保留「系统」以便跨设备导出。
+const supportsScheme =
+  typeof matchMedia === 'function' &&
+  matchMedia('(prefers-color-scheme: dark), (prefers-color-scheme: light)').matches
 /** 读取当前作用域的主题并通过统一入口更新。 */
 const {
   preferences: p,
@@ -102,6 +106,12 @@ function changeHex(event: Event) {
           />
         </h3>
         <ModeSwitch />
+        <p
+          v-if="!supportsScheme"
+          class="mt-2 text-xs text-secondary"
+        >
+          当前浏览器无法读取系统外观，选「系统」时使用浅色。
+        </p>
       </section>
       <section>
         <h3>

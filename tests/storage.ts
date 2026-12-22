@@ -213,13 +213,33 @@ void test('独立主题存储、重置均不修改全局记录', () => {
   assert.deepEqual(readOverrides(storage), { mode: 'light' })
 })
 
-void test('clean scoped variables', () => {
+void test('首次显式选择默认模式仍会保存，再次点击不重新计算主题', () => {
+  const pinia = createPinia()
+  const store = useThemeStore(pinia)
+  store.setMode(defaults.mode)
+  assert.equal(store.overrides.mode, defaults.mode)
+  const first = store.resolved
+  store.setMode(defaults.mode)
+  assert.equal(store.resolved, first)
+  disposePinia(pinia)
+})
+
+void test('主题只写变更的变量并移除失效字段', () => {
   const values = new Map<string, string>()
+  const writes: string[] = []
   const el = {
-    style: { setProperty: values.set.bind(values), removeProperty: values.delete.bind(values) },
+    style: {
+      setProperty(name: string, value: string) {
+        writes.push(name)
+        values.set(name, value)
+      },
+      removeProperty: values.delete.bind(values),
+    },
     classList: { toggle: () => false },
   } as unknown as HTMLElement
-  applyTheme(el, { '--old': '1' })
-  applyTheme(el, { '--new': '2' })
-  assert.deepEqual([...values], [['--new', '2']])
+  applyTheme(el, { '--old': '1', '--keep': '3', '--color': 'red' })
+  writes.length = 0
+  applyTheme(el, { '--new': '2', '--keep': '3', '--color': 'blue' })
+  assert.deepEqual(writes, ['--new', '--color'])
+  assert.deepEqual(Object.fromEntries(values), { '--new': '2', '--keep': '3', '--color': 'blue' })
 })

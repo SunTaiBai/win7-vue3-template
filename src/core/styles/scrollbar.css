@@ -12,3 +12,18 @@ body::-webkit-scrollbar-thumb {
 body::-webkit-scrollbar {
   width: 8px;
 }
+/* Chromium 72 在滚动区创建时决定是否使用原生滚动条。
+   两种模式都声明，轨道透明，避免从浅色切到深色后残留白色轨道。 */
+@supports not (color-scheme: dark) {
+  .lab ::-webkit-scrollbar,
+  .theme-variables ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+  .lab ::-webkit-scrollbar-thumb,
+  .theme-variables ::-webkit-scrollbar-thumb {
+    background: rgb(var(--color-disabled));
+    border-radius: 5px;
+  }
+}

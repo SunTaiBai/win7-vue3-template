@@ -50,7 +50,9 @@ export const useThemeStore = defineStore('theme', () => {
   /** 以当前作用域默认值补齐未指定的偏好。 */
   const preferences = computed(() => normalize(overrides.value, undefined, active.value?.defaults))
   /** 同时驱动页面 CSS 变量和组件主题的解析结果。 */
-  const resolved = computed(() => resolveTheme(preferences.value, system.value))
+  const resolved = computed(() =>
+    resolveTheme(preferences.value, preferences.value.mode === 'system' && system.value),
+  )
 
   /** 进入命名作用域并返回可重复调用的退出函数，退出时仅移除本次登记。 */
   function enterScope(name: string, defaults: PreferenceOverrides) {
@@ -67,6 +69,9 @@ export const useThemeStore = defineStore('theme', () => {
 
   /** 合并并校验偏好，移除值为 undefined 的覆盖项。 */
   function update(patch: PreferenceOverrides) {
+    // 只比较已保存的覆盖，首次主动选择与项目默认相同的值仍须记住。
+    const keys = Object.keys(patch) as (keyof PreferenceOverrides)[]
+    if (keys.every((key) => patch[key] === overrides.value[key])) return
     overrides.value = pickPreferences({ ...overrides.value, ...patch })
   }
 

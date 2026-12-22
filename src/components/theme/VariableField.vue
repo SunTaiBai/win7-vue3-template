@@ -94,7 +94,7 @@ function changeStop(index: number, e: Event) {
     :class="{ changed }"
     :data-path="field.path"
   >
-    <div class="flex items-start justify-between gap-1">
+    <div class="flex items-start justify-between space-x-1">
       <label
         :for="field.path"
         class="min-w-0 break-all font-mono text-xs font-semibold"
@@ -110,7 +110,7 @@ function changeStop(index: number, e: Event) {
       </button>
     </div>
     <p class="mt-1 text-xs leading-5 text-secondary">{{ field.help }}</p>
-    <div class="mt-2 flex items-center gap-2">
+    <div class="mt-2 flex items-center space-x-2">
       <template v-if="field.kind === 'background'">
         <button
           :aria-label="field.key + ' 切换纯色或渐变'"
@@ -146,7 +146,7 @@ function changeStop(index: number, e: Event) {
     </small>
     <div
       v-if="field.kind === 'background'"
-      class="mt-2 flex flex-wrap items-center gap-2 text-xs"
+      class="stops flex flex-wrap items-center text-xs"
     >
       <button
         class="text-accent"
@@ -168,12 +168,12 @@ function changeStop(index: number, e: Event) {
       />
       <label
         v-if="stops.length > 1"
-        class="flex items-center gap-1"
+        class="flex items-center"
       >
         角度
         <input
           type="number"
-          class="value"
+          class="value mx-1"
           style="width: 64px"
           :value="angle"
           @change="gradient(Number(($event.target as HTMLInputElement).value))"
@@ -184,6 +184,9 @@ function changeStop(index: number, e: Event) {
   </div>
 </template>
 <style scoped>
+.stops > * {
+  margin: 8px 8px 0 0;
+}
 .field {
   padding: 12px 4px;
   border-bottom: 1px solid rgb(var(--color-divider));

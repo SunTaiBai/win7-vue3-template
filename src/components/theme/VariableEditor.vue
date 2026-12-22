@@ -50,17 +50,20 @@ const keywords = computed(() =>
     .trim()
     .toLowerCase()
     .split(/\s+/)
+    .filter(Boolean)
     .map((word) => (word.startsWith('n-') ? word.replaceAll('-', '') : word)),
 )
 /** 叠加修改状态、分组和多关键词筛选。 */
-const matches = computed(() =>
-  fields.value.filter(
+const matches = computed(() => {
+  const words = keywords.value
+  if (!modified.value && !category.value && !words.length) return fields.value
+  return fields.value.filter(
     (f) =>
       (!modified.value || changes.value[f.path] !== undefined) &&
       (!category.value || category.value === f.group) &&
-      keywords.value.every((q) => `${f.group} N${f.path} ${f.help}`.toLowerCase().includes(q)),
-  ),
-)
+      words.every((q) => `${f.group} N${f.path} ${f.help}`.toLowerCase().includes(q)),
+  )
+})
 /** 当前最多渲染的字段数。 */
 const limit = ref(30)
 /** 用于管理滚动位置的字段列表。 */
@@ -146,7 +149,7 @@ async function upload() {
 </script>
 <template>
   <div
-    class="min-w-0 px-4 pb-4"
+    class="theme-variables min-w-0 px-4 pb-4"
     :class="{ 'lab-variables': inLab }"
   >
     <p class="mb-3 text-xs leading-5 text-secondary">
@@ -168,7 +171,7 @@ async function upload() {
       aria-label="选择变量分组"
       @update:value="(v) => (category = v ?? '')"
     />
-    <div class="my-3 flex flex-wrap justify-between gap-1 text-xs">
+    <div class="my-3 flex flex-wrap justify-between text-xs">
       <label>
         <input
           v-model="modified"
@@ -213,7 +216,7 @@ async function upload() {
         再显示 30 项
       </NButton>
     </div>
-    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-default pt-3">
+    <div class="actions mt-3 flex flex-wrap items-center border-t border-default pt-1">
       <NButton
         size="small"
         @click="file?.click()"
@@ -248,6 +251,10 @@ async function upload() {
   </div>
 </template>
 <style scoped>
+/* 旧版 Chromium 的 Flex 不支持 gap，换行时也要保留操作间距。 */
+.actions > * {
+  margin: 8px 8px 0 0;
+}
 .list {
   max-height: 52vh;
   max-height: clamp(300px, 52vh, 720px);

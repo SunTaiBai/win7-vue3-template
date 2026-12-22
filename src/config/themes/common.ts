@@ -20,10 +20,10 @@ export default defineCommonTheme({
   components: {
     // 组件圆角填 0–18 的整数，单位 px。省略后跟随 theme.ts 和首页圆角滑块。
     button: {
-      // radius: 8,
       // 按 NButton 的 type 配置实心按钮。不传 type 时使用 default。
       // 只填 background 时自动生成悬停和按下背景。聚焦沿用常态背景。
       // 文字自动选择黑或白，同一渐变请尽量使用明度接近的颜色。
+      // radius: 18,
       // default: { background: 'linear-gradient(110deg, #FFFFFF, #EDF2F9)' },
       // primary: { background: 'linear-gradient(110deg, #2563EB, #4338CA)' },
       // info: { background: 'linear-gradient(110deg, #0369A1, #075985)' },
