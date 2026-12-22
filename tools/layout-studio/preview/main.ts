@@ -2,6 +2,7 @@
  * @file 静态文档内独立运行的真实布局，内存路由和主题均不写入宿主。
  * @author SGJ
  */
+import '@/core/browser'
 import '@/core/styles/index.css'
 import '@/views/layout-demo/demo.css'
 

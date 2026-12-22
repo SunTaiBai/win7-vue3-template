@@ -1,4 +1,5 @@
 /** 与文档共用同一组示例源文件。各预览独立挂载，以免主题、路由和弹窗互相影响。 */
+import '@/core/browser'
 import '@/core/styles/index.css'
 
 import { createPinia } from 'pinia'

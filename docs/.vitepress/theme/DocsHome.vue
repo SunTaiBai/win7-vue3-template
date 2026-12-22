@@ -154,7 +154,12 @@ const references = computed(() =>
   max-width: 1440px;
   padding: 0 32px 48px;
   margin: auto;
-  --gap: clamp(20px, 2.4vw, 34px);
+  --gap: 24px;
+}
+@supports (width: clamp(20px, 2.4vw, 34px)) {
+  .docs-home {
+    --gap: clamp(20px, 2.4vw, 34px);
+  }
 }
 
 .intro {
@@ -177,6 +182,7 @@ h3 {
   line-height: 1.35;
 }
 h1 {
+  font-size: 4.3vw;
   font-size: clamp(34px, 4.3vw, 64px);
   letter-spacing: -0.015em;
 }
@@ -192,6 +198,7 @@ p {
 }
 .intro p {
   margin-top: 14px;
+  font-size: 18px;
   font-size: clamp(16px, 1.4vw, 21px);
 }
 .actions,
@@ -200,14 +207,18 @@ p {
 .references h3 {
   display: flex;
   align-items: center;
-  gap: 16px;
 }
 .actions {
   margin-top: 30px;
 }
+.actions a + a {
+  margin-left: 16px;
+}
+.actions .topic-icon {
+  margin-right: 10px;
+}
 .actions a {
   justify-content: center;
-  gap: 10px;
   min-height: 52px;
   padding: 0 28px;
   border: 1px solid var(--vp-c-divider);
@@ -232,6 +243,7 @@ p {
 }
 .actions .vpi-arrow-right {
   font-size: 21px;
+  margin-left: 10px;
 }
 
 .docs-home > section {
@@ -239,6 +251,7 @@ p {
   border-top: 1px solid var(--vp-c-divider);
 }
 h2 {
+  font-size: 28px;
   font-size: clamp(24px, 2.2vw, 32px);
   margin-bottom: 22px;
 }
@@ -269,6 +282,7 @@ h2 {
 }
 .topic .topic-icon,
 .references .topic-icon {
+  margin-right: 16px;
   width: 64px;
   height: 64px;
   padding: 14px;
@@ -285,6 +299,7 @@ h2 {
   background: var(--doc-purple-bg);
 }
 .topic h3 {
+  font-size: 21px;
   font-size: clamp(20px, 1.6vw, 24px);
 }
 .topic p {
@@ -330,10 +345,10 @@ h2 {
   padding: 14px 20px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 10px;
-  gap: 24px;
 }
 .references h3 {
   flex: none;
+  margin-right: 24px;
   font-size: 19px;
 }
 .references .topic-icon {
@@ -345,13 +360,14 @@ h2 {
 .references ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  margin: -2px -8px;
   font-size: 15px;
   color: var(--vp-c-text-2);
 }
 .references a {
   display: block;
-  padding-block: 6px;
+  padding: 6px 0;
+  margin: 2px 8px;
 }
 
 @media (max-width: 1199px) {
@@ -361,10 +377,8 @@ h2 {
   .intro > div {
     padding: 0;
   }
-  .topic {
-    gap: 12px;
-  }
   .topic .topic-icon {
+    margin-right: 12px;
     width: 46px;
     height: 46px;
     padding: 10px;
@@ -375,7 +389,9 @@ h2 {
   .references section {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+  }
+  .references h3 {
+    margin: 0 0 8px;
   }
 }
 @media (max-width: 959px) {
@@ -393,6 +409,9 @@ h2 {
   .topic {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .topic .topic-icon {
+    margin: 0 0 12px;
   }
   .guide a {
     font-size: 15px;
@@ -414,6 +433,7 @@ h2 {
     text-align: center;
   }
   h1 {
+    font-size: 32px;
     font-size: clamp(26px, 8vw, 38px);
   }
   .intro p {
@@ -423,11 +443,18 @@ h2 {
   .actions {
     margin: 0;
     justify-content: center;
-    gap: 10px;
+  }
+  .actions a + a {
+    margin-left: 10px;
+  }
+  .actions .topic-icon {
+    margin-right: 6px;
+  }
+  .actions .vpi-arrow-right {
+    margin-left: 6px;
   }
   .actions a {
-    gap: 6px;
-    padding-inline: 12px;
+    padding: 0 12px;
   }
   .intro img {
     max-width: 380px;
@@ -449,6 +476,9 @@ h2 {
     flex-direction: row;
     align-items: center;
     margin-bottom: 8px;
+  }
+  .topic .topic-icon {
+    margin: 0 12px 0 0;
   }
   .topic p {
     margin-top: 2px;

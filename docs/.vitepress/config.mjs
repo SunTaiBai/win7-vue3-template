@@ -4,6 +4,7 @@
  */
 import { defineConfig } from 'vitepress'
 
+import { browserTarget } from '../../build/browser'
 import { buildPreview, previewDev } from './preview.mjs'
 
 // 侧栏决定阅读顺序。顶栏从同一份目录提取入口，工具页仍留在所属专题内。
@@ -88,9 +89,21 @@ export default defineConfig({
     await buildPreview(outDir)
   },
   vite: {
+    build: { target: browserTarget, cssTarget: browserTarget },
     server: { port: 5186 },
     plugins: [
       previewDev,
+      {
+        // VitePress 1.6.4 用 :where() 查询大纲标题，Chromium 72 会直接抛出异常。
+        name: 'docs-outline-chromium72',
+        transform(code, id) {
+          if (!id.endsWith('/vitepress/dist/client/theme-default/composables/outline.js')) return
+          return code.replace(
+            '.VPDoc :where(h1,h2,h3,h4,h5,h6)',
+            '.VPDoc h1, .VPDoc h2, .VPDoc h3, .VPDoc h4, .VPDoc h5, .VPDoc h6',
+          )
+        },
+      },
       {
         // 开发页的 head 在客户端挂载，浏览器可能先请求默认站点图标。
         name: 'docs-dev-favicon',

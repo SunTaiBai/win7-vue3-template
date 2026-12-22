@@ -10,6 +10,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { build, normalizePath } from 'vite'
 
 import { alias } from '../../build/aliases'
+import { browserTarget } from '../../build/browser'
 import { iconLibrary } from '../../build/iconLibrary'
 
 const roots = {
@@ -35,7 +36,8 @@ export async function buildPreview(outDir) {
       build: {
         outDir: resolve(outDir, name),
         emptyOutDir: true,
-        target: 'chrome92',
+        target: browserTarget,
+        cssTarget: browserTarget,
       },
     })
   }
