@@ -21,7 +21,7 @@ import DockExample from './.vitepress/components/DockExample.vue'
 
 <<< @/.vitepress/dock-preview/quick/QuickDesk.vue [QuickDesk.vue]
 
-<<< @/.vitepress/dock-preview/quick/Checklist.vue [Checklist.vue]
+<<< @/.vitepress/dock-preview/quick/TaskChecklist.vue [TaskChecklist.vue]
 
 <<< @/.vitepress/dock-preview/quick/ShiftNotes.vue [ShiftNotes.vue]
 

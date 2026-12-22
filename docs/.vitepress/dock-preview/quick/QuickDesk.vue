@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { DockLayout, group, split, workspace } from '@/components/DockLayout'
-import Checklist from './Checklist.vue'
+
 import ShiftNotes from './ShiftNotes.vue'
+import TaskChecklist from './TaskChecklist.vue'
 
 const panels = [
-  { id: 'tasks', title: '巡检清单', component: Checklist },
+  { id: 'tasks', title: '巡检清单', component: TaskChecklist },
   { id: 'notes', title: '交班记录', component: ShiftNotes },
 ]
 
