@@ -2,6 +2,7 @@ node_modules
 dist
 docs/.vitepress/cache/
 .npm-cache
+/.codex-attachments/
 coverage
 *.local
 *.tsbuildinfo
